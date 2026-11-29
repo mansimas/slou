@@ -1979,16 +1979,23 @@
   var CARD5_WING_SHIFT = ((870.1 - 562.2) / CARD5_SCALE - CARD5_W) / 2;
   var CARD5_BOND = card5Point(620, CARD5_Y).length();
   var CARD5_EASE = 0.8;
+  var CARD5_CARD_HALF = 8.56 / 2;
+  var CARD5_SIDE_SEAM = CARD5_W / 2 - STITCH_INSET;
+  var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
+  var CARD5_MOUTH_EASE = 0.25;
 
-  // The two inner faces meet at both sewn wings. The central fold keeps
-  // its clearance, with the same profile applied to the body and pockets.
-  function card5Radius(x) {
-    var t = Math.max(0, Math.min(1, (CARD5_BOND - Math.abs(x)) / CARD5_EASE));
-    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * t * t * (3 - 2 * t);
+  function card5Ease(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
   }
 
-  function card5Slope(x) {
-    return (card5Radius(x + 0.001) - card5Radius(x - 0.001)) / 0.002;
+  // Open across the long edge of a landscape card above the sewn corners.
+  // At the fold the four layers still meet along the lower wings.
+  function card5Radius(x, y) {
+    var fold = card5Ease((CARD5_BOND - Math.abs(x)) / CARD5_EASE);
+    var mouth = card5Ease((CARD5_SIDE_SEAM - Math.abs(x)) / (CARD5_SIDE_SEAM - CARD5_CARD_HALF));
+    var blend = card5Ease((Math.abs(y) - CARD5_CORNER_Y) / CARD5_MOUTH_EASE);
+    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (mouth - fold) * blend);
   }
 
   function card5EdgeStack(p) {
@@ -2001,11 +2008,22 @@
 
   function card5Across(geometry) {
     var lines = [];
+    var mouthLines = [];
     for (var i = 0; i <= 8; i++) {
-      var x = CARD5_BOND - i * CARD5_EASE / 8;
-      lines.push(-x, x);
+      var foldX = CARD5_BOND - i * CARD5_EASE / 8;
+      var mouthX = CARD5_SIDE_SEAM - i * (CARD5_SIDE_SEAM - CARD5_CARD_HALF) / 8;
+      var y = CARD5_CORNER_Y + i * CARD5_MOUTH_EASE / 8;
+      lines.push(-foldX, foldX, -mouthX, mouthX);
+      mouthLines.push(-y, y);
     }
-    return sliceAt(k2Split(geometry), 0, lines);
+    return sliceAt(sliceAt(k2Split(geometry), 0, lines), 1, mouthLines);
+  }
+
+  function card5Normal(data, i, x, y) {
+    var dzdx = (card5Radius(x + 0.001, y) - card5Radius(x - 0.001, y)) / 0.002;
+    var dzdy = (card5Radius(x, y + 0.001) - card5Radius(x, y - 0.001)) / 0.002;
+    data.Nm[i] -= dzdx * data.Nm[i + 2];
+    data.Nm[i + 1] -= dzdy * data.Nm[i + 2];
   }
 
   function card5Point(x, y) {
@@ -2090,13 +2108,14 @@
     var data = sliceAt(card5Across(mesh.geometry), 1, bendLines);
     mesh.geometry.dispose();
     for (var i = 0; i < data.P.length; i += 3) {
-      var x = data.P[i], y = data.P[i + 1], z = data.P[i + 2], r = card5Radius(x) + z - CARD5_T / 2;
+      var x = data.P[i], y = data.P[i + 1], z = data.P[i + 2], r = card5Radius(x, y) + z - CARD5_T / 2;
       var a = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, y / CARD5_R));
       var s = Math.sin(a), c = Math.cos(a);
       data.P[i + 1] = Math.max(0, Math.abs(y) - CARD5_BEND) - r * c - CARD5_SHIFT;
       data.P[i + 2] = r * s;
+      card5Normal(data, i, x, y);
       var ny = data.Nm[i + 1], nz = data.Nm[i + 2];
-      var nx = data.Nm[i] - card5Slope(x) * nz;
+      var nx = data.Nm[i];
       var norm = Math.hypot(nx, ny, nz) || 1;
       data.Nm[i] = nx / norm;
       data.Nm[i + 1] = (ny * s - nz * c) / norm;
@@ -3030,11 +3049,11 @@
       var pocketData = card5Across(pocket5Mesh.geometry);
       pocket5Mesh.geometry.dispose();
       for (var v = 0; v < pocketData.P.length; v += 3) {
-        var px5 = pocketData.P[v];
-        pocketData.P[v + 2] += card5Radius(px5) - CARD5_T / 2;
-        var pnx = pocketData.Nm[v] - card5Slope(px5) * pocketData.Nm[v + 2];
-        var plen = Math.hypot(pnx, pocketData.Nm[v + 1], pocketData.Nm[v + 2]) || 1;
-        pocketData.Nm[v] = pnx / plen;
+        var px5 = pocketData.P[v], py5 = pocketData.P[v + 1];
+        pocketData.P[v + 2] += card5Radius(px5, py5) - CARD5_T / 2;
+        card5Normal(pocketData, v, px5, py5);
+        var plen = Math.hypot(pocketData.Nm[v], pocketData.Nm[v + 1], pocketData.Nm[v + 2]) || 1;
+        pocketData.Nm[v] /= plen;
         pocketData.Nm[v + 1] /= plen;
         pocketData.Nm[v + 2] /= plen;
         pocketData.U[v / 3 * 2] *= 0.9;
@@ -3868,7 +3887,7 @@
     // card holder the pockets stand one piece proud of the bodies below their
     // top, except in the front pocket's window.
     function face(x, y, side) {
-      if (card5) { return card5Radius(x) + 1.5 * CARD5_T; }
+      if (card5) { return card5Radius(x, y + CARD5_BEND + CARD5_SHIFT) + 1.5 * CARD5_T; }
       if (wal2) {   // wallet Nr. 2: the lining, and the front pocket on it (lifted over the back pocket), or the back pocket alone
         if (side < 0) { return W2_T; }
         var sg = x < 0 ? -1 : 1;
