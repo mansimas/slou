@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-11-29 07:35] - Extend opening to seams - Carry the upper gap of holder No. 5 almost at full thickness to both stitch lines so the opening spans the usable width between the seams.
 [2026-11-29 07:33] - Widen horizontal card opening - Shape the upper gap of holder No. 5 around the long edge of a payment card so the opening matches horizontal insertion and the lower sewn wings still close.
 [2026-11-29 07:29] - Fit horizontal card contours - Size holder No. 5 around a landscape payment card and narrow the body and pockets at the centre so the sewn corners and their allowances keep their shape.
 [2026-11-28 08:04] - Join card holder seams - Bring all four layers of holder No. 5 together on both sewn edges and clarify the assembly in all seven languages so the thread joins both sides while the central opening stays free.

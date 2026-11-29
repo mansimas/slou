@@ -1979,8 +1979,8 @@
   var CARD5_WING_SHIFT = ((870.1 - 562.2) / CARD5_SCALE - CARD5_W) / 2;
   var CARD5_BOND = card5Point(620, CARD5_Y).length();
   var CARD5_EASE = 0.8;
-  var CARD5_CARD_HALF = 8.56 / 2;
   var CARD5_SIDE_SEAM = CARD5_W / 2 - STITCH_INSET;
+  var CARD5_SEAM_EASE = 0.08;   // bring the opening down to the stitch line over the last 0.8 mm
   var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
   var CARD5_MOUTH_EASE = 0.25;
 
@@ -1993,7 +1993,7 @@
   // At the fold the four layers still meet along the lower wings.
   function card5Radius(x, y) {
     var fold = card5Ease((CARD5_BOND - Math.abs(x)) / CARD5_EASE);
-    var mouth = card5Ease((CARD5_SIDE_SEAM - Math.abs(x)) / (CARD5_SIDE_SEAM - CARD5_CARD_HALF));
+    var mouth = card5Ease((CARD5_SIDE_SEAM - Math.abs(x)) / CARD5_SEAM_EASE);
     var blend = card5Ease((Math.abs(y) - CARD5_CORNER_Y) / CARD5_MOUTH_EASE);
     return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (mouth - fold) * blend);
   }
@@ -2011,7 +2011,7 @@
     var mouthLines = [];
     for (var i = 0; i <= 8; i++) {
       var foldX = CARD5_BOND - i * CARD5_EASE / 8;
-      var mouthX = CARD5_SIDE_SEAM - i * (CARD5_SIDE_SEAM - CARD5_CARD_HALF) / 8;
+      var mouthX = CARD5_SIDE_SEAM - i * CARD5_SEAM_EASE / 8;
       var y = CARD5_CORNER_Y + i * CARD5_MOUTH_EASE / 8;
       lines.push(-foldX, foldX, -mouthX, mouthX);
       mouthLines.push(-y, y);
