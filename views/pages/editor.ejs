@@ -1986,6 +1986,7 @@
   var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
   var CARD5_MOUTH_EASE = 0.25;
   var CARD5_CARD_T = 0.076;
+  var CARD5_POCKET_EASE = WAL_CARD_EASE;
 
   function card5Ease(t) {
     t = Math.max(0, Math.min(1, t));
@@ -2010,7 +2011,12 @@
   }
 
   function card5PocketRadius(x, y) {
-    return card5Radius(x, y) + CARD5_CARD_T * card5Mouth(x) * card5MouthBlend(y);
+    // As on the wallet pockets, ease over a rounded card footprint and keep
+    // the leather lifted through the mouth, where the card sticks out.
+    var dx = Math.abs(x) - (CARD5_SIDE_SEAM - BANK_CR);
+    var dy = CARD5_CORNER_Y + BANK_CR - Math.abs(y);
+    var inset = BANK_CR - Math.hypot(Math.max(0, dx), Math.max(0, dy)) - Math.min(0, Math.max(dx, dy));
+    return card5Radius(x, y) + CARD5_CARD_T * card5Ease(inset / CARD5_POCKET_EASE);
   }
 
   function card5EdgeStack(p) {
@@ -2021,7 +2027,7 @@
     return weight * weight * (3 - 2 * weight);
   }
 
-  function card5Across(geometry) {
+  function card5Across(geometry, pocket) {
     var lines = [];
     var mouthLines = [];
     for (var i = 0; i <= 8; i++) {
@@ -2030,8 +2036,12 @@
       var y = CARD5_CORNER_Y + i * CARD5_MOUTH_EASE / 8;
       lines.push(-foldX, foldX, -mouthX, mouthX);
       mouthLines.push(-y, y);
+      if (pocket) {
+        lines.push(CARD5_SIDE_SEAM - i * CARD5_POCKET_EASE / 8, -CARD5_SIDE_SEAM + i * CARD5_POCKET_EASE / 8);
+        mouthLines.push(CARD5_CORNER_Y + i * CARD5_POCKET_EASE / 8);
+      }
     }
-    return sliceAt(sliceAt(k2Split(geometry), 0, lines), 1, mouthLines);
+    return sliceAt(sliceAt(k2Split(geometry), 0, Array.from(new Set(lines))), 1, Array.from(new Set(mouthLines)));
   }
 
   function card5Normal(data, i, x, y, radiusAt) {
@@ -3071,7 +3081,7 @@
       var pocket5 = loopOf(card5Contour(true));
       var pocket5Mesh = leatherPiece([pocket5], CARD5_T, 1.5 * CARD5_T, card5EdgeStack,
         [pocketFrontMat, pocketEdgeMat, pocketFleshMat], withCore(state.pocket, 1.1), null, null, null, 2 * CARD5_T);
-      var pocketData = card5Across(pocket5Mesh.geometry);
+      var pocketData = card5Across(pocket5Mesh.geometry, true);
       pocket5Mesh.geometry.dispose();
       for (var v = 0; v < pocketData.P.length; v += 3) {
         var px5 = pocketData.P[v], py5 = pocketData.P[v + 1];
