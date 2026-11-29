@@ -1973,10 +1973,11 @@
   // The contours below use the working SVG coordinates, where 56.7 units = 20 mm.
   var CARD5_T = 0.1, CARD5_R = 0.13, CARD5_X = 716.15, CARD5_Y = 500.7;
   var CARD5_SCALE = 28.35, CARD5_BEND = Math.PI * CARD5_R / 2;
-  var CARD5_W = (870.1 - 562.2) / CARD5_SCALE;
+  var CARD5_W = 9.6;   // 85.6 mm card, plus clearance and the two sewn allowances
   var CARD5_H = (CARD5_Y - 306.85) / CARD5_SCALE - CARD5_BEND + CARD5_R + CARD5_T / 2;
   var CARD5_SHIFT = CARD5_H / 2 - CARD5_R - CARD5_T / 2;
-  var CARD5_BOND = (CARD5_X - 620) / CARD5_SCALE;
+  var CARD5_WING_SHIFT = ((870.1 - 562.2) / CARD5_SCALE - CARD5_W) / 2;
+  var CARD5_BOND = card5Point(620, CARD5_Y).length();
   var CARD5_EASE = 0.8;
 
   // The two inner faces meet at both sewn wings. The central fold keeps
@@ -2008,7 +2009,12 @@
   }
 
   function card5Point(x, y) {
-    return new THREE.Vector2((x - CARD5_X) / CARD5_SCALE, (CARD5_Y - y) / CARD5_SCALE);
+    var flatX = (x - CARD5_X) / CARD5_SCALE;
+    // Take the excess width from the middle so both sewn corners keep their
+    // original radii and the stitch line keeps its inset.
+    var span = (CARD5_X - 620) / CARD5_SCALE;
+    var shift = CARD5_WING_SHIFT * Math.max(-1, Math.min(1, flatX / span));
+    return new THREE.Vector2(flatX - shift, (CARD5_Y - y) / CARD5_SCALE);
   }
 
   function card5Contour(pocket) {
