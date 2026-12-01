@@ -1226,6 +1226,7 @@
   // it looks more natural), as smooth and satin; the flesh sides stay as they were.
   var pocketFrontMat = new THREE.MeshStandardMaterial({ map: fold2Tex, bumpMap: fold2BumpTex, bumpScale: 0.8, roughness: 0.6 });
   var pocketBackMat = new THREE.MeshStandardMaterial({ map: logoTex, bumpMap: logoBumpTex, roughnessMap: logoRoughTex, bumpScale: 2, roughness: 0.6 });
+  var card5LogoMat;
   var pocketFleshMat = new THREE.MeshStandardMaterial({ map: backColorTex, bumpMap: plainBumpTex, bumpScale: 1, roughness: 0.85 });
   // Burnished edges: Tokonole and a slicker leave the edge smooth, a shade
   // darker than the grain and with a soft natural sheen — not lacquer, so a
@@ -1491,6 +1492,7 @@
     var pc = new THREE.Color(state.pocket);
     pocketFrontMat.color.copy(pc).multiplyScalar(1.2);
     pocketBackMat.color.copy(pc).multiplyScalar(1.2);
+    if (card5LogoMat) { card5LogoMat.color.copy(pocketFrontMat.color); }
     pocketFleshMat.color.copy(pc).multiplyScalar(0.9);
     threadMat.color.set(state.thread);
     holeMat.color.copy(c).multiplyScalar(0.12);
@@ -1990,6 +1992,7 @@
   var CARD5_BODY_SHOULDER = 343.5, CARD5_BODY_TOP_CORNER = 315.4;
   var CARD5_TOP_GAP = 0.06;
   var CARD5_POCKET_LIFT = 0.12;
+  var CARD5_POCKET_UV_Y = 2.6;
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
   var CARD5_UPPER_EASE = card5Point(0, CARD5_BODY_TOP_CORNER).y - CARD5_REINFORCEMENT_Y;
@@ -3139,12 +3142,22 @@
         pocketData.Nm[v + 1] /= plen;
         pocketData.Nm[v + 2] /= plen;
         pocketData.U[v / 3 * 2] *= 0.9;
-        pocketData.U[v / 3 * 2 + 1] -= 2.6;
+        pocketData.U[v / 3 * 2 + 1] -= CARD5_POCKET_UV_Y;
       }
       pocket5Mesh.geometry = k2Geo(pocketData);
       pocket5Mesh.position.y = -CARD5_BEND - CARD5_SHIFT;
       var rear5 = pocket5Mesh.clone();
       rear5.rotation.y = Math.PI;
+      if (!card5LogoMat) {
+        var stampCol = canvasTex(true), stampBump = canvasTex(false), stampRough = canvasTex(false);
+        var notchY = card5Contour(true).curves[3].getPoint(0.5).y;
+        pressLogo(stampCol, stampBump, stampRough, notchY + 0.65 - CARD5_POCKET_UV_Y, true);
+        card5LogoMat = new THREE.MeshStandardMaterial({
+          map: stampCol, bumpMap: stampBump, roughnessMap: stampRough, bumpScale: 2, roughness: 0.6
+        });
+      }
+      card5LogoMat.color.copy(pocketFrontMat.color);
+      pocket5Mesh.material = [card5LogoMat, pocketEdgeMat, pocketFleshMat];
       fob.add(pocket5Mesh, rear5);
 
       var sides5 = card5Runs();

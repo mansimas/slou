@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 21:57] - Stamp one green pocket - Add the existing debossed SLOU mark just above the thumb notch on one green pocket of holder No. 5 to match the branding on the other leather goods.
 [2026-12-01 21:55] - Reduce green pocket clearance - Reduce the clearance under both green pockets of holder No. 5 from 1.6 to 1.2 mm for a more compact fit while retaining the approved pocket profile.
 [2026-12-01 21:53] - Lift entire green pockets - Carry the 1.6 mm clearance across the free faces of both pockets so the opening continues beyond the thumb notches and tapers into the seams.
 [2026-12-01 21:52] - Open green notch clearance - Widen the gap under holder No. 5?s green thumb-notch edges to 1.6 mm for a clearer opening at an angle, following the wallet No. 2 reference.
