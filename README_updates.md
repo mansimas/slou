@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 21:20] - Soften side opening taper - Extend the opening taper of holder No. 5 into the rounded shoulders so the side gap widens gradually while retaining the 1.6 mm top gap.
 [2026-12-01 21:18] - Equalize top opening width - Keep the existing central gap across the entire brown top and both rounded shoulders of holder No. 5 so the opening narrows only along the vertical sides into the reinforcement.
 [2026-12-01 21:16] - Level brown holder top - Flatten the flared brown top of holder No. 5 and reduce side spread so the mouth still tapers to its reinforcement stitches.
 [2026-12-01 21:06] - Fix all holder stitch pitches - Use the 3.85 mm iron pitch throughout both seams of holder No. 5 and absorb the length difference at the lower endpoints so the holes match the physical tool.
