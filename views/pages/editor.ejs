@@ -2019,7 +2019,9 @@
     var sideUpper = t < 0.2 ? 3.125 * t * t :
       t > 0.8 ? 1 - 3.125 * (1 - t) * (1 - t) : (t - 0.1) / 0.8;
     var gap = fold + (1 - fold) * (mouth + (1 - mouth) * sideUpper);
-    var upper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y + CARD5_OPENING_EASE) / CARD5_OPENING_EASE);
+    // Keep the fold radius through the bend, then settle to the opening
+    // thickness before the flat part of the pocket.
+    var upper = card5Ease((Math.abs(y) - CARD5_BEND) / (CARD5_CORNER_Y - CARD5_BEND));
     var halfGap = CARD5_R - CARD5_T / 2;
     return CARD5_T / 2 + (halfGap + (CARD5_TOP_GAP / 2 - halfGap) * upper) * gap;
   }
@@ -2061,7 +2063,7 @@
       mouthLines.push(-bottomY, bottomY);
       var sideUpperY = CARD5_REINFORCEMENT_Y + i * CARD5_UPPER_EASE / 8;
       mouthLines.push(-sideUpperY, sideUpperY);
-      var openingY = CARD5_REINFORCEMENT_Y - i * CARD5_OPENING_EASE / 8;
+      var openingY = CARD5_BEND + (CARD5_CORNER_Y - CARD5_BEND) * i / 8;
       mouthLines.push(-openingY, openingY);
     }
     if (pocket) {
