@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 21:16] - Level brown holder top - Flatten the flared brown top of holder No. 5 and reduce side spread so the mouth still tapers to its reinforcement stitches.
 [2026-12-01 21:06] - Fix all holder stitch pitches - Use the 3.85 mm iron pitch throughout both seams of holder No. 5 and absorb the length difference at the lower endpoints so the holes match the physical tool.
 [2026-12-01 20:06] - Open brown side edges - Continue the top opening of holder No. 5 down both free brown edges so it closes where the reinforcement stitches meet the green pockets.
 [2026-12-01 20:04] - Match reinforcement stitch pitch - Set both pocket-edge reinforcement stitches to the standard 3.85 mm pitch while keeping their top holes 1 mm above the pocket and distributing the remaining holes evenly to the existing bottom endpoints.

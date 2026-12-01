@@ -1987,8 +1987,7 @@
   var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
   var CARD5_OPENING_EASE = CARD5_SEAM_R;
   var CARD5_LIP_END = 364.5, CARD5_LIP_CONTROL = 348.2;
-  var CARD5_LIP_CENTRE = card5Point(0, (CARD5_LIP_END + 3 * CARD5_LIP_CONTROL) / 4).y;
-  var CARD5_UPPER_EASE = 1.2, CARD5_UPPER_SPREAD = 0.06;
+  var CARD5_UPPER_EASE = 1.2, CARD5_SIDE_SPREAD = 0.025;
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
@@ -2013,9 +2012,8 @@
     var mouth = card5Mouth(x, y);
     // Let the opening continue down the free vertical edges of the brown
     // body. The two sides of the leather meet again at the top stitch.
-    var upper = card5Ease((Math.abs(y) - CARD5_LIP_CENTRE) / CARD5_UPPER_EASE);
     var sideUpper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y) / CARD5_UPPER_EASE);
-    var spread = CARD5_UPPER_SPREAD * (upper * mouth + sideUpper * (1 - mouth));
+    var spread = CARD5_SIDE_SPREAD * sideUpper * (1 - mouth);
     return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (1 - fold) * mouth) + spread;
   }
 
@@ -2054,9 +2052,8 @@
       mouthLines.push(-y, y);
       var bottomY = CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8;
       mouthLines.push(-bottomY, bottomY);
-      var upperY = CARD5_LIP_CENTRE + i * CARD5_UPPER_EASE / 8;
       var sideUpperY = CARD5_REINFORCEMENT_Y + i * CARD5_UPPER_EASE / 8;
-      mouthLines.push(-upperY, upperY, -sideUpperY, sideUpperY);
+      mouthLines.push(-sideUpperY, sideUpperY);
     }
     if (pocket) {
       lines.push(-BANK_LEN / 2, BANK_LEN / 2);
