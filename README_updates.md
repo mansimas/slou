@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 21:24] - Narrow holder gap further - Reduce the top gap of holder No. 5 from 1.2 to 1.0 mm for a more closed opening.
 [2026-12-01 21:23] - Reduce holder opening gap - Reduce the top gap of holder No. 5 from 1.6 to 1.2 mm so the opening reads narrower overall while tapering smoothly into the reinforcement.
 [2026-12-01 21:21] - Narrow holder opening sides - Extend the taper to the end of each rounded corner to keep both sides of holder No. 5 narrower before the full-width top opening.
 [2026-12-01 21:20] - Soften side opening taper - Extend the opening taper of holder No. 5 into the rounded shoulders so the side gap widens gradually while retaining the 1.6 mm top gap.
