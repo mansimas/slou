@@ -2126,10 +2126,17 @@
   function card5Runs(pocket) {
     var radius = CARD5_SEAM_R;
     var corner = card5Point(590.55, 468.5), start = card5Point(590.55, 373.84);
+    var x = corner.x - radius, below = start.y, above = below + 2 * STITCH_PITCH;
+    for (var i = 0; i < 24; i++) {
+      var mid = (below + above) / 2;
+      if (w2Inside(pocket, x, mid)) { below = mid; }
+      else { above = mid; }
+    }
+    var top = (below + above) / 2 + POCKET_END;
     var end = card5Point(617, 468.5);
     var path = new THREE.Path(), points = [];
-    path.moveTo(corner.x - radius, start.y);
-    path.lineTo(corner.x - radius, corner.y);
+    path.moveTo(x, top - STITCH_PITCH);
+    path.lineTo(x, corner.y);
     path.absarc(corner.x, corner.y, radius, Math.PI, 1.5 * Math.PI);
     path.lineTo(end.x, corner.y - radius);
     path.curves.forEach(function (curve) {
@@ -2138,18 +2145,8 @@
     });
     var last = path.currentPoint.clone();
     points.push(last);
-    var holes = divide(points).concat(last);
-    var right = holes.map(function (p) { return new THREE.Vector2(-p.x, p.y); });
-    [holes, right].forEach(function (run) {
-      var first = run[0], below = first.y, above = below + 2 * STITCH_PITCH;
-      for (var i = 0; i < 24; i++) {
-        var mid = (below + above) / 2;
-        if (w2Inside(pocket, first.x, mid)) { below = mid; }
-        else { above = mid; }
-      }
-      run.unshift(new THREE.Vector2(first.x, (below + above) / 2 + POCKET_END));
-    });
-    return [holes, right.reverse()];
+    var holes = [new THREE.Vector2(x, top)].concat(divide(points), last);
+    return [holes, holes.map(function (p) { return new THREE.Vector2(-p.x, p.y); }).reverse()];
   }
 
   function card5Body() {

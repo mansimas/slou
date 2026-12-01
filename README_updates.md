@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 20:04] - Match reinforcement stitch pitch - Set both pocket-edge reinforcement stitches to the standard 3.85 mm pitch while keeping their top holes 1 mm above the pocket and distributing the remaining holes evenly to the existing bottom endpoints.
 [2026-12-01 19:59] - Shape brown opening - Spread the free brown top of holder No. 5 at the centre and taper back into the reinforced sides so the opening follows the sewn construction.
 [2026-12-01 19:57] - Reinforce pocket opening - Add one double-sewn stitch at each side of holder No. 5 across the pocket lip into the body, and mark the new body holes on the pattern.
 [2026-12-01 19:44] - Match pocket side transitions - Use the same 7.2 mm taper at both side seams and the bottom of holder No. 5 so the sides do not form sharper ridges.
