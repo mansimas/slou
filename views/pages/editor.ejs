@@ -1992,6 +1992,7 @@
   var CARD5_BODY_SHOULDER = 343.5, CARD5_BODY_TOP_CORNER = 315.4;
   var CARD5_TOP_GAP = 0.06;
   var CARD5_POCKET_LIFT = 0.12;
+  var CARD5_POCKET_EASE = CARD5_SEAM_R;
   var CARD5_POCKET_UV_Y = 2.6;
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
@@ -2042,7 +2043,7 @@
     var distance = Math.hypot(Math.max(0, cardX), Math.max(0, cardY)) + Math.min(0, Math.max(cardX, cardY)) - BANK_CR;
     var t = Math.max(0, Math.min(1, (W2_CARD_SPREAD - distance) / (W2_CARD_SPREAD + W2_CARD_EASE)));
     var profile = t * t * t * (10 + t * (6 * t - 15));
-    return card5Radius(x, y) + CARD5_POCKET_LIFT * profile * card5Ease(seamInset / WAL_CARD_EASE);
+    return card5Radius(x, y) + CARD5_POCKET_LIFT * profile * card5Ease(seamInset / CARD5_POCKET_EASE);
   }
 
   function card5EdgeStack(p) {
