@@ -2141,18 +2141,26 @@
     var radius = CARD5_SEAM_R, corner = card5Point(590.55, 468.5);
     var x = corner.x - radius, top = CARD5_REINFORCEMENT_Y;
     var end = card5Point(617, 468.5);
-    var path = new THREE.Path(), points = [];
+    var path = new THREE.Path();
     path.moveTo(x, top - STITCH_PITCH);
     path.lineTo(x, corner.y);
     path.absarc(corner.x, corner.y, radius, Math.PI, 1.5 * Math.PI);
     path.lineTo(end.x, corner.y - radius);
-    path.curves.forEach(function (curve) {
-      var steps = Math.ceil(curve.getLength() / 0.005);
-      for (var i = 0; i < steps; i++) { points.push(curve.getPointAt(i / steps)); }
-    });
-    var last = path.currentPoint.clone();
-    points.push(last);
-    var holes = [new THREE.Vector2(x, top)].concat(divide(points), last);
+    // Keep each hole a full iron pitch from the preceding one, including
+    // around the corner. The short remainder at the lower end stays unsewn.
+    var t = 0, current = path.getPoint(t), endPoint = path.getPoint(1);
+    var holes = [new THREE.Vector2(x, top), current];
+    while (current.distanceTo(endPoint) >= STITCH_PITCH) {
+      var lo = t, hi = 1;
+      for (var i = 0; i < 32; i++) {
+        var mid = (lo + hi) / 2;
+        if (current.distanceTo(path.getPoint(mid)) < STITCH_PITCH) { lo = mid; }
+        else { hi = mid; }
+      }
+      t = (lo + hi) / 2;
+      current = path.getPoint(t);
+      holes.push(current);
+    }
     return [holes, holes.map(function (p) { return new THREE.Vector2(-p.x, p.y); }).reverse()];
   }
 
