@@ -2014,7 +2014,10 @@
     var mouth = card5Mouth(x, y);
     // Keep the gap even across the top and taper through the rounded
     // shoulders into the vertical edges and the reinforcement stitches.
-    var sideUpper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y) / CARD5_UPPER_EASE);
+    var t = Math.max(0, Math.min(1, (Math.abs(y) - CARD5_REINFORCEMENT_Y) / CARD5_UPPER_EASE));
+    // Round the first and last fifth of an otherwise even widening.
+    var sideUpper = t < 0.2 ? 3.125 * t * t :
+      t > 0.8 ? 1 - 3.125 * (1 - t) * (1 - t) : (t - 0.1) / 0.8;
     var gap = fold + (1 - fold) * (mouth + (1 - mouth) * sideUpper);
     var upper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y + CARD5_OPENING_EASE) / CARD5_OPENING_EASE);
     var halfGap = CARD5_R - CARD5_T / 2;
