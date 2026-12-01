@@ -1986,6 +1986,9 @@
   var CARD5_SEAM_R = 1 - STITCH_INSET;
   var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
   var CARD5_OPENING_EASE = CARD5_SEAM_R;
+  var CARD5_LIP_END = 364.5, CARD5_LIP_CONTROL = 348.2;
+  var CARD5_LIP_CENTRE = card5Point(0, (CARD5_LIP_END + 3 * CARD5_LIP_CONTROL) / 4).y;
+  var CARD5_UPPER_EASE = 1.2, CARD5_UPPER_SPREAD = 0.06;
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
 
@@ -2007,7 +2010,10 @@
   function card5Radius(x, y) {
     var fold = card5Ease((CARD5_BOND - Math.abs(x)) / CARD5_EASE);
     var mouth = card5Mouth(x, y);
-    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (1 - fold) * mouth);
+    // The free brown edges open towards the top and draw together at the
+    // reinforced sides. The extra spread starts above the green pocket lip.
+    var upper = CARD5_UPPER_SPREAD * card5Ease((Math.abs(y) - CARD5_LIP_CENTRE) / CARD5_UPPER_EASE);
+    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (1 - fold) * mouth) + upper * mouth;
   }
 
   function card5PocketRadius(x, y) {
@@ -2029,7 +2035,7 @@
   function card5EdgeStack(p) {
     var y = Math.abs(p.y);
     var across = (Math.abs(p.x) - CARD5_BOND) / 0.04;
-    var along = (card5Point(0, 364.5).y - y) / 0.22;
+    var along = (card5Point(0, CARD5_LIP_END).y - y) / 0.22;
     var weight = Math.max(0, Math.min(1, across, along));
     return weight * weight * (3 - 2 * weight);
   }
@@ -2045,6 +2051,8 @@
       mouthLines.push(-y, y);
       var bottomY = CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8;
       mouthLines.push(-bottomY, bottomY);
+      var upperY = CARD5_LIP_CENTRE + i * CARD5_UPPER_EASE / 8;
+      mouthLines.push(-upperY, upperY);
     }
     if (pocket) {
       lines.push(-BANK_LEN / 2, BANK_LEN / 2);
@@ -2079,14 +2087,14 @@
     }
 
     if (pocket) {
-      move(562.2, 364.5); line(562.2, 468.5);
+      move(562.2, CARD5_LIP_END); line(562.2, 468.5);
       curve(562.2, 484.2, 574.9, CARD5_POCKET_BOTTOM, 590.5, CARD5_POCKET_BOTTOM);
       line(618.8, CARD5_POCKET_BOTTOM);
       curve(675.2, 450.1, 756.9, 450.1, 813.3, CARD5_POCKET_BOTTOM);
       line(841.8, CARD5_POCKET_BOTTOM);
       curve(857.4, CARD5_POCKET_BOTTOM, 870.1, 484.2, 870.1, 468.5);
-      line(870.1, 364.5);
-      curve(768.1, 348.2, 664.2, 348.2, 562.2, 364.5);
+      line(870.1, CARD5_LIP_END);
+      curve(768.1, CARD5_LIP_CONTROL, 664.2, CARD5_LIP_CONTROL, 562.2, CARD5_LIP_END);
       return path;
     }
 
@@ -2115,7 +2123,7 @@
     return path;
   }
 
-  function card5Runs() {
+  function card5Runs(pocket) {
     var radius = CARD5_SEAM_R;
     var corner = card5Point(590.55, 468.5), start = card5Point(590.55, 373.84);
     var end = card5Point(617, 468.5);
@@ -2131,7 +2139,17 @@
     var last = path.currentPoint.clone();
     points.push(last);
     var holes = divide(points).concat(last);
-    return [holes, holes.map(function (p) { return new THREE.Vector2(-p.x, p.y); }).reverse()];
+    var right = holes.map(function (p) { return new THREE.Vector2(-p.x, p.y); });
+    [holes, right].forEach(function (run) {
+      var first = run[0], below = first.y, above = below + 2 * STITCH_PITCH;
+      for (var i = 0; i < 24; i++) {
+        var mid = (below + above) / 2;
+        if (w2Inside(pocket, first.x, mid)) { below = mid; }
+        else { above = mid; }
+      }
+      run.unshift(new THREE.Vector2(first.x, (below + above) / 2 + POCKET_END));
+    });
+    return [holes, right.reverse()];
   }
 
   function card5Body() {
@@ -3109,7 +3127,7 @@
       rear5.rotation.y = Math.PI;
       fob.add(pocket5Mesh, rear5);
 
-      var sides5 = card5Runs();
+      var sides5 = card5Runs(pocket5);
       holesAt = sides5.flat().map(function (p) {
         return new THREE.Vector2(p.x, p.y - CARD5_BEND - CARD5_SHIFT);
       });
@@ -3876,13 +3894,15 @@
       var pts = [upA && !bend ? at(fa, -0.02, za - side * 0.02, spreadAt(0)) : at(fa, -0.035, za - side * sink, spreadAt(0))];
       if (!upA) { pts.push(at(fa, 0.03, za + lift, spreadAt(0.08))); }
       else if (bend) { pts.push(at(fa, 0.02, za + lift, spreadAt(0.02))); }
+      var card5Crossing = card5 && card5InPocket(fa.x, fa.y, side) !== card5InPocket(tb.x, tb.y, side);
       if (Math.abs(za - zb) < 1e-6) {
         pts.push(at(fa, len / 2, za + lift, spreadAt(0.5)));
       } else {
         // where the line crosses the pocket edge
         var t0 = 0, t1 = 1, hiA = Math.abs(za) > Math.abs(zb);
         for (var it = 0; it < 30; it++) {
-          var tm = (t0 + t1) / 2, P = fa.clone().lerp(tb, tm), inP = inPk(P.x, P.y, side);
+          var tm = (t0 + t1) / 2, P = fa.clone().lerp(tb, tm);
+          var inP = card5Crossing ? card5InPocket(P.x, P.y, side) : inPk(P.x, P.y, side);
           if (inP === hiA) { t0 = tm; } else { t1 = tm; }
         }
         var e = t0 * len, dir = hiA ? 1 : -1, zh = hiA ? za : zb, zl = hiA ? zb : za;
@@ -3894,7 +3914,7 @@
         // the edge is never widened or reshaped under the thread (the owner,
         // 2026-10-20). Half sunk, from the face R back from the edge straight
         // down to the edge at mid-thickness, then on to the body's hole.
-        var R = CARD_ROUND, hh = CARD_POCKET / 2, zc = zh - side * hh, reff = THREAD_R * 0.5;
+        var R = CARD_ROUND, hh = (card5Crossing ? CARD5_T : CARD_POCKET) / 2, zc = zh - side * hh, reff = THREAD_R * 0.5;
         var nl = Math.hypot(R, hh), nx = hh / nl, nz = R / nl;   // the slope's outward normal
         var seq = [[e - dir * (R + 0.05), zh + side * reff],
                    [e - dir * R + dir * reff * nx, zh + side * reff * nz],
@@ -3926,12 +3946,18 @@
     }
     var zTop = DEPTH / 2 + BEVEL;
     // where the thread is on a pocket (card holder Nr. 1) or a slot (the wallet)
+    function card5InPocket(x, y, side) {
+      return w2Inside(pocket5, side * x, y + CARD5_BEND + CARD5_SHIFT);
+    }
     function inPk(x, y, side) { return wal2 ? side > 0 && w2Inside(w2Loop('D', x < 0 ? -1 : 1), x, y) : wallet ? side > 0 && walInSlot(x, y) : inPocket(x, y, side); }
     // The face the thread lies on at (x, y). The keyfob is one piece; on the
     // card holder the pockets stand one piece proud of the bodies below their
     // top, except in the front pocket's window.
     function face(x, y, side) {
-      if (card5) { return card5PocketRadius(x, y + CARD5_BEND + CARD5_SHIFT) + 1.5 * CARD5_T; }
+      if (card5) {
+        var flatY = y + CARD5_BEND + CARD5_SHIFT;
+        return card5InPocket(x, y, side) ? card5PocketRadius(x, flatY) + 1.5 * CARD5_T : card5Radius(x, flatY) + CARD5_T / 2;
+      }
       if (wal2) {   // wallet Nr. 2: the lining, and the front pocket on it (lifted over the back pocket), or the back pocket alone
         if (side < 0) { return W2_T; }
         var sg = x < 0 ? -1 : 1;
@@ -4775,7 +4801,7 @@
           doc.line(X(centre.x - half.x), Y(centre.y - half.y), X(centre.x + half.x), Y(centre.y + half.y));
         });
       }
-      var runs = card5Runs();
+      var runs = card5Runs(pocket);
       OX = 109; OY = 123;
       doc.setDrawColor(0); doc.setLineWidth(0.3);
       poly(body.map(place));
@@ -4797,7 +4823,7 @@
         doc.text('SLOU - ' + specs.title, 105, 22, { align: 'center' });
         doc.setDrawColor(0); doc.setLineWidth(0.3);
         poly(pocket.map(place));
-        runs.forEach(function (run) { punch(run, 1); });
+        runs.forEach(function (run) { punch(run.filter(function (p) { return w2Inside(pocket, p.x, p.y); }), 1); });
         doc.setFontSize(10);
         doc.text(specs.pocket + ' × 2', X(2.5), OY, { align: 'center' });
         var view = new THREE.OrthographicCamera(-6.2, 6.2, 4.2, -4.2, 0.1, 50);

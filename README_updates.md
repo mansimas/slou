@@ -1,6 +1,8 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 19:59] - Shape brown opening - Spread the free brown top of holder No. 5 at the centre and taper back into the reinforced sides so the opening follows the sewn construction.
+[2026-12-01 19:57] - Reinforce pocket opening - Add one double-sewn stitch at each side of holder No. 5 across the pocket lip into the body, and mark the new body holes on the pattern.
 [2026-12-01 19:44] - Match pocket side transitions - Use the same 7.2 mm taper at both side seams and the bottom of holder No. 5 so the sides do not form sharper ridges.
 [2026-12-01 19:21] - Smooth horizontal pocket ridge - Shape the opening of holder No. 5 from the curved lower seam and spread its rise over 7.2 mm so the underlying body does not create a straight ridge across the green pocket.
 [2026-12-01 19:02] - Seat card at thumb cutout - Place the card 0.5 mm above the bottom stitches of holder No. 5 so its lower edge is reachable through the thumb cutout for pushing the card out.
