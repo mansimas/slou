@@ -1993,6 +1993,8 @@
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
   var CARD5_UPPER_EASE = card5Point(0, CARD5_BODY_TOP_CORNER).y - CARD5_REINFORCEMENT_Y;
+  var CARD5_NOTCH_EDGE = card5Contour(true).curves[3].getPoints(32);
+  var CARD5_NOTCH_CLEARANCE = 0.076;
 
   function card5Ease(t) {
     t = Math.max(0, Math.min(1, t));
@@ -2039,7 +2041,23 @@
     var distance = Math.hypot(Math.max(0, cardX), Math.max(0, cardY)) + Math.min(0, Math.max(cardX, cardY)) - BANK_CR;
     var t = Math.max(0, Math.min(1, (W2_CARD_SPREAD - distance) / (W2_CARD_SPREAD + W2_CARD_EASE)));
     var profile = t * t * t * (10 + t * (6 * t - 15));
-    return card5Radius(x, y) + CARD5_POCKET_LIFT * profile * card5Ease(seamInset / WAL_CARD_EASE);
+    var lift = CARD5_POCKET_LIFT * profile * card5Ease(seamInset / WAL_CARD_EASE);
+    var notch = card5NotchSupport(x, y);
+    return card5Radius(x, y) + lift + (CARD5_NOTCH_CLEARANCE - lift) * notch;
+  }
+
+  function card5NotchSupport(x, y) {
+    var edge = CARD5_NOTCH_EDGE, left = edge[0].x, right = edge[edge.length - 1].x;
+    var shoulder = Math.min(x - left, right - x);
+    if (shoulder <= 0) { return 0; }
+    for (var i = 1; i < edge.length; i++) {
+      var b = edge[i];
+      if (x > b.x) { continue; }
+      var a = edge[i - 1];
+      var edgeY = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+      return card5Ease(shoulder / WAL_CARD_EASE) * card5Ease(1 - (y - edgeY) / WAL_CARD_EASE);
+    }
+    return 0;
   }
 
   function card5EdgeStack(p) {
@@ -2069,6 +2087,13 @@
     if (pocket) {
       lines.push(-BANK_LEN / 2, BANK_LEN / 2);
       mouthLines.push(CARD5_CARD_FOOT);
+      CARD5_NOTCH_EDGE.forEach(function (p, i) {
+        if (i % 4 === 0) { lines.push(p.x); }
+      });
+      var notchTop = CARD5_NOTCH_EDGE[16].y;
+      for (var j = 0; j <= 8; j++) {
+        mouthLines.push(notchTop + j * WAL_CARD_EASE / 8);
+      }
     }
     return sliceAt(sliceAt(k2Split(geometry), 0, Array.from(new Set(lines))), 1, Array.from(new Set(mouthLines)));
   }

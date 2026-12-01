@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 21:50] - Lift green notch edges - Raise the existing green thumb-notch edges of holder No. 5 to make room for a seated card, then blend the relief into the pockets.
 [2026-12-01 21:46] - Restore original bottom fold - Remove the added oval from the 3D model and PDF pattern to restore the previous holder No. 5 design as requested.
 [2026-12-01 21:45] - Add bottom thumb hole - Cut a centered 14 by 17 mm opening through the brown fold of holder No. 5 and show it on the pattern so the thumb opening continues through the body.
 [2026-12-01 21:41] - Smooth central pocket profile - Move the thickness transition of holder No. 5 down next to the fold so the narrow opening no longer creates a horizontal change in relief across the pocket.
