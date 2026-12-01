@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 21:45] - Add bottom thumb hole - Cut a centered 14 by 17 mm opening through the brown fold of holder No. 5 and show it on the pattern so the thumb opening continues through the body.
 [2026-12-01 21:41] - Smooth central pocket profile - Move the thickness transition of holder No. 5 down next to the fold so the narrow opening no longer creates a horizontal change in relief across the pocket.
 [2026-12-01 21:38] - Narrow top opening further - Reduce the top gap of holder No. 5 from 0.8 to 0.6 mm for a more closed opening.
 [2026-12-01 21:36] - Ease opening from reinforcement - Spread the side opening of holder No. 5 more evenly from the reinforcement stitch to avoid a sudden flare while keeping the 0.8 mm top gap.
