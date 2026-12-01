@@ -1988,6 +1988,7 @@
   var CARD5_OPENING_EASE = CARD5_SEAM_R;
   var CARD5_LIP_END = 364.5, CARD5_LIP_CONTROL = 348.2;
   var CARD5_BODY_SHOULDER = 343.5, CARD5_BODY_TOP_CORNER = 315.4;
+  var CARD5_TOP_GAP = 0.12;
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
@@ -2015,7 +2016,9 @@
     // shoulders into the vertical edges and the reinforcement stitches.
     var sideUpper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y) / CARD5_UPPER_EASE);
     var gap = fold + (1 - fold) * (mouth + (1 - mouth) * sideUpper);
-    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * gap;
+    var upper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y + CARD5_OPENING_EASE) / CARD5_OPENING_EASE);
+    var halfGap = CARD5_R - CARD5_T / 2;
+    return CARD5_T / 2 + (halfGap + (CARD5_TOP_GAP / 2 - halfGap) * upper) * gap;
   }
 
   function card5PocketRadius(x, y) {
@@ -2055,6 +2058,8 @@
       mouthLines.push(-bottomY, bottomY);
       var sideUpperY = CARD5_REINFORCEMENT_Y + i * CARD5_UPPER_EASE / 8;
       mouthLines.push(-sideUpperY, sideUpperY);
+      var openingY = CARD5_REINFORCEMENT_Y - i * CARD5_OPENING_EASE / 8;
+      mouthLines.push(-openingY, openingY);
     }
     if (pocket) {
       lines.push(-BANK_LEN / 2, BANK_LEN / 2);
