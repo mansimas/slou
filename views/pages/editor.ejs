@@ -1987,7 +1987,7 @@
   var CARD5_SEAM_R = 1 - STITCH_INSET;
   var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
   var CARD5_MOUTH_EASE = 0.25;
-  var CARD5_CARD_T = 0.076;
+  var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.12;
 
   function card5Ease(t) {
@@ -2013,18 +2013,19 @@
   }
 
   function card5PocketRadius(x, y) {
-    // Seat the landscape card between the rounded lower seams. The leather
-    // stays one card thickness up through the opening, then tapers between
-    // the actual card edge and the sewn boundary.
+    // Use the rounded profile of wallet No. 2 around the seated card.
+    // Ease separately into the sewn boundary so the narrow clearance around
+    // the card does not turn its edge into a ridge on the leather.
     var ax = Math.abs(x);
     var seamX = Math.max(0, ax - (CARD5_SIDE_SEAM - CARD5_SEAM_R));
     var seamY = Math.max(0, CARD5_CORNER_Y - y);
     var seamInset = Math.min(CARD5_SIDE_SEAM - ax, CARD5_SEAM_R - Math.hypot(seamX, seamY));
-    var cardX = Math.max(0, ax - (BANK_LEN / 2 - BANK_CR));
-    var cardY = Math.max(0, CARD5_CARD_FOOT + BANK_CR - y);
-    var cardOutside = Math.max(0, Math.hypot(cardX, cardY) - BANK_CR);
-    var lift = seamInset > 0 ? card5Ease(seamInset / (seamInset + cardOutside)) : 0;
-    return card5Radius(x, y) + CARD5_CARD_T * lift;
+    var cardX = ax - (BANK_LEN / 2 - BANK_CR);
+    var cardY = CARD5_CARD_FOOT + BANK_CR - y;
+    var distance = Math.hypot(Math.max(0, cardX), Math.max(0, cardY)) + Math.min(0, Math.max(cardX, cardY)) - BANK_CR;
+    var t = Math.max(0, Math.min(1, (W2_CARD_SPREAD - distance) / (W2_CARD_SPREAD + W2_CARD_EASE)));
+    var profile = t * t * t * (10 + t * (6 * t - 15));
+    return card5Radius(x, y) + CARD5_POCKET_LIFT * profile * card5Ease(seamInset / WAL_CARD_EASE);
   }
 
   function card5EdgeStack(p) {
