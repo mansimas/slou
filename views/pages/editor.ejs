@@ -1986,7 +1986,7 @@
   var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
   var CARD5_SEAM_R = 1 - STITCH_INSET;
   var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
-  var CARD5_MOUTH_EASE = 0.25;
+  var CARD5_MOUTH_EASE = CARD5_SEAM_R;
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
 
@@ -1995,21 +1995,20 @@
     return t * t * (3 - 2 * t);
   }
 
-  function card5Mouth(x) {
-    return card5Ease((CARD5_SIDE_SEAM - Math.abs(x)) / CARD5_SEAM_EASE);
-  }
-
-  function card5MouthBlend(y) {
-    return card5Ease((Math.abs(y) - CARD5_CORNER_Y) / CARD5_MOUTH_EASE);
+  function card5Mouth(x, y) {
+    var ax = Math.abs(x);
+    var side = card5Ease((CARD5_SIDE_SEAM - ax) / CARD5_SEAM_EASE);
+    var cornerX = Math.max(0, ax - (CARD5_SIDE_SEAM - CARD5_SEAM_R));
+    var bottom = CARD5_CORNER_Y - Math.sqrt(Math.max(0, CARD5_SEAM_R * CARD5_SEAM_R - cornerX * cornerX));
+    return side * card5Ease((Math.abs(y) - bottom) / CARD5_MOUTH_EASE);
   }
 
   // Open across the long edge of a landscape card above the sewn corners.
   // At the fold the four layers still meet along the lower wings.
   function card5Radius(x, y) {
     var fold = card5Ease((CARD5_BOND - Math.abs(x)) / CARD5_EASE);
-    var mouth = card5Mouth(x);
-    var blend = card5MouthBlend(y);
-    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (mouth - fold) * blend);
+    var mouth = card5Mouth(x, y);
+    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (1 - fold) * mouth);
   }
 
   function card5PocketRadius(x, y) {
@@ -2048,8 +2047,9 @@
       if (pocket) {
         var cornerX = CARD5_SIDE_SEAM - i * CARD5_SEAM_R / 8;
         lines.push(-cornerX, cornerX);
-        mouthLines.push(CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8);
       }
+      var bottomY = CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8;
+      mouthLines.push(-bottomY, bottomY);
     }
     if (pocket) {
       lines.push(-BANK_LEN / 2, BANK_LEN / 2);
