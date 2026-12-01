@@ -2135,12 +2135,6 @@
     return path;
   }
 
-  function card5ThumbHole() {
-    var hole = new THREE.Path();
-    hole.absellipse(0, 0, 0.7, 0.85, 0, Math.PI * 2, true);
-    return loopOf(hole);
-  }
-
   function card5ReinforcementY(pocket) {
     var x = -CARD5_SIDE_SEAM, below = card5Point(590.55, 373.84).y, above = below + 2 * STITCH_PITCH;
     for (var i = 0; i < 24; i++) {
@@ -2179,7 +2173,7 @@
   }
 
   function card5Body() {
-    var mesh = leatherPiece([loopOf(card5Contour(false)), card5ThumbHole()], CARD5_T, CARD5_T / 2, card5EdgeStack,
+    var mesh = leatherPiece([loopOf(card5Contour(false))], CARD5_T, CARD5_T / 2, card5EdgeStack,
       [bodyGrainMat, bodyEdgeMat, backMat], withCore(state.leather, 1.1), null, null, null, 2 * CARD5_T);
     var bendLines = [];
     for (var j = 0; j <= 12; j++) { bendLines.push(CARD5_BEND * (j / 6 - 1)); }
@@ -4831,10 +4825,7 @@
       OX = 109; OY = 123;
       doc.setDrawColor(0); doc.setLineWidth(0.3);
       poly(body.map(place));
-      var thumb = card5ThumbHole();
-      poly(thumb.map(place));
-      guide([card5Point(623.3, CARD5_Y), thumb[thumb.length / 2]]);
-      guide([thumb[0], card5Point(809.4, CARD5_Y)]);
+      guide([card5Point(623.3, CARD5_Y), card5Point(809.4, CARD5_Y)]);
       var pocketPath = card5Contour(true);
       var mouth = pocketPath.curves[pocketPath.curves.length - 1].getPoints(48);
       var notch = pocketPath.curves[3].getPoints(48);
