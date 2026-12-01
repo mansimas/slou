@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 18:42] - Seat cards in holder - Extend the relief in holder No. 5 down to a landscape card seated just above the lower seam, so shading follows the card and the leather settles at the stitches.
 [2026-11-29 08:00] - Soften outer pocket relief - Use the earlier wallet pocket's rounded profile and 5 mm transition so the leather relief fades into the seams and bottom without tracing a hard rectangular outline.
 [2026-11-29 07:47] - Simulate cards in outer pockets - Lift both outer pockets of holder No. 5 by one card thickness so they look filled horizontally while the sewn edges and level bottom stay seated.
 [2026-11-29 07:37] - Level card holder bottom - Bring the folded base of holder No. 5 level with the pocket bottoms to remove the protruding curve in the 3D model.

@@ -1984,9 +1984,11 @@
   var CARD5_SIDE_SEAM = CARD5_W / 2 - STITCH_INSET;
   var CARD5_SEAM_EASE = 0.08;   // bring the opening down to the stitch line over the last 0.8 mm
   var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
+  var CARD5_SEAM_R = 1 - STITCH_INSET;
+  var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
   var CARD5_MOUTH_EASE = 0.25;
   var CARD5_CARD_T = 0.076;
-  var CARD5_POCKET_EASE = WAL_CARD_EASE;
+  var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.12;
 
   function card5Ease(t) {
     t = Math.max(0, Math.min(1, t));
@@ -2011,12 +2013,18 @@
   }
 
   function card5PocketRadius(x, y) {
-    // As on the wallet pockets, ease over a rounded card footprint and keep
-    // the leather lifted through the mouth, where the card sticks out.
-    var dx = Math.abs(x) - (CARD5_SIDE_SEAM - BANK_CR);
-    var dy = CARD5_CORNER_Y + BANK_CR - Math.abs(y);
-    var inset = BANK_CR - Math.hypot(Math.max(0, dx), Math.max(0, dy)) - Math.min(0, Math.max(dx, dy));
-    return card5Radius(x, y) + CARD5_CARD_T * card5Ease(inset / CARD5_POCKET_EASE);
+    // Seat the landscape card between the rounded lower seams. The leather
+    // stays one card thickness up through the opening, then tapers between
+    // the actual card edge and the sewn boundary.
+    var ax = Math.abs(x);
+    var seamX = Math.max(0, ax - (CARD5_SIDE_SEAM - CARD5_SEAM_R));
+    var seamY = Math.max(0, CARD5_CORNER_Y - y);
+    var seamInset = Math.min(CARD5_SIDE_SEAM - ax, CARD5_SEAM_R - Math.hypot(seamX, seamY));
+    var cardX = Math.max(0, ax - (BANK_LEN / 2 - BANK_CR));
+    var cardY = Math.max(0, CARD5_CARD_FOOT + BANK_CR - y);
+    var cardOutside = Math.max(0, Math.hypot(cardX, cardY) - BANK_CR);
+    var lift = seamInset > 0 ? card5Ease(seamInset / (seamInset + cardOutside)) : 0;
+    return card5Radius(x, y) + CARD5_CARD_T * lift;
   }
 
   function card5EdgeStack(p) {
@@ -2037,9 +2045,14 @@
       lines.push(-foldX, foldX, -mouthX, mouthX);
       mouthLines.push(-y, y);
       if (pocket) {
-        lines.push(CARD5_SIDE_SEAM - i * CARD5_POCKET_EASE / 8, -CARD5_SIDE_SEAM + i * CARD5_POCKET_EASE / 8);
-        mouthLines.push(CARD5_CORNER_Y + i * CARD5_POCKET_EASE / 8);
+        var cornerX = CARD5_SIDE_SEAM - i * CARD5_SEAM_R / 8;
+        lines.push(-cornerX, cornerX);
+        mouthLines.push(CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8);
       }
+    }
+    if (pocket) {
+      lines.push(-BANK_LEN / 2, BANK_LEN / 2);
+      mouthLines.push(CARD5_CARD_FOOT);
     }
     return sliceAt(sliceAt(k2Split(geometry), 0, Array.from(new Set(lines))), 1, Array.from(new Set(mouthLines)));
   }
@@ -2107,7 +2120,7 @@
   }
 
   function card5Runs() {
-    var radius = 1 - STITCH_INSET;
+    var radius = CARD5_SEAM_R;
     var corner = card5Point(590.55, 468.5), start = card5Point(590.55, 373.84);
     var end = card5Point(617, 468.5);
     var path = new THREE.Path(), points = [];
