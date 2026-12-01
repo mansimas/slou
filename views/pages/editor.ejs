@@ -1982,11 +1982,10 @@
   var CARD5_BOND = card5Point(620, CARD5_Y).length();
   var CARD5_EASE = 0.8;
   var CARD5_SIDE_SEAM = CARD5_W / 2 - STITCH_INSET;
-  var CARD5_SEAM_EASE = 0.08;   // bring the opening down to the stitch line over the last 0.8 mm
   var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
   var CARD5_SEAM_R = 1 - STITCH_INSET;
   var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
-  var CARD5_MOUTH_EASE = CARD5_SEAM_R;
+  var CARD5_OPENING_EASE = CARD5_SEAM_R;
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
 
@@ -1997,10 +1996,10 @@
 
   function card5Mouth(x, y) {
     var ax = Math.abs(x);
-    var side = card5Ease((CARD5_SIDE_SEAM - ax) / CARD5_SEAM_EASE);
+    var side = card5Ease((CARD5_SIDE_SEAM - ax) / CARD5_OPENING_EASE);
     var cornerX = Math.max(0, ax - (CARD5_SIDE_SEAM - CARD5_SEAM_R));
     var bottom = CARD5_CORNER_Y - Math.sqrt(Math.max(0, CARD5_SEAM_R * CARD5_SEAM_R - cornerX * cornerX));
-    return side * card5Ease((Math.abs(y) - bottom) / CARD5_MOUTH_EASE);
+    return side * card5Ease((Math.abs(y) - bottom) / CARD5_OPENING_EASE);
   }
 
   // Open across the long edge of a landscape card above the sewn corners.
@@ -2040,14 +2039,10 @@
     var mouthLines = [];
     for (var i = 0; i <= 8; i++) {
       var foldX = CARD5_BOND - i * CARD5_EASE / 8;
-      var mouthX = CARD5_SIDE_SEAM - i * CARD5_SEAM_EASE / 8;
-      var y = CARD5_CORNER_Y + i * CARD5_MOUTH_EASE / 8;
+      var mouthX = CARD5_SIDE_SEAM - i * CARD5_OPENING_EASE / 8;
+      var y = CARD5_CORNER_Y + i * CARD5_OPENING_EASE / 8;
       lines.push(-foldX, foldX, -mouthX, mouthX);
       mouthLines.push(-y, y);
-      if (pocket) {
-        var cornerX = CARD5_SIDE_SEAM - i * CARD5_SEAM_R / 8;
-        lines.push(-cornerX, cornerX);
-      }
       var bottomY = CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8;
       mouthLines.push(-bottomY, bottomY);
     }
