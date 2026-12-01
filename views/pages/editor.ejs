@@ -1994,7 +1994,7 @@
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
   var CARD5_UPPER_EASE = card5Point(0, CARD5_BODY_TOP_CORNER).y - CARD5_REINFORCEMENT_Y;
   var CARD5_NOTCH_EDGE = card5Contour(true).curves[3].getPoints(32);
-  var CARD5_NOTCH_CLEARANCE = 0.076;
+  var CARD5_NOTCH_CLEARANCE = 0.16, CARD5_NOTCH_EASE = 0.8;
 
   function card5Ease(t) {
     t = Math.max(0, Math.min(1, t));
@@ -2055,7 +2055,7 @@
       if (x > b.x) { continue; }
       var a = edge[i - 1];
       var edgeY = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
-      return card5Ease(shoulder / WAL_CARD_EASE) * card5Ease(1 - (y - edgeY) / WAL_CARD_EASE);
+      return card5Ease(shoulder / WAL_CARD_EASE) * card5Ease(1 - (y - edgeY) / CARD5_NOTCH_EASE);
     }
     return 0;
   }
@@ -2092,7 +2092,7 @@
       });
       var notchTop = CARD5_NOTCH_EDGE[16].y;
       for (var j = 0; j <= 8; j++) {
-        mouthLines.push(notchTop + j * WAL_CARD_EASE / 8);
+        mouthLines.push(notchTop + j * CARD5_NOTCH_EASE / 8);
       }
     }
     return sliceAt(sliceAt(k2Split(geometry), 0, Array.from(new Set(lines))), 1, Array.from(new Set(mouthLines)));
