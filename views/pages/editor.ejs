@@ -1991,7 +1991,7 @@
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
-  var CARD5_UPPER_EASE = card5Point(0, (CARD5_BODY_SHOULDER + CARD5_BODY_TOP_CORNER) / 2).y - CARD5_REINFORCEMENT_Y;
+  var CARD5_UPPER_EASE = card5Point(0, CARD5_BODY_TOP_CORNER).y - CARD5_REINFORCEMENT_Y;
 
   function card5Ease(t) {
     t = Math.max(0, Math.min(1, t));
