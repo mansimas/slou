@@ -1987,10 +1987,11 @@
   var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
   var CARD5_OPENING_EASE = CARD5_SEAM_R;
   var CARD5_LIP_END = 364.5, CARD5_LIP_CONTROL = 348.2;
-  var CARD5_UPPER_EASE = 1.2, CARD5_SIDE_SPREAD = 0.025;
+  var CARD5_BODY_SHOULDER = 343.5;
   var CARD5_POCKET_LIFT = 0.045;   // same visible lift as wallet No. 2
   var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
   var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
+  var CARD5_UPPER_EASE = card5Point(0, CARD5_BODY_SHOULDER).y - CARD5_REINFORCEMENT_Y;
 
   function card5Ease(t) {
     t = Math.max(0, Math.min(1, t));
@@ -2010,11 +2011,11 @@
   function card5Radius(x, y) {
     var fold = card5Ease((CARD5_BOND - Math.abs(x)) / CARD5_EASE);
     var mouth = card5Mouth(x, y);
-    // Let the opening continue down the free vertical edges of the brown
-    // body. The two sides of the leather meet again at the top stitch.
+    // Keep the gap even across the top and the rounded shoulders. Along
+    // the vertical edges it closes gradually towards the reinforcement.
     var sideUpper = card5Ease((Math.abs(y) - CARD5_REINFORCEMENT_Y) / CARD5_UPPER_EASE);
-    var spread = CARD5_SIDE_SPREAD * sideUpper * (1 - mouth);
-    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * (fold + (1 - fold) * mouth) + spread;
+    var gap = fold + (1 - fold) * (mouth + (1 - mouth) * sideUpper);
+    return CARD5_T / 2 + (CARD5_R - CARD5_T / 2) * gap;
   }
 
   function card5PocketRadius(x, y) {
@@ -2101,10 +2102,10 @@
 
     move(813.5, 496.8); line(841.8, 496.8);
     curve(857.5, 496.8, 870.1, 484.1, 870.1, 468.5);
-    line(870.1, 343.5);
+    line(870.1, CARD5_BODY_SHOULDER);
     curve(870.1, 329.3, 859.6, 317.3, 845.5, 315.4);
     curve(759.7, 304, 672.7, 304, 586.8, 315.4);
-    curve(572.7, 317.3, 562.2, 329.3, 562.2, 343.5);
+    curve(572.7, 317.3, 562.2, 329.3, 562.2, CARD5_BODY_SHOULDER);
     line(562.2, 468.5);
     curve(562.2, 484.2, 574.9, 496.8, 590.5, 496.8);
     line(619, 496.8);
