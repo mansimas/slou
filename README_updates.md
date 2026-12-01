@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-01 22:01] - Move stamp to rear - Place the SLOU stamp on the rear green pocket of holder No. 5 so the front pocket stays plain.
 [2026-12-01 21:59] - Soften green relief corners - Extend the pocket relief taper from 5 to 7.2 mm so the corners blend more gently into the seams while retaining the central clearance.
 [2026-12-01 21:57] - Stamp one green pocket - Add the existing debossed SLOU mark just above the thumb notch on one green pocket of holder No. 5 to match the branding on the other leather goods.
 [2026-12-01 21:55] - Reduce green pocket clearance - Reduce the clearance under both green pockets of holder No. 5 from 1.6 to 1.2 mm for a more compact fit while retaining the approved pocket profile.
