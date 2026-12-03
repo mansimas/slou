@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-03 09:28] - Smooth wallet pocket cut - Keep Wallet No. 2’s banknote opening level through the fold and blend its joins into the slanted sides so it can be cut in one pass without corners.
 [2026-12-01 22:01] - Move stamp to rear - Place the SLOU stamp on the rear green pocket of holder No. 5 so the front pocket stays plain.
 [2026-12-01 21:59] - Soften green relief corners - Extend the pocket relief taper from 5 to 7.2 mm so the corners blend more gently into the seams while retaining the central clearance.
 [2026-12-01 21:57] - Stamp one green pocket - Add the existing debossed SLOU mark just above the thumb notch on one green pocket of holder No. 5 to match the branding on the other leather goods.
