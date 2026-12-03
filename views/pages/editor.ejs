@@ -779,10 +779,11 @@
     }
     var mx = c.mx, tmin = c.tmin, ax = Math.abs(x), t2 = Math.min(W2_DW, Math.max(0, W2_L / 2 - ax));
     if (state.slot === 'slanted') {
-      // Keep the fold level and join it tangentially to the existing slant.
-      var blend = 1;   // cm of the slope next to each end of the level cut
-      var u = Math.max(0, (ax - W2_DX) / blend);
-      if (u < 1) { t2 = W2_DW - blend * u * u * (2 - u); }
+      // Round across both sides of the old join. The slope grows smoothly
+      // from zero to the original slant, without steepening past it.
+      var halfBlend = 0.7;
+      var u = Math.max(0, (ax - (W2_DX - halfBlend)) / (2 * halfBlend));
+      if (u < 1) { t2 = W2_DW - halfBlend * u * u * u * (2 - u); }
     }
     return walSlotTop(Math.min(t2 * 7.2 / W2_DW, tmin)) - mx;
   }
@@ -2964,7 +2965,7 @@
     if (p === 'card3' && state.card3Slot === 'u') { return 'card3-u-fold-hole-fillets-open'; }
     if (p === 'wallet') { return 'wallet-slot-stamp-' + state.slot + '-' + (measures.visible ? 'flat' : 'open'); }
     if (p === 'wallet2' && state.slot === 'straight') { return 'wallet2-straight-lowered-lining-' + (measures.visible ? 'flat' : 'open'); }
-    if (p === 'wallet2' && state.slot === 'slanted') { return 'wallet2-slanted-smooth-lining-' + (measures.visible ? 'flat' : 'open'); }
+    if (p === 'wallet2' && state.slot === 'slanted') { return 'wallet2-slanted-rounded-lining-' + (measures.visible ? 'flat' : 'open'); }
     if (p === 'wallet2') { return 'wallet2-draped-card-' + state.slot + '-' + (measures.visible ? 'flat' : 'open'); }
     // Geometry is shared across leather colours; the decoder reapplies only
     // the baked edge dye. Thread, ring finish and initials use live materials.
