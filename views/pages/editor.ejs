@@ -487,19 +487,14 @@
   // round thumb hole on the fold; so it is built by Nr. 2's code with its own
   // sizes (`foldDims`): 100 mm along the fold, 65 mm a half, the hole Ø 22 mm,
   // the cards lying long side along the fold. The front half's open edge is
-  // cut in one smooth shallow waist (`card3Depth`), as on the photos (the
-  // owner, 2026-11-09: copy it, not an improvised wave): straight for the
-  // first quarter of the length from each side, then curving in to 13 mm
-  // deep in the middle, a raised cosine (concave in the middle, convex where
-  // it leaves the straight), measured off the photo of the black one. The
-  // back's open edge is straight. (A first version put the thumb notch in the
-  // front's waist, 24 then 40 mm deep: wrong, it is on the fold.)
+  // has a broad, shallow dip that meets the straight shoulders with zero
+  // slope and curvature. The back's open edge is straight.
   // 65 mm a half, not the listing's 75 (the owner, 2026-11-09): the photos show it longer and narrower, about
   // 1.6 : 1, and the card (54 mm across) still fits with room; at 75 mm it looked square.
-  var C3_W = 10, C3_L = 6.5, C3_HALF = 2.5, C3_DEPTH = 1.3, C3_HOLE = 1.1;
+  var C3_W = 10, C3_L = 6.5, C3_HOLE = 1.1;
   // how far down from the open top the front half is cut, at x (cm from the middle)
   var C3_OPENINGS = {
-    curved: { depth: C3_DEPTH, x: 0, width: C3_HALF },
+    curved: { depth: 1.1, x: 0, width: 3.8 },
     straight: { depth: 0.75, x: 0, width: 4.35 },
     u: { depth: C3_HOLE, x: 0, width: C3_HOLE },
     v: { depth: 1.2, x: 0, width: 4.2 },
@@ -527,7 +522,8 @@
     if (opening === C3_OPENINGS.diagonal) {
       return opening.depth * taper(x + opening.width, opening.x + opening.width) * taper(opening.width - x, opening.width - opening.x);
     }
-    return xa >= C3_HALF ? 0 : C3_DEPTH * (1 + Math.cos(Math.PI * xa / C3_HALF)) / 2;
+    var t = xa / opening.width;
+    return opening.depth * Math.pow(Math.max(0, 1 - t * t), 3);
   }
   // Nr. 3's flat piece has a small round relief notch cut into each side on
   // the fold line, its shoulders rounded (the owner's photo of the maker's cut
@@ -2962,6 +2958,7 @@
   function preparedModelKey() {
     var p = state.product, wallet = p === 'wallet' || p === 'wallet2';
     // A running server can still serve the previous oval under its old key.
+    if (p === 'card3' && state.card3Slot === 'curved') { return 'card3-curved-shallow-open'; }
     if (p === 'card3' && state.card3Slot === 'u') { return 'card3-u-fold-hole-fillets-open'; }
     if (p === 'wallet') { return 'wallet-slot-stamp-' + state.slot + '-' + (measures.visible ? 'flat' : 'open'); }
     if (p === 'wallet2' && state.slot === 'straight') { return 'wallet2-straight-lowered-lining-' + (measures.visible ? 'flat' : 'open'); }
