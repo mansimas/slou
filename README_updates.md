@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-08 09:30] - Round the V opening - Widen the rounded bottom of Card Wallet No. 3?s V opening so the knife can follow the oval turn more easily when cutting by hand.
 [2026-12-08 09:16] - Soften wallet opening - Widen and shallow the curved opening of Card Wallet No. 3 so it flows into the shoulders and is easier to cut by hand from the matching PDF template.
 [2026-12-03 09:31] - Round the slanted opening - Round both central joins across 14 mm each and let the slope increase gradually so Wallet No. 2's cash pocket has no visible kinks beside the fold.
 [2026-12-03 09:28] - Smooth wallet pocket cut - Keep Wallet No. 2’s banknote opening level through the fold and blend its joins into the slanted sides so it can be cut in one pass without corners.

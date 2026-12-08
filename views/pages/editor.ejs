@@ -509,15 +509,19 @@
     }
     if (opening === C3_OPENINGS.straight) { return opening.depth * taper(opening.width - xa, 1.35); }
     if (opening === C3_OPENINGS.v) {
-      var shoulder = 1.2, tip = 0.9;
-      // Integrate a smoothstep slope so the straight flanks join both roundings smoothly.
+      var shoulder = 1.2, tip = 1.8;
+      // Ease the straight flanks into the flat shoulders.
       function roundedRun(distance, length) {
         if (distance >= length) { return distance - length / 2; }
         var t = Math.max(0, distance / length);
         return length * t * t * t * (1 - t / 2);
       }
-      var run = roundedRun(opening.width - xa, shoulder) - roundedRun(tip - xa, tip);
-      return opening.depth * run / (opening.width - (shoulder + tip) / 2);
+      // A cosine rounds the bottom and meets each flank at its cutting angle.
+      var tipScale = 2 * tip / Math.PI;
+      var depth = opening.width - shoulder / 2 - tip + tipScale;
+      var run = xa < tip ? depth - tipScale * (1 - Math.cos(xa / tipScale)) :
+        roundedRun(opening.width - xa, shoulder);
+      return opening.depth * run / depth;
     }
     if (opening === C3_OPENINGS.diagonal) {
       return opening.depth * taper(x + opening.width, opening.x + opening.width) * taper(opening.width - x, opening.width - opening.x);
@@ -2959,6 +2963,7 @@
     var p = state.product, wallet = p === 'wallet' || p === 'wallet2';
     // A running server can still serve the previous oval under its old key.
     if (p === 'card3' && state.card3Slot === 'curved') { return 'card3-curved-shallow-open'; }
+    if (p === 'card3' && state.card3Slot === 'v') { return 'card3-v-rounded-bottom-open'; }
     if (p === 'card3' && state.card3Slot === 'u') { return 'card3-u-fold-hole-fillets-open'; }
     if (p === 'wallet') { return 'wallet-slot-stamp-' + state.slot + '-' + (measures.visible ? 'flat' : 'open'); }
     if (p === 'wallet2' && state.slot === 'straight') { return 'wallet2-straight-lowered-lining-' + (measures.visible ? 'flat' : 'open'); }

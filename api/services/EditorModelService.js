@@ -24,6 +24,7 @@ function variants() {
   function add(product, shape, slot, flat) {
     list.push({ product: product, shape: shape || 'arch', slot: slot || 'curved', card3Slot: product === 'card3' ? slot : 'curved', flat: !!flat,
       key: product === 'card3' && slot === 'curved' ? 'card3-curved-shallow-open' :
+        product === 'card3' && slot === 'v' ? 'card3-v-rounded-bottom-open' :
         product === 'card3' && slot === 'u' ? 'card3-u-fold-hole-fillets-open' :
         product === 'wallet' ? 'wallet-slot-stamp-' + slot + '-' + (flat ? 'flat' : 'open') :
         product === 'wallet2' && slot === 'straight' ? 'wallet2-straight-lowered-lining-' + (flat ? 'flat' : 'open') :
