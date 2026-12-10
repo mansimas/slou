@@ -4,6 +4,7 @@
      pipeline. The leather grain is drawn on a canvas at load time — no image
      files. Units in the scene are centimetres. */
   var e = t.editor;
+  var wallet3 = e.wallet3 && e.products.wallet3 ? e.wallet3 : null;
   /* The key ring the owner uses (Buckleguy B2020, solid iron, all four
      finishes): a split ring of flat strip wire, and only ever the 1″ one.
      `id` is the ring's *inside* diameter — the dimension the product is sold
@@ -65,8 +66,8 @@
 <section class="kf">
   <div class="wrap">
     <header class="kf__head">
-      <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>" data-wallet3="<%= e.wallet3.title %>"><%= e.title %></h1>
-      <p id="kfLead" data-keyfob="<%= e.lead %>" data-card="<%= e.card.lead %>" data-card2="<%= e.card2.lead %>" data-card3="<%= e.card3.lead %>" data-card5="<%= e.card5 ? e.card5.lead : '' %>" data-keyfob2="<%= e.keyfob2.lead %>" data-wallet="<%= e.wallet.lead %>" data-wallet2="<%= e.wallet2.lead %>" data-wallet3="<%= e.wallet3.lead %>"><%= e.lead %></p>
+      <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>" data-wallet3="<%= wallet3 ? wallet3.title : '' %>"><%= e.title %></h1>
+      <p id="kfLead" data-keyfob="<%= e.lead %>" data-card="<%= e.card.lead %>" data-card2="<%= e.card2.lead %>" data-card3="<%= e.card3.lead %>" data-card5="<%= e.card5 ? e.card5.lead : '' %>" data-keyfob2="<%= e.keyfob2.lead %>" data-wallet="<%= e.wallet.lead %>" data-wallet2="<%= e.wallet2.lead %>" data-wallet3="<%= wallet3 ? wallet3.lead : '' %>"><%= e.lead %></p>
     </header>
 
     <div class="kf__grid">
@@ -90,7 +91,7 @@
         <div>
           <span class="kf__label"><%= e.product %></span>
           <div class="kf__opts" data-group="product">
-            <% ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2', 'wallet3'].filter(function (k) { return k !== 'card5' || e.card5; }).forEach(function (k, i) { %>
+            <% ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2', 'wallet3'].filter(function (k) { return (k !== 'card5' || e.card5) && (k !== 'wallet3' || wallet3); }).forEach(function (k, i) { %>
               <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.products[k] %></button>
             <% }); %>
           </div>
@@ -204,7 +205,7 @@
   </div>
 </section>
 
-<script type="application/json" id="kfI18n"><%- JSON.stringify({ loadingModel: e.loadingModel, modelError: e.modelError, pattern: e.pattern, measure: e.measure, calib: e.calib, card: e.card, card2: e.card2, card3: e.card3, card5: e.card5, keyfob2: e.keyfob2, wallet: e.wallet, wallet2: e.wallet2, wallet3: e.wallet3 }).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="kfI18n"><%- JSON.stringify({ loadingModel: e.loadingModel, modelError: e.modelError, pattern: e.pattern, measure: e.measure, calib: e.calib, card: e.card, card2: e.card2, card3: e.card3, card5: e.card5, keyfob2: e.keyfob2, wallet: e.wallet, wallet2: e.wallet2, wallet3: wallet3 }).replace(/</g, '\\u003c') %></script>
 
 <script type="importmap">
   { "imports": {
