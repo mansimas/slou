@@ -65,8 +65,8 @@
 <section class="kf">
   <div class="wrap">
     <header class="kf__head">
-      <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>"><%= e.title %></h1>
-      <p id="kfLead" data-keyfob="<%= e.lead %>" data-card="<%= e.card.lead %>" data-card2="<%= e.card2.lead %>" data-card3="<%= e.card3.lead %>" data-card5="<%= e.card5 ? e.card5.lead : '' %>" data-keyfob2="<%= e.keyfob2.lead %>" data-wallet="<%= e.wallet.lead %>" data-wallet2="<%= e.wallet2.lead %>"><%= e.lead %></p>
+      <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>" data-wallet3="<%= e.wallet3.title %>"><%= e.title %></h1>
+      <p id="kfLead" data-keyfob="<%= e.lead %>" data-card="<%= e.card.lead %>" data-card2="<%= e.card2.lead %>" data-card3="<%= e.card3.lead %>" data-card5="<%= e.card5 ? e.card5.lead : '' %>" data-keyfob2="<%= e.keyfob2.lead %>" data-wallet="<%= e.wallet.lead %>" data-wallet2="<%= e.wallet2.lead %>" data-wallet3="<%= e.wallet3.lead %>"><%= e.lead %></p>
     </header>
 
     <div class="kf__grid">
@@ -90,7 +90,7 @@
         <div>
           <span class="kf__label"><%= e.product %></span>
           <div class="kf__opts" data-group="product">
-            <% ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2'].filter(function (k) { return k !== 'card5' || e.card5; }).forEach(function (k, i) { %>
+            <% ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2', 'wallet3'].filter(function (k) { return k !== 'card5' || e.card5; }).forEach(function (k, i) { %>
               <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.products[k] %></button>
             <% }); %>
           </div>
@@ -204,7 +204,7 @@
   </div>
 </section>
 
-<script type="application/json" id="kfI18n"><%- JSON.stringify({ loadingModel: e.loadingModel, modelError: e.modelError, pattern: e.pattern, measure: e.measure, calib: e.calib, card: e.card, card2: e.card2, card3: e.card3, card5: e.card5, keyfob2: e.keyfob2, wallet: e.wallet, wallet2: e.wallet2 }).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="kfI18n"><%- JSON.stringify({ loadingModel: e.loadingModel, modelError: e.modelError, pattern: e.pattern, measure: e.measure, calib: e.calib, card: e.card, card2: e.card2, card3: e.card3, card5: e.card5, keyfob2: e.keyfob2, wallet: e.wallet, wallet2: e.wallet2, wallet3: e.wallet3 }).replace(/</g, '\\u003c') %></script>
 
 <script type="importmap">
   { "imports": {
@@ -878,8 +878,8 @@
     var support = W2_T * t * t * t * (10 + t * (6 * t - 15));
     return overlap + across * across * (3 - 2 * across) * (Math.max(overlap, support) - overlap);
   }
-  function hingeS() { return state.product === 'wallet2' ? W2_S : WAL_SPINE; }
-  function hingeT() { return state.product === 'wallet2' ? W2_T : WAL_EXT; }
+  function hingeS() { return state.product === 'wallet3' ? W3_HINGE : state.product === 'wallet2' ? W2_S : WAL_SPINE; }
+  function hingeT() { return state.product === 'wallet3' ? W3_OUT : state.product === 'wallet2' ? W2_T : WAL_EXT; }
   function walBend(x, z, a) {
     if (a < 1e-6) { return { x: x, z: z, th: 0 }; }
     var S = hingeS(), z0 = -hingeT() / 2, R = S / a, d = z - z0, ax = Math.abs(x), sg = x < 0 ? -1 : 1, th, px, pz;
@@ -924,7 +924,7 @@
   // Where the view is centred: the card holder sits a touch higher in the
   // frame, clear of the hint text at the foot of the stage (the owner,
   // 2026-10-20); the keyfob keeps its own.
-  function centreY() { return state.product === 'keyfob' ? 0.8 : state.product === 'keyfob2' ? 1.6 : state.product === 'wallet' || state.product === 'wallet2' ? 0 : -0.3; }
+  function centreY() { return state.product === 'keyfob' ? 0.8 : state.product === 'keyfob2' ? 1.6 : state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? 0 : -0.3; }
   controls.autoRotate = true;
   controls.autoRotateSpeed = 1.2;
   controls.addEventListener('start', function () { controls.autoRotate = false; });
@@ -987,7 +987,7 @@
     // SLOU stamp is made separately and keeps its own size: `pressLogo`.)
     var PT24 = 24 / 72 * 2.54;
     if (state.product === 'card5') { return null; }
-    if (state.product === 'wallet2') { return null; }   // wallet Nr. 2: no initials yet
+    if (state.product === 'wallet3' || state.product === 'wallet2') { return null; }
     if (state.product === 'card3') {
       // Nr. 3: on the back, just above the thumb hole, as on Nr. 2
       foldDims();
@@ -1331,6 +1331,9 @@
   var walSlotMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 0.8, roughness: 0.6 });
   var walFleshMat = new THREE.MeshStandardMaterial({ map: mirrored(backColorTex), bumpMap: mirrored(plainBumpTex), bumpScale: 1, roughness: 0.85 });
   var walSlotFleshMat = new THREE.MeshStandardMaterial({ map: mirrored(backColorTex), bumpMap: mirrored(plainBumpTex), bumpScale: 1, roughness: 0.85 });
+  var w3LiningMat = walBaseMat.clone(), w3PocketMat = walSlotMat.clone();
+  w3LiningMat.map = w3PocketMat.map = mirrored(naturalTex);
+  w3LiningMat.bumpMap = w3PocketMat.bumpMap = mirrored(naturalBumpTex);
   var w2LiningMat = new THREE.MeshStandardMaterial({ map: w2GrainTex, bumpMap: w2GrainBump, bumpScale: 0.8, roughness: 0.66 });
   var w2SlotMat = w2LiningMat.clone();
   var w2RightSlotMat = new THREE.MeshStandardMaterial({ map: w2InnerTex, bumpMap: w2InnerBump, roughnessMap: w2InnerRough, bumpScale: 2, roughness: 0.66 });
@@ -1492,6 +1495,8 @@
     walFleshMat.color.copy(c).multiplyScalar(0.9);
     walSlotMat.color.copy(new THREE.Color(state.pocket)).multiplyScalar(1.2);
     walRightSlotMat.color.copy(walSlotMat.color);
+    w3LiningMat.color.copy(walBaseMat.color);
+    w3PocketMat.color.copy(walSlotMat.color);
     w2SlotMat.color.copy(walSlotMat.color);
     w2RightSlotMat.color.copy(w2SlotMat.color);
     if (state.product === 'wallet2') { loadWallet2Tone(); }
@@ -1976,6 +1981,85 @@
   }
   function loopOf(path) {
     return path.getPoints(24).filter(function (p, i, all) { return p.distanceTo(all[(i + 1) % all.length]) > 1e-4; });
+  }
+
+  // Wallet No. 3: dimensions in cm, from the vectors in Pattern11 and Pattern22.
+  var W3_W = 14.5, W3_EXT = 15.3, W3_H = 10, W3_R = 0.75;
+  var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
+  var W3_FRONT = 1.75, W3_BACK = 0.85, W3_TAB = 0.9, W3_RECESS = 0.525;
+  var W3_LIP = 4.3, W3_THROAT = 1.65;
+  function w3Panel(width) {
+    var x = width / 2, y = W3_H / 2, r = W3_R;
+    var path = new THREE.Path();
+    path.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI);
+    path.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+    path.absarc(x - r, y - r, r, 0, Math.PI / 2);
+    path.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI);
+    path.closePath();
+    return loopOf(path);
+  }
+
+  function w3Mouth(edge) {
+    var y = W3_H / 2, recess = edge + W3_RECESS;
+    return [[edge, y], [edge, W3_LIP], [recess, W3_THROAT], [recess, -W3_THROAT], [edge, -W3_LIP], [edge, -y]];
+  }
+
+  function w3Pocket(rear, side) {
+    var edge = rear ? W3_BACK : W3_FRONT, y = W3_H / 2, x = W3_W / 2, r = W3_R;
+    var path = new THREE.Path();
+    path.moveTo(edge, -y);
+    if (rear) {
+      // The rear slot has two 9 mm tabs and a tapered concealed end.
+      path.lineTo(edge + W3_TAB, -y);
+      path.lineTo(edge + W3_TAB, -W3_LIP);
+      path.lineTo(edge + 5.48, -2.75);
+      path.lineTo(edge + 5.48, 2.75);
+      path.lineTo(edge + W3_TAB, W3_LIP);
+      path.lineTo(edge + W3_TAB, y);
+    } else {
+      path.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+      path.absarc(x - r, y - r, r, 0, Math.PI / 2);
+    }
+    w3Mouth(edge).forEach(function (p) { path.lineTo(p[0], p[1]); });
+    path.closePath();
+    var points = loopOf(path);
+    if (side < 0) { points.reverse().forEach(function (p) { p.x = -p.x; }); }
+    return points;
+  }
+
+  function w3Seams() {
+    var x = W3_W / 2 - STITCH_INSET, y = W3_H / 2 - STITCH_INSET;
+    var r = W3_R - STITCH_INSET, halfPi = Math.PI / 2;
+    var main = new THREE.Path(), top = new THREE.Path();
+    // The cash mouth is left open across the top. The top seam goes through
+    // the lining and pocket tabs only, and the two runs meet on the sidewalls.
+    main.moveTo(-x, y - r);
+    main.absarc(-x + r, -y + r, r, Math.PI, 3 * halfPi);
+    main.absarc(x - r, -y + r, r, -halfPi, 0);
+    main.lineTo(x, y - r);
+    top.absarc(x - r, y - r, r, 0, halfPi);
+    top.absarc(-x + r, y - r, r, halfPi, Math.PI);
+    function sample(path) {
+      var pts = [];
+      path.curves.forEach(function (curve) {
+        var count = Math.max(1, Math.ceil(curve.getLength() / 0.015));
+        for (var i = 0; i < count; i++) { pts.push(curve.getPoint(i / count)); }
+      });
+      var last = path.getPoint(1);
+      return divide(pts.concat([last])).concat([last]);
+    }
+    var lower = sample(main), upper = sample(top);
+    // Keep distinct holes on the transition at each corner.
+    return [lower, upper.slice(1, -1)];
+  }
+
+  function w3CashLift(x, y) {
+    return 0.36 * THREE.MathUtils.smoothstep(y, -W3_H / 2 + STITCH_INSET, W3_H / 2)
+      * THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), 0.8, 2.7);
+  }
+
+  function w3FrontLift(y) {
+    return W3_IN * (1 - THREE.MathUtils.smoothstep(Math.abs(y), 3.65, W3_LIP));
   }
 
   // Model 5: one continuous folded body and two identical outside pockets.
@@ -2931,7 +3015,13 @@
       if (o.isInstancedMesh) {
         for (var i = 0; i < o.count; i++) {
           o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-          o.setMatrixAt(i, m.premultiply(M[p.x < 0 ? 0 : 1]));
+          if (state.product === 'wallet3' && Math.abs(p.x) < S) {
+            var bent = walBend(p.x, p.z, a);
+            o.setMatrixAt(i, m.setPosition(0, 0, 0).premultiply(new THREE.Matrix4().makeRotationY(-bent.th))
+              .setPosition(bent.x, p.y, bent.z));
+          } else {
+            o.setMatrixAt(i, m.premultiply(M[p.x < 0 ? 0 : 1]));
+          }
         }
         o.instanceMatrix.needsUpdate = true;
         if (o.computeBoundingSphere) { o.computeBoundingSphere(); }
@@ -2954,10 +3044,10 @@
   var modelCache = new Map(), modelCacheBytes = 0, activeModel = null;
   var MODEL_CACHE_LIMIT = 96 * 1024 * 1024;
   function modelCacheKey() {
-    var p = state.product, wallet = p === 'wallet' || p === 'wallet2';
+    var p = state.product, wallet = p === 'wallet' || p === 'wallet2', wal3 = p === 'wallet3';
     return JSON.stringify([p, p === 'keyfob' ? state.shape : '', wallet ? state.slot : p === 'card3' ? state.card3Slot : '',
       p === 'keyfob' ? '' : state.leather,
-      p === 'card' || p === 'card5' || wallet ? state.pocket : '', p === 'keyfob2' ? state.second : '', wallet && measures.visible]);
+      p === 'card' || p === 'card5' || wallet || wal3 ? state.pocket : '', p === 'keyfob2' ? state.second : '', (wallet || wal3) && measures.visible]);
   }
   function preparedModelKey() {
     var p = state.product, wallet = p === 'wallet' || p === 'wallet2';
@@ -3034,7 +3124,7 @@
   }
   var modelCodec, modelDecoder;
   async function downloadModel() {
-    if (state.product === 'card5') { return null; }
+    if (state.product === 'card5' || state.product === 'wallet3') { return null; }
     var key = preparedModelKey(), version = stage.dataset.modelVersion;
     if (!key || !version) { return null; }
     var abort = new AbortController(), timer = setTimeout(function () { abort.abort(); }, 30000);
@@ -3130,7 +3220,8 @@
 
     foldDims();
     var card = state.product === 'card', fold = state.product === 'card2' || state.product === 'card3', fold3 = state.product === 'card3', fob2 = state.product === 'keyfob2', wallet = state.product === 'wallet', wal2 = state.product === 'wallet2', holesAt, crossings = [], addPockets = null, runs = null, frontRuns = null;
-    var card5 = state.product === 'card5';
+    var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
+    var w3Front, w3Rear;
     // Nr. 2 is one piece of leather, so its two faces must read as one colour
     // (the owner, 2026-10-29): the light behind it as strong as the one in
     // front, and placed as its mirror image
@@ -3222,6 +3313,60 @@
       fob.add(new THREE.Mesh(k2Bend(flatBack.geometry), [fob2FleshMat, fold2EdgeMat, fob2BackMat]));
       flatBack.geometry.dispose();
       holesAt = stitchHoles(outline('stadium', STITCH_INSET));
+    } else if (wal3) {
+      var panel3 = w3Panel(W3_W);
+      w3Front = [-1, 1].map(function (side) { return w3Pocket(false, side); });
+      w3Rear = [-1, 1].map(function (side) { return w3Pocket(true, side); });
+      var baseColor3 = withCore(state.leather, 1.27), pocketColor3 = withCore(state.pocket, 1.27);
+      var mainStack3 = function (p) {
+        return 1 - THREE.MathUtils.smoothstep(p.y, 3.9, 4.25)
+          * THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(p.x), 0, W3_R);
+      };
+      var stackTop3 = function (p) {
+        return W3_IN * (Math.abs(p.x) >= W3_BACK ? 2 : 1);
+      };
+      var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
+      var liftCuts3 = [-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45].concat(foldCuts3);
+      var heightCuts3 = [-4.72, -4.3, -4.1, -3.9, -3.65, -2.5, 0, 2.5, 3.65, 3.9, 4.1, 4.3, 4.72];
+      function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts) {
+        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT);
+        var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
+        if (lift) {
+          meshData = w2SliceAt(meshData, 1, heightCuts3);
+          for (var i = 0; i < meshData.P.length; i += 3) {
+            var x = meshData.P[i], y = meshData.P[i + 1], nz = meshData.Nm[i + 2];
+            meshData.P[i + 2] += lift(x, y);
+            meshData.Nm[i] -= nz * (lift(x + 0.005, y) - lift(x - 0.005, y)) / 0.01;
+            meshData.Nm[i + 1] -= nz * (lift(x, y + 0.005) - lift(x, y - 0.005)) / 0.01;
+            var len = Math.hypot(meshData.Nm[i], meshData.Nm[i + 1], nz) || 1;
+            meshData.Nm[i] /= len; meshData.Nm[i + 1] /= len; meshData.Nm[i + 2] /= len;
+          }
+        }
+        fob.add(new THREE.Mesh(k2Geo(meshData), mats));
+        piece.geometry.dispose();
+      }
+      var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
+      var frontLift3 = function (x, y) { return liningLift3(x, y) + w3FrontLift(y); };
+      var freeEdge3 = function () { return 0; };
+      // The wider exterior takes up the fold allowance when assembled.
+      addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
+        [walFleshMat, walEdgeMat, w2OutMat], mainStack3, null, foldCuts3);
+      addWallet3Piece(panel3, W3_IN, W3_IN / 2, baseColor3,
+        [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, liningLift3, liftCuts3);
+      w3Rear.forEach(function (points) {
+        addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
+          [w3PocketMat, walEdgeMat, walSlotFleshMat], freeEdge3, liningLift3, liftCuts3);
+      });
+      w3Front.forEach(function (points) {
+        addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
+          [w3PocketMat, walEdgeMat, walSlotFleshMat],
+          function (p) { return Math.abs(p.x) > W3_FRONT + 0.15 ? mainStack3(p) : 0; },
+          frontLift3, liftCuts3);
+      });
+      var seams3 = w3Seams();
+      holesAt = seams3.flat();
+      runs = [[0, seams3[0].length - 1], [seams3[0].length, holesAt.length - 1]];
+      frontRuns = [false, true];
     } else if (wal2) {
       // Wallet Nr. 2 (see w2Loop): flat and open, the inside towards +z. The
       // exterior (z -T..0), the lining on it, the back pockets on the lining
@@ -3747,7 +3892,7 @@
     }
     yield 80;
     // An open seam (the card holder's U) has no stitch after its last hole.
-    var open = card || card5 || fold || wallet || wal2;
+    var open = card || card5 || fold || wallet || wal2 || wal3;
 
     // Saddle stitch on both faces. Holes are diamond-chisel slits on the
     // stitch line, about 3.85 mm apart, cut at an angle to it. Each stitch runs
@@ -3808,7 +3953,7 @@
         fob.add(new THREE.Mesh(fg, threadMat));
         stitches.setMatrixAt(slot, zero);
         return;
-      } else if (Math.abs(za - zb) < 1e-6 || fob2) {
+      } else if (Math.abs(za - zb) < 1e-6 || fob2 || (wal3 && sameW3Layer(fa, tb))) {
         parts = [[fa, za, tb, zb]];
       } else {
         lift = 0;   // pressed in: the thread is pulled hard over the edge
@@ -3934,13 +4079,14 @@
         return new THREE.Vector3(p.x + u.x * along + across.x * spread, p.y + u.y * along + across.y * spread, zz);
       }
       function spreadAt(s) { return t * JOINT_GAP * (0.3 + 0.7 * Math.sin(Math.PI * Math.min(1, Math.max(0, s)))); }
-      var upA = Math.abs(za - zb) > 1e-6 && Math.abs(zb) > Math.abs(za);
+      var slope3 = wal3 && sameW3Layer(fa, tb);
+      var upA = !slope3 && Math.abs(za - zb) > 1e-6 && Math.abs(zb) > Math.abs(za);
       var pts = [upA && !bend ? at(fa, -0.02, za - side * 0.02, spreadAt(0)) : at(fa, -0.035, za - side * sink, spreadAt(0))];
       if (!upA) { pts.push(at(fa, 0.03, za + lift, spreadAt(0.08))); }
       else if (bend) { pts.push(at(fa, 0.02, za + lift, spreadAt(0.02))); }
       var card5Crossing = card5 && card5InPocket(fa.x, fa.y, side) !== card5InPocket(tb.x, tb.y, side);
-      if (Math.abs(za - zb) < 1e-6) {
-        pts.push(at(fa, len / 2, za + lift, spreadAt(0.5)));
+      if (Math.abs(za - zb) < 1e-6 || slope3) {
+        pts.push(at(fa, len / 2, (za + zb) / 2 + lift, spreadAt(0.5)));
       } else {
         // where the line crosses the pocket edge
         var t0 = 0, t1 = 1, hiA = Math.abs(za) > Math.abs(zb);
@@ -3958,7 +4104,7 @@
         // the edge is never widened or reshaped under the thread (the owner,
         // 2026-10-20). Half sunk, from the face R back from the edge straight
         // down to the edge at mid-thickness, then on to the body's hole.
-        var R = CARD_ROUND, hh = (card5Crossing ? CARD5_T : CARD_POCKET) / 2, zc = zh - side * hh, reff = THREAD_R * 0.5;
+        var R = CARD_ROUND, hh = (wal3 ? W3_IN : card5Crossing ? CARD5_T : CARD_POCKET) / 2, zc = zh - side * hh, reff = THREAD_R * 0.5;
         var nl = Math.hypot(R, hh), nx = hh / nl, nz = R / nl;   // the slope's outward normal
         var seq = [[e - dir * (R + 0.05), zh + side * reff],
                    [e - dir * R + dir * reff * nx, zh + side * reff * nz],
@@ -3969,7 +4115,7 @@
       }
       // where the thread comes down off the pocket it goes straight on into the
       // hole; elsewhere it lies flat on the face up to the slit
-      var steep = Math.abs(za - zb) > 1e-6;
+      var steep = !slope3 && Math.abs(za - zb) > 1e-6;
       if (steep && Math.abs(za) > Math.abs(zb) && !bend) { pts.push(at(tb, 0.02, zb - side * 0.02, spreadAt(1))); }
       else if (steep && Math.abs(za) > Math.abs(zb)) { pts.push(at(tb, -0.02, zb + lift, spreadAt(0.98)), at(tb, 0.035, zb - side * sink, spreadAt(1))); }
       else { pts.push(at(tb, -0.03, zb + lift, spreadAt(0.92)), at(tb, 0.035, zb - side * sink, spreadAt(1))); }
@@ -3993,11 +4139,22 @@
     function card5InPocket(x, y, side) {
       return w2Inside(pocket5, side * x, y + CARD5_BEND + CARD5_SHIFT);
     }
-    function inPk(x, y, side) { return wal2 ? side > 0 && w2Inside(w2Loop('D', x < 0 ? -1 : 1), x, y) : wallet ? side > 0 && walInSlot(x, y) : inPocket(x, y, side); }
+    function sameW3Layer(a, b) { return w3Layer(a.x, a.y) === w3Layer(b.x, b.y); }
+    function w3Layer(x, y) {
+      var index = x < 0 ? 0 : 1;
+      if (w2Inside(w3Front[index], x, y)) { return 2; }
+      return w2Inside(w3Rear[index], x, y) ? 1 : 0;
+    }
+    function inPk(x, y, side) { return wal3 ? side > 0 && w3Layer(x, y) > 0 : wal2 ? side > 0 && w2Inside(w2Loop('D', x < 0 ? -1 : 1), x, y) : wallet ? side > 0 && walInSlot(x, y) : inPocket(x, y, side); }
     // The face the thread lies on at (x, y). The keyfob is one piece; on the
     // card holder the pockets stand one piece proud of the bodies below their
     // top, except in the front pocket's window.
     function face(x, y, side) {
+      if (wal3) {
+        if (side < 0) { return W3_OUT; }
+        var layer = w3Layer(x, y);
+        return (layer ? 2 : 1) * W3_IN + (layer === 2 ? frontLift3(x, y) : liningLift3(x, y));
+      }
       if (card5) {
         var flatY = y + CARD5_BEND + CARD5_SHIFT;
         return card5InPocket(x, y, side) ? card5PocketRadius(x, flatY) + 1.5 * CARD5_T : card5Radius(x, flatY) + CARD5_T / 2;
@@ -4237,7 +4394,7 @@
     if (addPockets) { addPockets(); }   // now the dents the stitches press in are known
     fob.add(dimples, holes, stitches);
     if (wal2 && !measures.visible) { w2Separate(WAL_OPEN); }
-    if (wallet || wal2) { walHinge(measures.visible ? 0 : WAL_OPEN); return; }   // flat while measured
+    if (wallet || wal2 || wal3) { walHinge(measures.visible ? 0 : WAL_OPEN); return; }   // flat while measured
     if (card || card5 || fold) { return; }   // no key ring on the card holders
 
     // Key ring threaded through the hole: one length of flat strip wound two
@@ -4338,8 +4495,8 @@
     labels.length = 0;
     foldDims();
     var card = state.product === 'card', fold = state.product === 'card2' || state.product === 'card3', fob2 = state.product === 'keyfob2', wallet = state.product === 'wallet', wal2 = state.product === 'wallet2';
-    var card5 = state.product === 'card5';
-    var W = card5 ? CARD5_W : wal2 ? W2_L : wallet ? WAL_W : fob2 ? K2_W : fold ? FOLD_W : card ? CARD_W : KEY_W, H = card5 ? CARD5_H : wal2 ? W2_H : wallet ? WAL_H : fob2 ? K2_H : fold ? FOLD_TOP - FOLD_BOT : card ? CARD_H : KEY_H;
+    var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
+    var W = wal3 ? W3_W : card5 ? CARD5_W : wal2 ? W2_L : wallet ? WAL_W : fob2 ? K2_W : fold ? FOLD_W : card ? CARD_W : KEY_W, H = wal3 ? W3_H : card5 ? CARD5_H : wal2 ? W2_H : wallet ? WAL_H : fob2 ? K2_H : fold ? FOLD_TOP - FOLD_BOT : card ? CARD_H : KEY_H;
     var T = 0.12;  // end tick half-length
     // width, under the piece
     var wy = -H / 2 - 0.8;
@@ -4351,7 +4508,7 @@
     segs([[hx, -H / 2], [hx, H / 2], [hx - T, -H / 2], [hx + T, -H / 2], [hx - T, H / 2], [hx + T, H / 2],
           [W / 2 + 0.15, -H / 2], [hx + 0.2, -H / 2], [W / 2 + 0.15, H / 2], [hx + 0.2, H / 2]]);
     label(mm(H), hx, 0);
-    if (!card5 && !card && !fold && !fob2 && !wallet && !wal2) {
+    if (!card5 && !card && !fold && !fob2 && !wallet && !wal2 && !wal3) {
       // hole, with a leader line out to the left
       var c45 = Math.SQRT1_2 * HOLE_R;
       segs([[-c45, HOLE_Y + c45], [-W / 2 - 0.5, HOLE_Y + 0.9], [-W / 2 - 0.5, HOLE_Y + 0.9], [-W / 2 - 1.1, HOLE_Y + 0.9]]);
@@ -4359,8 +4516,8 @@
     }
 
     var SPECS = { width: mm(W), height: mm(H), spacing: mm(STITCH_PITCH), inset: mm(STITCH_INSET),
-                  thickness: card5 ? mm(2 * CARD5_T) + ' × 2' : wal2 ? mm(4 * W2_T) + ' (4 × ' + mm(W2_T) + ')' : wallet ? mm(WAL_EXT + 2 * WAL_IN) + ' (' + mm(WAL_EXT) + ' + 2 \u00d7 ' + mm(WAL_IN) + ')' : fob2 ? mm(2 * K2_T) + ' (2 \u00d7 ' + mm(K2_T) + ')' : fold ? mm(2 * FOLD_T) + ' (2 \u00d7 ' + mm(FOLD_T) + ')' : card ? mm(CARD_THICK) + ' (2 \u00d7 ' + mm(CARD_POCKET) + ' + 2 \u00d7 ' + mm(CARD_BODY) + ')' : mm(THICK),
-                  hole: card5 || wallet || wal2 || fob2 ? '\u2014' : fold ? '\u00d8 ' + mm(2 * FOLD_HOLE) : card ? '\u2014' : '\u00d8 ' + mm(HOLE_R * 2) };
+                  thickness: wal3 ? mm(W3_OUT + 3 * W3_IN) : card5 ? mm(2 * CARD5_T) + ' × 2' : wal2 ? mm(4 * W2_T) + ' (4 × ' + mm(W2_T) + ')' : wallet ? mm(WAL_EXT + 2 * WAL_IN) + ' (' + mm(WAL_EXT) + ' + 2 \u00d7 ' + mm(WAL_IN) + ')' : fob2 ? mm(2 * K2_T) + ' (2 \u00d7 ' + mm(K2_T) + ')' : fold ? mm(2 * FOLD_T) + ' (2 \u00d7 ' + mm(FOLD_T) + ')' : card ? mm(CARD_THICK) + ' (2 \u00d7 ' + mm(CARD_POCKET) + ' + 2 \u00d7 ' + mm(CARD_BODY) + ')' : mm(THICK),
+                  hole: wal3 || card5 || wallet || wal2 || fob2 ? '\u2014' : fold ? '\u00d8 ' + mm(2 * FOLD_HOLE) : card ? '\u2014' : '\u00d8 ' + mm(HOLE_R * 2) };
     document.querySelectorAll('[data-spec]').forEach(function (dd) { dd.textContent = SPECS[dd.dataset.spec]; });
   }
   var KEY_W = W, KEY_H = H;
@@ -4371,7 +4528,7 @@
     ev.currentTarget.setAttribute('aria-pressed', String(on));
     document.getElementById('kfSpecs').hidden = !on;
     measures.visible = on;
-    if (state.product === 'wallet' || state.product === 'wallet2') { requestBuild(); }   // laid flat to be measured, opened again after
+    if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { requestBuild(); }   // laid flat to be measured, opened again after
     // CSS2D labels ignore their parent's visibility, so switch them one by one
     labels.forEach(function (l) { l.visible = on; });
     lockBtn.hidden = !on;
@@ -4385,7 +4542,7 @@
   // Face the keyfob straight on so the measurements read true.
   function faceFront() {
     controls.autoRotate = false;
-    camera.position.set(0, 0.3, state.product === 'wallet' || state.product === 'wallet2' ? Math.max(22, fitDistance()) : 22);
+    camera.position.set(0, 0.3, state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? Math.max(22, fitDistance()) : 22);
     controls.target.set(0, 0.3, 0);
     camera.up.set(0, 1, 0);
   }
@@ -4422,7 +4579,7 @@
     } else {
       camera.position.set(4, 2, 19);
       controls.target.set(0, centreY(), 0);
-      if (state.product === 'wallet' || state.product === 'wallet2') { fitView(); }
+      if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { fitView(); }
     }
     controls.update();
     controls.enableDamping = damping;
@@ -4495,19 +4652,19 @@
     return Math.max(halfH / t, halfW / (t * camera.aspect));
   }
   function fitView() {
-    var d = state.product === 'wallet' || state.product === 'wallet2' ? fitDistance() : Math.hypot(4, 2, 19);
+    var d = state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? fitDistance() : Math.hypot(4, 2, 19);
     var dir = camera.position.clone().sub(controls.target).normalize();
     controls.maxDistance = Math.max(30, d * 1.3);
     camera.position.copy(controls.target).addScaledVector(dir, d);
   }
   function setProduct() {
     foldDims();
-    var card5 = state.product === 'card5';
-    var card = card5 || state.product === 'card' || state.product === 'card2' || state.product === 'card3' || state.product === 'wallet' || state.product === 'wallet2';   // no ring
+    var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
+    var card = wal3 || card5 || state.product === 'card' || state.product === 'card2' || state.product === 'card3' || state.product === 'wallet' || state.product === 'wallet2';   // no ring
     document.getElementById('kfShapeBox').hidden = state.product !== 'keyfob';
     document.getElementById('kfRingBox').hidden = card;
-    document.getElementById('kfTextBox').hidden = card5;
-    document.getElementById('kfPocketBox').hidden = !card5 && state.product !== 'card' && state.product !== 'wallet' && state.product !== 'wallet2';   // the wallet's slots: the second colour
+    document.getElementById('kfTextBox').hidden = card5 || wal3;
+    document.getElementById('kfPocketBox').hidden = !wal3 && !card5 && state.product !== 'card' && state.product !== 'wallet' && state.product !== 'wallet2';   // the wallet's slots: the second colour
     document.getElementById('kfCard3SlotBox').hidden = state.product !== 'card3';
     document.getElementById('kfSlotBox').hidden = state.product !== 'wallet' && state.product !== 'wallet2';   // wallet Nr. 2's pockets take the same shapes
     document.getElementById('kfSecondBox').hidden = state.product !== 'keyfob2';
@@ -4782,14 +4939,14 @@
     var card = state.product === 'card', C = I18N.card, fold = state.product === 'card2' || fold3, C2 = fold3 ? Object.assign({}, I18N.card2, I18N.card3) : I18N.card2;   // Nr. 3: its own texts over Nr. 2's
     var fob2 = state.product === 'keyfob2', K2 = I18N.keyfob2;
     var wallet = state.product === 'wallet', WL = I18N.wallet;
-    var card5 = state.product === 'card5';
-    var holder = card5 || card || fold || wallet;   // a card holder or the wallet: centred heading, no "how to"
+    var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
+    var holder = wal3 || card5 || card || fold || wallet;   // a card holder or the wallet: centred heading, no "how to"
 
     // heading
     doc.setTextColor(40, 36, 31);
     // the card holder's title, and the two lines of notes under it, centred on the
     // sheet (the owner, 2026-10-20)
-    doc.setFontSize(18); doc.text('SLOU - ' + (card5 ? I18N.card5.title : wallet ? WL.patternTitle : fold ? C2.patternTitle : card ? C.patternTitle : fob2 ? K2.patternTitle : P.title), holder ? 105 : 15, 20, { align: holder ? 'center' : 'left' });
+    doc.setFontSize(18); doc.text('SLOU - ' + (wal3 ? I18N.wallet3.title : card5 ? I18N.card5.title : wallet ? WL.patternTitle : fold ? C2.patternTitle : card ? C.patternTitle : fob2 ? K2.patternTitle : P.title), holder ? 105 : 15, 20, { align: holder ? 'center' : 'left' });
     doc.setFontSize(9); doc.setTextColor(110, 100, 90);
     var tx = holder ? 105 : 15, ta = { align: holder ? 'center' : 'left' };
     var printLines = doc.splitTextToSize(P.print, 180);
@@ -4820,6 +4977,124 @@
     // one sheet (the owner took the 50 mm square off to make room). The pieces
     // are glued and pricked as one stack, so the pockets' slits are the inner
     // piece's below the pocket edge, hole for hole.
+    function wallet3Pattern() {
+      var labels = I18N.wallet3, seams = w3Seams();
+      var foldExtra = (W3_EXT - W3_W) / 2;
+      function outerX(x) {
+        return x + Math.sign(x) * foldExtra * Math.min(1, Math.abs(x) / 1.5);
+      }
+      function rotate(p) { return new THREE.Vector2(p.y, -p.x); }
+      function startPage() {
+        doc.addPage();
+        doc.setTextColor(40, 36, 31); doc.setFontSize(18);
+        doc.text('SLOU - ' + labels.title, 105, 20, { align: 'center' });
+      }
+      function label(value, x, y) {
+        doc.setTextColor(40, 36, 31); doc.setFontSize(10);
+        doc.text(value, x, y, { align: 'center' });
+      }
+      function cutLine(points) {
+        doc.setDrawColor(0); doc.setLineWidth(0.3);
+        poly(points);
+      }
+      function pocketGuides() {
+        doc.setDrawColor(105); doc.setLineWidth(0.18); doc.setLineDashPattern([1.4, 1], 0);
+        [-1, 1].forEach(function (side) {
+          [W3_FRONT, W3_BACK].forEach(function (edge) {
+            var mouth = w3Mouth(edge);
+            for (var i = 1; i < mouth.length; i++) {
+              var a = mouth[i - 1], b = mouth[i];
+              doc.line(X(a[1]), Y(-side * a[0]), X(b[1]), Y(-side * b[0]));
+            }
+          });
+        });
+        doc.setLineDashPattern([], 0);
+      }
+      function foldLine() {
+        doc.setDrawColor(105); doc.setLineWidth(0.18); doc.setLineDashPattern([1.4, 1], 0);
+        doc.line(X(-W3_H / 2), OY, X(W3_H / 2), OY);
+        doc.setLineDashPattern([], 0);
+      }
+      function punch(points, place, include, guideOnly) {
+        doc.setDrawColor(guideOnly ? 170 : 0);
+        doc.setLineWidth((guideOnly ? 0.22 : 0.45) * (cfx + cfy) / 2);
+        points.forEach(function (p, i) {
+          if (include && !include(p)) { return; }
+          var a = points[Math.max(0, i - 1)], b = points[Math.min(i + 1, points.length - 1)];
+          var dir = p.clone().sub(a).normalize().add(b.clone().sub(p).normalize()).normalize();
+          var sl = slit(dir, 1), cut = new THREE.Vector2(sl.x, sl.y).multiplyScalar(0.08);
+          var from = place(p.clone().sub(cut)), to = place(p.clone().add(cut));
+          doc.line(X(from.x), Y(from.y), X(to.x), Y(to.y));
+        });
+      }
+      function panel(exterior) {
+        var width = exterior ? W3_EXT : W3_W, t = exterior ? W3_OUT : W3_IN;
+        OX = 105; OY = 145;
+        cutLine(w3Panel(width).map(rotate));
+        foldLine();
+        if (exterior) {
+          punch(seams[0], function (p) { return rotate(new THREE.Vector2(outerX(p.x), p.y)); }, null, true);
+        } else {
+          pocketGuides();
+          seams.forEach(function (run) { punch(run, rotate); });
+        }
+        label(numbered(exterior ? 1 : 2, exterior ? labels.outer : labels.lining) + ' ? ' + mm(t), OX, OY - 5);
+        dimension(-W3_H / 2, W3_H / 2, width / 2, width);
+      }
+      function numbered(number, name) { return number + ' ? ' + name; }
+      function dimension(left, right, top, height) {
+        doc.setTextColor(105); doc.setDrawColor(105); doc.setFontSize(8); doc.setLineWidth(0.15);
+        dimH(X(left), X(right), Y(top) - 3, mm(right - left), -1);
+        dimV(X(right) + 4, Y(top), Y(top - height), mm(height), 1);
+      }
+      function pockets(rear) {
+        [-1, 1].forEach(function (side, i) {
+          var contour = w3Pocket(rear, side);
+          var width = rear ? 5.48 : W3_W / 2 - W3_FRONT;
+          var inner = rear ? W3_BACK : W3_FRONT, cx = side * (inner + width / 2);
+          function place(p) { return new THREE.Vector2(p.x - cx, p.y); }
+          OX = i ? 152 : 58; OY = 128;
+          cutLine(contour.map(place));
+          seams.forEach(function (run) {
+            punch(run, place, function (p) { return w2Inside(contour, p.x, p.y); });
+          });
+          label(numbered((rear ? 3 : 5) + i, rear ? labels.rear : labels.front), OX, OY);
+          dimension(-width / 2, width / 2, W3_H / 2, W3_H);
+        });
+      }
+
+      panel(true);
+      startPage(); panel(false);
+      startPage(); pockets(true);
+      startPage(); pockets(false);
+      startPage();
+      var aspect = 1.5;
+      var view = new THREE.OrthographicCamera(-8.7, 8.7, 8.7 / aspect, -8.7 / aspect, 0.1, 60);
+      view.position.set(3.2, 4.1, 23); view.lookAt(0, 0, 0);
+      var size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio();
+      var withMeasures = measures.visible;
+      measures.visible = false;
+      try {
+        renderer.setPixelRatio(1);
+        renderer.setSize(1200, 800, false);
+        renderer.render(scene, view);
+        doc.addImage(renderer.domElement.toDataURL('image/png'), 'PNG', 33, 33, 144, 96, undefined, 'FAST');
+      } finally {
+        measures.visible = withMeasures;
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(size.x, size.y, false);
+        renderer.render(scene, camera);
+      }
+      doc.setTextColor(40, 36, 31); doc.setFontSize(9);
+      var y = 135;
+      [P.cut + ' ? ' + P.holes, M.inset + ' ? ' + mm(STITCH_INSET) + '   |   ' + P.thread + ' ? ' + mm(2 * THREAD_R),
+        labels.guides, labels.assembly, I18N.card.ends, labels.source].forEach(function (value) {
+        var lines = doc.splitTextToSize(value, 174);
+        doc.text(lines, 19, y);
+        y += lines.length * 4 + 3;
+      });
+    }
+
     function card5Pattern() {
       var specs = I18N.card5;
       var body = loopOf(card5Contour(false)), pocket = loopOf(card5Contour(true));
@@ -5796,7 +6071,9 @@
       });
     }
 
-    if (card5) {
+    if (wal3) {
+      wallet3Pattern();
+    } else if (card5) {
       card5Pattern();
     } else if (card) {
       cardPattern();
@@ -5964,7 +6241,13 @@
     // two measurements in, they print 270 and 180 mm again and the whole sheet
     // is true size. Those lengths are what A4 leaves once the correction has
     // enlarged them (the clamps are only a backstop for an extreme printer).
-    rulers();
+    if (wal3) {
+      for (var sheet = 1; sheet <= doc.internal.getNumberOfPages(); sheet++) {
+        doc.setPage(sheet); rulers();
+      }
+    } else {
+      rulers();
+    }
     function rulers() {
     var calNomV = 270, calNomH = 180;
     var calLenV = Math.min(calNomV * cfy, 292);
@@ -5987,7 +6270,7 @@
     // them (the owner, 2026-10-26): one left to the vertical ruler, one up to
     // the horizontal. The note sits 12 mm in so the left arrow has room.
     var noteX = calVx + 12, noteY = calHy + 9;
-    doc.text(doc.splitTextToSize(card5 ? I18N.calib.hint : wallet ? WL.calibNote : fold ? C2.calibNote : card ? C.calibNote : fob2 ? P.calibNote.replace('3 × 8', '3 × 7') : P.calibNote, 169), noteX, noteY);
+    doc.text(doc.splitTextToSize(wal3 || card5 ? I18N.calib.hint : wallet ? WL.calibNote : fold ? C2.calibNote : card ? C.calibNote : fob2 ? P.calibNote.replace('3 × 8', '3 × 7') : P.calibNote, 169), noteX, noteY);
     function arrow(x1, y1, x2, y2) {
       var a = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(a), s = Math.sin(a), h = 1.6, w = 0.6;
       doc.line(x1, y1, x2 - c * h, y2 - s * h);
@@ -6032,7 +6315,13 @@
     for (var pg = 1; pg < doc.internal.getNumberOfPages(); pg++) { wm.addPage(); }
     // placed by hand rather than at random, so every download looks the same and
     // no two stamps touch: x, y (mm), size, tilt (degrees)
-    watermark(wm, card5 ? [
+    watermark(wm, wal3 ? [
+      [[81, 84, 0.85, -12], [130, 141, 1.05, 12], [78, 196, 0.65, 8], [145, 227, 0.55, -10]],
+      [[84, 82, 0.9, 8], [132, 133, 0.75, -12], [79, 181, 0.6, 12], [140, 212, 0.95, -8]],
+      [[59, 105, 0.8, -8], [151, 145, 1.0, 12], [64, 164, 0.55, 9], [150, 78, 0.6, -12]],
+      [[57, 110, 0.95, 10], [151, 129, 0.8, -12], [61, 164, 0.55, -8], [152, 79, 0.6, 9]],
+      [[64, 83, 1.05, -12], [140, 109, 0.7, 9], [53, 163, 0.8, 8], [151, 185, 0.9, -10], [89, 222, 0.55, 12]]
+    ] : card5 ? [
       [[61, 94, 0.85, -12], [146, 135, 0.9, 12], [91, 159, 0.5, -8], [42, 225, 0.65, 9], [150, 265, 0.55, -12]],
       [[53, 85, 0.9, 8], [149, 103, 0.8, -12], [53, 143, 0.65, 12], [54, 191, 0.7, -8], [143, 229, 0.55, 9]]
     ] : wallet ? [
@@ -6076,7 +6365,7 @@
        [110, 20, 0.55, -6], [25, 60, 0.6, -10], [30, 230, 0.8, 14], [175, 235, 0.6, -15], [110, 275, 0.7, 6]]
     ]);
     return flatten(doc, wm, links).then(function (out) {
-      out.save(card5 ? 'slou-card-holder-5-pattern.pdf' : wal2 ? 'slou-wallet-2-pattern.pdf' : wallet ? 'slou-wallet-pattern.pdf' : fob2 ? 'slou-keyfob-2-pattern.pdf' : fold ? (state.product === 'card3' ? 'slou-card-wallet-3-pattern.pdf' : 'slou-card-wallet-2-pattern.pdf') : card ? 'slou-card-wallet-pattern.pdf' : 'slou-keyfob-pattern-' + state.shape + '.pdf');
+      out.save(wal3 ? 'slou-wallet-3-pattern.pdf' : card5 ? 'slou-card-holder-5-pattern.pdf' : wal2 ? 'slou-wallet-2-pattern.pdf' : wallet ? 'slou-wallet-pattern.pdf' : fob2 ? 'slou-keyfob-2-pattern.pdf' : fold ? (state.product === 'card3' ? 'slou-card-wallet-3-pattern.pdf' : 'slou-card-wallet-2-pattern.pdf') : card ? 'slou-card-wallet-pattern.pdf' : 'slou-keyfob-pattern-' + state.shape + '.pdf');
     });
   }
 
@@ -6091,7 +6380,7 @@
   document.getElementById('kfShot').addEventListener('click', function () {
     renderer.render(scene, camera);
     var a = document.createElement('a');
-    a.download = state.product === 'card5' ? 'slou-card-holder-5.png' : state.product === 'wallet2' ? 'slou-wallet-2.png' : state.product === 'wallet' ? 'slou-wallet.png' : state.product === 'keyfob2' ? 'slou-keyfob-2.png' : state.product === 'card2' ? 'slou-card-wallet-2.png' : state.product === 'card3' ? 'slou-card-wallet-3.png' : state.product === 'card' ? 'slou-card-wallet.png' : 'slou-keyfob.png';
+    a.download = state.product === 'wallet3' ? 'slou-wallet-3.png' : state.product === 'card5' ? 'slou-card-holder-5.png' : state.product === 'wallet2' ? 'slou-wallet-2.png' : state.product === 'wallet' ? 'slou-wallet.png' : state.product === 'keyfob2' ? 'slou-keyfob-2.png' : state.product === 'card2' ? 'slou-card-wallet-2.png' : state.product === 'card3' ? 'slou-card-wallet-3.png' : state.product === 'card' ? 'slou-card-wallet.png' : 'slou-keyfob.png';
     a.href = renderer.domElement.toDataURL('image/png');
     a.click();
   });
