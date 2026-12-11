@@ -1997,7 +1997,7 @@
   var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
   var W3_BACK = 0.85, W3_RECESS = 0.525;
   var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
-  var W3_LIP = 4.3, W3_THROAT = 1.65, W3_TAB_SHOULDER = 3.4, W3_REAR_DEPTH = 5.48;
+  var W3_LIP = 4.3, W3_THROAT = 1.65, W3_REAR_DEPTH = 5.48;
   function w3Panel(width) {
     var x = width / 2, y = W3_H / 2, r = W3_R;
     var path = new THREE.Path();
@@ -2013,9 +2013,8 @@
     return edge + W3_RECESS * THREE.MathUtils.clamp((W3_LIP - Math.abs(y)) / (W3_LIP - W3_THROAT), 0, 1);
   }
 
-  function w3Mouth(edge, markJoint) {
+  function w3Mouth(edge) {
     var heights = [W3_H / 2, W3_LIP, W3_THROAT, -W3_THROAT, -W3_LIP, -W3_H / 2];
-    if (markJoint) { heights.splice(2, 0, W3_TAB_SHOULDER); heights.splice(5, 0, -W3_TAB_SHOULDER); }
     return heights.map(function (y) { return [w3MouthX(edge, y), y]; });
   }
 
@@ -2027,17 +2026,15 @@
       // The tabs meet the front cut at the perimeter and tuck under it farther in.
       path.lineTo(W3_FRONT, -y);
       path.lineTo(W3_FRONT, -W3_LIP);
-      path.lineTo(w3MouthX(W3_FRONT, W3_TAB_SHOULDER), -W3_TAB_SHOULDER);
       path.lineTo(edge + W3_REAR_DEPTH, -2.75);
       path.lineTo(edge + W3_REAR_DEPTH, 2.75);
-      path.lineTo(w3MouthX(W3_FRONT, W3_TAB_SHOULDER), W3_TAB_SHOULDER);
       path.lineTo(W3_FRONT, W3_LIP);
       path.lineTo(W3_FRONT, y);
     } else {
       path.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
       path.absarc(x - r, y - r, r, 0, Math.PI / 2);
     }
-    w3Mouth(edge, !rear).forEach(function (p) { path.lineTo(p[0], p[1]); });
+    w3Mouth(edge).forEach(function (p) { path.lineTo(p[0], p[1]); });
     path.closePath();
     var points = loopOf(path);
     if (side < 0) { points.reverse().forEach(function (p) { p.x = -p.x; }); }
@@ -2089,7 +2086,7 @@
 
   function w3FrontStand(x, y) {
     var edge = W3_H / 2 - STITCH_INSET - 0.08, rearEnd = W3_BACK + W3_REAR_DEPTH;
-    var side = 1 - THREE.MathUtils.smoothstep(Math.abs(y), W3_TAB_SHOULDER, edge);
+    var side = 1 - THREE.MathUtils.smoothstep(Math.abs(y), W3_LIP, edge);
     var end = 1 - THREE.MathUtils.smoothstep(Math.abs(x), rearEnd, rearEnd + STITCH_PITCH);
     return W3_IN * side * end;
   }
@@ -3364,7 +3361,7 @@
       };
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
       var liftCuts3 = [-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45].concat(foldCuts3);
-      var positiveCuts3 = [2.5, W3_TAB_SHOULDER, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.45, 4.6, 4.64, 4.72];
+      var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.4, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
       var frontCuts3 = liftCuts3.concat([-1, 1].flatMap(function (side) {
@@ -3395,7 +3392,7 @@
         return Math.abs(p.y) >= W3_H / 2 - 1e-6 ? mainStack3(p) : 0;
       }
       function rawJoint3(a, b) {
-        return a.y * b.y > 0 && Math.min(Math.abs(a.y), Math.abs(b.y)) >= W3_TAB_SHOULDER - 1e-6
+        return a.y * b.y > 0 && Math.min(Math.abs(a.y), Math.abs(b.y)) >= W3_LIP - 1e-6
           && Math.abs(Math.abs(a.x) - w3MouthX(W3_FRONT, a.y)) < 1e-6
           && Math.abs(Math.abs(b.x) - w3MouthX(W3_FRONT, b.y)) < 1e-6;
       }
