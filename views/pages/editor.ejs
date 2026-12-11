@@ -1997,7 +1997,7 @@
   var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
   var W3_BACK = 0.85, W3_RECESS = 0.525;
   var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
-  var W3_LIP = 4.3, W3_THROAT = 1.65, W3_REAR_DEPTH = 5.48;
+  var W3_LIP = 4.3, W3_THROAT = 1.65;
   function w3Panel(width) {
     var x = width / 2, y = W3_H / 2, r = W3_R;
     var path = new THREE.Path();
@@ -2022,8 +2022,8 @@
       // The rear tabs butt against the front pocket on the stitch line.
       path.lineTo(W3_FRONT, -y);
       path.lineTo(W3_FRONT, -W3_LIP);
-      path.lineTo(edge + W3_REAR_DEPTH, -2.75);
-      path.lineTo(edge + W3_REAR_DEPTH, 2.75);
+      path.lineTo(edge + 5.48, -2.75);
+      path.lineTo(edge + 5.48, 2.75);
       path.lineTo(W3_FRONT, W3_LIP);
       path.lineTo(W3_FRONT, y);
     } else {
@@ -2078,15 +2078,6 @@
       var ends = handoff.slice(1).map(function (x) { return new THREE.Vector2(side * x, edgeY); });
       return startsAtFold ? ends.reverse().concat(run) : run.concat(ends);
     });
-  }
-
-  function w3PocketLayerLift(x, y) {
-    // The rear pocket slides under the front pocket between the side tabs.
-    // Bring the front back to the lining before the perimeter stitch row.
-    var rearEnd = W3_BACK + W3_REAR_DEPTH;
-    var atSide = 1 - THREE.MathUtils.smoothstep(Math.abs(y), W3_LIP, W3_H / 2 - STITCH_INSET - 0.08);
-    var atEnd = 1 - THREE.MathUtils.smoothstep(Math.abs(x), rearEnd, rearEnd + STITCH_PITCH);
-    return W3_IN * atSide * atEnd;
   }
 
   function w3CashLift(x, y) {
@@ -3359,7 +3350,7 @@
       };
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
       var liftCuts3 = [-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45].concat(foldCuts3);
-      var heightCuts3 = [-4.72, -4.64, -4.47, -4.3, -4.1, -3.9, -3.65, -2.5, 0, 2.5, 3.65, 3.9, 4.1, 4.3, 4.47, 4.64, 4.72];
+      var heightCuts3 = [-4.72, -4.3, -4.1, -3.9, -3.65, -2.5, 0, 2.5, 3.65, 3.9, 4.1, 4.3, 4.72];
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
         var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT, null, rawEdge);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
@@ -3378,12 +3369,6 @@
         piece.geometry.dispose();
       }
       var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
-      function frontLift3(x, y) { return liningLift3(x, y) + w3PocketLayerLift(x, y); }
-      var frontCuts3 = liftCuts3.concat([-1, 1].flatMap(function (side) {
-        return [0, STITCH_PITCH / 2, STITCH_PITCH].map(function (offset) {
-          return side * (W3_BACK + W3_REAR_DEPTH + offset);
-        });
-      }));
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
         // Its cuts toward the fold and the inside of the pocket stay separate.
@@ -3406,7 +3391,7 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + 0.15 ? mainStack3(p) : tabStack3(p); },
-          frontLift3, frontCuts3, rawJoint3);
+          liningLift3, liftCuts3, rawJoint3);
       });
       var seams3 = w3Seams();
       holesAt = [];
@@ -4205,7 +4190,7 @@
       if (wal3) {
         if (side < 0) { return W3_OUT; }
         var layer = w3Layer(x, y);
-        return (layer ? 2 : 1) * W3_IN + (layer === 2 ? frontLift3(x, y) : liningLift3(x, y));
+        return (layer ? 2 : 1) * W3_IN + liningLift3(x, y);
       }
       if (card5) {
         var flatY = y + CARD5_BEND + CARD5_SHIFT;
@@ -5119,7 +5104,7 @@
       function pockets(rear) {
         [-1, 1].forEach(function (side, i) {
           var contour = w3Pocket(rear, side);
-          var width = rear ? W3_REAR_DEPTH : W3_W / 2 - W3_FRONT;
+          var width = rear ? 5.48 : W3_W / 2 - W3_FRONT;
           var inner = rear ? W3_BACK : W3_FRONT, cx = side * (inner + width / 2);
           function place(p) { return new THREE.Vector2(p.x - cx, p.y); }
           OX = i ? 152 : 58; OY = 128;
