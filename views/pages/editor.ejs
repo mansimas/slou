@@ -1997,7 +1997,7 @@
   var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
   var W3_BACK = 0.85, W3_RECESS = 0.525;
   var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
-  var W3_TAB_END = W3_BACK + 0.9;
+  var W3_TAB_END = W3_BACK + 0.9, W3_TAB_SEAT = 0.015;
   var W3_REAR_END = W3_BACK + 5.48, W3_REAR_SHOULDER = 2.75;
   var W3_LIP = 4.3, W3_THROAT = 1.65;
   function w3Panel(width) {
@@ -2085,7 +2085,7 @@
   function w3FrontStand(x, y) {
     var outside = THREE.MathUtils.smoothstep(Math.abs(x), W3_REAR_END, W3_REAR_END + STITCH_PITCH);
     var sewnEdge = THREE.MathUtils.smoothstep(Math.abs(y), 3.65, W3_LIP)
-      * THREE.MathUtils.smoothstep(Math.abs(x), W3_TAB_END, W3_TAB_END + 0.6);
+      * THREE.MathUtils.smoothstep(Math.abs(x), W3_TAB_END, W3_TAB_END + W3_TAB_SEAT);
     return W3_IN * (1 - outside) * (1 - sewnEdge);
   }
 
@@ -3361,8 +3361,8 @@
       var liftCuts3 = [-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45].concat(foldCuts3);
       var heightCuts3 = [-4.72, -4.3, -4.1, -3.9, -3.65, -W3_REAR_SHOULDER, -2.5, 0, 2.5, W3_REAR_SHOULDER, 3.65, 3.9, 4.1, 4.3, 4.72];
       var frontCuts3 = liftCuts3.concat([-1, 1].flatMap(function (side) {
-        return [W3_TAB_END, W3_TAB_END + 0.15, W3_TAB_END + 0.3, W3_TAB_END + 0.45,
-          W3_TAB_END + 0.6, W3_REAR_END, W3_REAR_END + STITCH_PITCH / 2, W3_REAR_END + STITCH_PITCH]
+        return [W3_TAB_END, W3_TAB_END + W3_TAB_SEAT / 2, W3_TAB_END + W3_TAB_SEAT,
+          W3_REAR_END, W3_REAR_END + STITCH_PITCH / 2, W3_REAR_END + STITCH_PITCH]
           .map(function (x) { return side * x; });
       }));
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge, flatTop) {
