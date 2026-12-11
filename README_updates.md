@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 20:01] - Smooth pocket mouth profile - Keep the front pocket on its own edge radius throughout the opening so the marked transition no longer looks like a change in leather thickness.
 [2026-12-11 19:55] - Extend pocket edge rounding - Carry the front pocket mouth rounding through its vertical ends to the square perimeter corners so the edge treatment reads continuously.
 [2026-12-11 14:25] - Match pocket transition edges - Give both Wallet No. 3 pieces the same cut line through the marked joint and extend the rise over a longer distance so the upper pocket overlaps gradually.
 [2026-12-11 11:58] - Try full thickness pockets - Keep each pocket at its stock thickness, make the tabs meet at the sewn edge, and move the overlap inward in both the model and PDF so no added filler is needed.
