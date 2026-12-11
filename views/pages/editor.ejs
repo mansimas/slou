@@ -4213,6 +4213,11 @@
       // reinforcement is the last two (the owner, 2026-11-09)
       var ov = wallet && !frontRuns[runs.indexOf(run)] ? OVERLAP - 1 : OVERLAP;
       var doubled = open ? k - run[0] < ov || k >= run[1] - ov : (k - E + n) % n < OVERLAP;
+      if (wal3) {
+        // Only the ends beside the fold are tied off. The corner joins are continuous.
+        var startsAtFold = run === runs[1] || run === runs[3];
+        doubled = startsAtFold ? k - run[0] < ov : k >= run[1] - ov;
+      }
       // a slit sits between two stitches: lean it off their average direction
       var dh = chordIn(k).clone().add(d).normalize();
       var hidden = frontRuns && frontRuns[runs.indexOf(run)];   // the wallet's inner seam: not through the exterior
