@@ -1814,8 +1814,8 @@
   // is how far below z = 0 the stack starts; it may be a function of the point. A
   // `stack` value over 1 (up to 2) is the stack's dome flattened, 2 being a
   // square edge: card holder Nr. 2's fold corners, glued to the very end.
-  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown) {
-    var LC = false, S = 16, pos = [], uv = [], col = [], side = [], caps = [[], []], T0 = typeof stackT === 'function' ? 0 : stackT || CARD_THICK / 2, T = T0, tp = T, domeNormals = [], matte = {}, sideFace = [];
+  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown, rawEdge) {
+    var LC = false, S = 16, pos = [], uv = [], col = [], side = [], caps = [[], []], T0 = typeof stackT === 'function' ? 0 : stackT || CARD_THICK / 2, T = T0, tp = T, domeNormals = [], matte = {}, sideFace = [], rawSides = [];
     function vert(x, y, zz, c, edge) {
       pos.push(x, y, zz + (squeeze && edge ? squeeze(x, y, zz) : 0)); uv.push(x, y); col.push(c.r, c.g, c.b);
       return pos.length / 3 - 1;
@@ -1868,6 +1868,7 @@
     var capLoops = [[], []];
     loops.forEach(function (pts, li) {
       var m = pts.length, rings = [];
+      var raw = rawEdge ? pts.map(function (p, i) { return rawEdge(p, pts[(i + 1) % m]); }) : [];
       capLoops[0].push([]); capLoops[1].push([]);
       pts.forEach(function (p, i) {
         var a = pts[(i + m - 1) % m], b = pts[(i + 1) % m];
@@ -1885,11 +1886,16 @@
         // the corner point sits where the two set-in edges meet. A single mitre
         // along the bisector made the edge run off at a slant there (the owner,
         // 2026-10-20: the top edge must run straight across into the side).
-        var corner = n1.dot(n2) < Math.cos(Math.PI / 6), sA = corner ? stack(a, li > 0) : s, sB = corner ? stack(b, li > 0) : s;
+        var rawA = raw[(i + m - 1) % m], rawB = raw[i];
         var det = n1.x * n2.y - n1.y * n2.x;
+        var corner = n1.dot(n2) < Math.cos(Math.PI / 6) || (rawA !== rawB && Math.abs(det) > 1e-6);
+        var sA = corner ? stack(a, li > 0) : s, sB = corner ? stack(b, li > 0) : s;
         function setIn(zz, d) {   // the point at height zz, d = the plain set-in
+          if (rawA && rawB) { return p.clone(); }
           if (!corner) { return new THREE.Vector2(p.x - nb.x * d * miter, p.y - nb.y * d * miter); }
-          var dA = inset(zz, sA, ex) + (d - inset(zz, s, ex)), dB = inset(zz, sB, ex) + (d - inset(zz, s, ex));
+          var extra = d - inset(zz, s, ex);
+          var dA = rawA ? 0 : inset(zz, sA, ex) + extra;
+          var dB = rawB ? 0 : inset(zz, sB, ex) + extra;
           return new THREE.Vector2(p.x - (dA * n2.y - n1.y * dB) / det, p.y - (n1.x * dB - dA * n2.x) / det);
         }
         // the profile across the edge, front face to back, spaced by angle so
@@ -1921,7 +1927,7 @@
           var v = vert(P.x, P.y, zz, g ? ec.clone().multiplyScalar(1 - GLUE_LINE * g) : ec, true);
           // the normal straight off the dome, not averaged from this piece's
           // own faces: so the shading runs on across the joints between layers
-          var slope = (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4;
+          var slope = rawA && rawB ? 0 : (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4;
           domeNormals.push([v, nb.x, nb.y, isFinite(slope) ? slope : 1e3]);
           // the slope under a thread is the face pressed down, not the burnished
           // edge: it takes the face's matte grain (the owner, 2026-10-19)
@@ -1939,7 +1945,8 @@
         var R0 = rings[i], R1 = rings[(i + 1) % m];
         for (var j = 0; j < R0.length - 1; j++) {
           var quad = [R0[j], R0[j + 1], R1[j], R1[j], R0[j + 1], R1[j + 1]];
-          (quad.every(function (q) { return matte[q]; }) ? sideFace : side).push.apply(quad.every(function (q) { return matte[q]; }) ? sideFace : side, quad);
+          var faces = raw[i] ? rawSides : quad.every(function (q) { return matte[q]; }) ? sideFace : side;
+          faces.push.apply(faces, quad);
         }
       }
     });
@@ -1957,11 +1964,12 @@
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(caps[0].concat(side, caps[1], sideFace));
+    g.setIndex(caps[0].concat(side, caps[1], sideFace, rawSides));
     g.addGroup(0, caps[0].length, 0);
     g.addGroup(caps[0].length, side.length, 1);
     g.addGroup(caps[0].length + side.length, caps[1].length, 2);
     g.addGroup(caps[0].length + side.length + caps[1].length, sideFace.length, Math.abs(z + h / 2) > Math.abs(z - h / 2) ? 0 : 2);
+    if (rawSides.length) { g.addGroup(caps[0].length + side.length + caps[1].length + sideFace.length, rawSides.length, 2); }
     g.computeVertexNormals();
     var nrm = g.attributes.normal, tmp = new THREE.Vector3();
     domeNormals.forEach(function (dn) {
@@ -3347,8 +3355,8 @@
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
       var liftCuts3 = [-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45].concat(foldCuts3);
       var heightCuts3 = [-4.72, -4.3, -4.1, -3.9, -3.65, -2.5, 0, 2.5, 3.65, 3.9, 4.1, 4.3, 4.72];
-      function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts) {
-        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT);
+      function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
+        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT, null, rawEdge);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
         if (lift) {
           meshData = w2SliceAt(meshData, 1, heightCuts3);
@@ -3367,6 +3375,10 @@
       var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
       var frontLift3 = function (x, y) { return liningLift3(x, y) + w3FrontLift(y); };
       var freeEdge3 = function () { return 0; };
+      function rawJoint3(a, b) {
+        return a.y * b.y > 0 && Math.min(Math.abs(a.y), Math.abs(b.y)) >= W3_LIP - 1e-6
+          && Math.abs(Math.abs(a.x) - W3_FRONT) < 1e-6 && Math.abs(Math.abs(b.x) - W3_FRONT) < 1e-6;
+      }
       // The wider exterior takes up the fold allowance when assembled.
       addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
         [walFleshMat, walEdgeMat, w2OutMat], mainStack3, null, foldCuts3);
@@ -3374,13 +3386,13 @@
         [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, liningLift3, liftCuts3);
       w3Rear.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
-          [w3PocketMat, walEdgeMat, walSlotFleshMat], freeEdge3, liningLift3, liftCuts3);
+          [w3PocketMat, walEdgeMat, walSlotFleshMat], freeEdge3, liningLift3, liftCuts3, rawJoint3);
       });
       w3Front.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + 0.15 ? mainStack3(p) : 0; },
-          frontLift3, liftCuts3);
+          frontLift3, liftCuts3, rawJoint3);
       });
       var seams3 = w3Seams();
       holesAt = [];
