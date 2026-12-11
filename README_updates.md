@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 11:20] - Restore layered wallet pockets - Model the overlap marked in the reference and fix the browser module scope error that stopped stitch generation when the pocket layers were separated.
 [2026-12-11 11:16] - Restore visible wallet seams - Undo the concealed pocket lift after it hid stitches in the editor even though their coordinates matched the previous model.
 [2026-12-11 11:12] - Separate wallet pocket layers - Stack the two card pockets in the concealed overlap from the supplied templates while keeping the side tabs and perimeter stitching aligned.
 [2026-12-11 11:08] - Restore wallet stitching - Roll back the last pocket-layer adjustment after it disturbed Wallet No. 3?s stitches and restore the earlier model and pattern.
