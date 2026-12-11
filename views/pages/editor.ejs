@@ -1988,7 +1988,9 @@
   var W3_W = 14.5, W3_EXT = 15.3, W3_H = 10, W3_R = WAL_R;
   var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
   var W3_BACK = 0.85, W3_TAB = 0.9, W3_RECESS = 0.525;
-  var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
+  var W3_FRONT_SEAM = W3_BACK + 2 * STITCH_PITCH;
+  // The rounded edge sets the visible face back from the cut line.
+  var W3_FRONT = W3_FRONT_SEAM - CARD_ROUND;
   var W3_LIP = 4.3, W3_THROAT = 1.65;
   function w3Panel(width) {
     var x = width / 2, y = W3_H / 2, r = W3_R;
@@ -2033,7 +2035,7 @@
     var x = W3_W / 2 - STITCH_INSET, y = W3_H / 2 - STITCH_INSET;
     var r = W3_R - STITCH_INSET, halfPi = Math.PI / 2;
     var halfPitch = STITCH_PITCH / 2;
-    var handoff = [W3_FRONT + halfPitch, W3_FRONT - halfPitch,
+    var handoff = [W3_FRONT_SEAM + halfPitch, W3_FRONT_SEAM - halfPitch,
       W3_BACK + halfPitch, W3_BACK - halfPitch];
     var pocketStart = handoff[0];
     var left = new THREE.Path(), right = new THREE.Path();
