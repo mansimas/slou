@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 11:08] - Restore wallet stitching - Roll back the last pocket-layer adjustment after it disturbed Wallet No. 3?s stitches and restore the earlier model and pattern.
 [2026-12-11 11:06] - Layer wallet pocket sides - Extend the rear tabs underneath the front pockets and shape their height separately so the leather layers and overlying stitch read correctly from the side.
 [2026-12-11 10:52] - Align tab perimeter profile - Use the same oval profile across the small tabs and adjacent front pockets on Wallet No. 3 so the tabs sit flush along the outer stitched edge.
 [2026-12-11 10:50] - Undo wrong edge change - Restore the previous wallet tab geometry after the owner indicated that the last adjustment addressed a different edge.
