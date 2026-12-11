@@ -2031,16 +2031,24 @@
   function w3Seams() {
     var x = W3_W / 2 - STITCH_INSET, y = W3_H / 2 - STITCH_INSET;
     var r = W3_R - STITCH_INSET, halfPi = Math.PI / 2;
-    var main = new THREE.Path(), top = new THREE.Path();
-    // The cash mouth is left open across the top. The top seam goes through
-    // the lining and pocket tabs only, and the two runs meet on the sidewalls.
-    main.moveTo(-x, y - r);
-    main.lineTo(-x, -y + r);
-    main.absarc(-x + r, -y + r, r, Math.PI, 3 * halfPi);
-    main.absarc(x - r, -y + r, r, -halfPi, 0);
-    main.lineTo(x, y - r);
-    top.absarc(x - r, y - r, r, 0, halfPi);
-    top.absarc(-x + r, y - r, r, halfPi, Math.PI);
+    var tabEnd = W3_BACK + 0.1;
+    var left = new THREE.Path(), right = new THREE.Path();
+    var topRight = new THREE.Path(), topLeft = new THREE.Path();
+    // Stop at the inner ends of the rear pocket tabs, clear of the fold.
+    left.moveTo(-x, y - r);
+    left.lineTo(-x, -y + r);
+    left.absarc(-x + r, -y + r, r, Math.PI, 3 * halfPi);
+    left.lineTo(-tabEnd, -y);
+    right.moveTo(tabEnd, -y);
+    right.lineTo(x - r, -y);
+    right.absarc(x - r, -y + r, r, -halfPi, 0);
+    right.lineTo(x, y - r);
+    // The top runs sew the lining and pockets while leaving the bill opening free.
+    topRight.absarc(x - r, y - r, r, 0, halfPi);
+    topRight.lineTo(tabEnd, y);
+    topLeft.moveTo(-tabEnd, y);
+    topLeft.lineTo(-x + r, y);
+    topLeft.absarc(-x + r, y - r, r, halfPi, Math.PI);
     function sample(path) {
       var pts = [];
       path.curves.forEach(function (curve) {
@@ -2050,8 +2058,7 @@
       var last = path.getPoint(1);
       return divide(pts.concat([last])).concat([last]);
     }
-    // The top run starts and ends at the same holes as the lower run.
-    return [sample(main), sample(top)];
+    return [left, right, topRight, topLeft].map(sample);
   }
 
   function w3CashLift(x, y) {
@@ -3365,9 +3372,13 @@
           frontLift3, liftCuts3);
       });
       var seams3 = w3Seams();
-      holesAt = seams3.flat();
-      runs = [[0, seams3[0].length - 1], [seams3[0].length, holesAt.length - 1]];
-      frontRuns = [false, true];
+      holesAt = [];
+      runs = seams3.map(function (run) {
+        var first = holesAt.length;
+        holesAt.push.apply(holesAt, run);
+        return [first, holesAt.length - 1];
+      });
+      frontRuns = [false, false, true, true];
     } else if (wal2) {
       // Wallet Nr. 2 (see w2Loop): flat and open, the inside towards +z. The
       // exterior (z -T..0), the lining on it, the back pockets on the lining
@@ -3906,7 +3917,8 @@
     if (open && !runs) { runs = [[0, n - 1]]; }
     function runOf(k) { return runs.filter(function (r) { return k >= r[0] && k <= r[1]; })[0]; }
     // the open seam has two thread ends, each with its doubled stitches
-    var stitches = new THREE.InstancedMesh(stitchGeo, threadMat, n * 2 + OVERLAP * 8 + 32);   // + the pieces of stitches over a pocket edge
+    var endStitches = OVERLAP * (wal3 ? 32 : 8);
+    var stitches = new THREE.InstancedMesh(stitchGeo, threadMat, n * 2 + endStitches + 32);   // + the pieces of stitches over a pocket edge
     var extra = n * 2;   // next free instance: 2 threads x 2 faces per joint stitch
     var holes = new THREE.InstancedMesh(holeGeo, holeMat, n * 2 + 8);     // + the wallet's holes by the spine
     var dimples = new THREE.InstancedMesh(dimpleGeo, dimpleMat, n * 2 + 8);
@@ -4204,6 +4216,7 @@
       // a slit sits between two stitches: lean it off their average direction
       var dh = chordIn(k).clone().add(d).normalize();
       var hidden = frontRuns && frontRuns[runs.indexOf(run)];   // the wallet's inner seam: not through the exterior
+      var sharedW3Corner = wal3 && (k === runs[2][0] || k === runs[3][1]);
       var covered = wal2 && runs.indexOf(run) % 3 === 1;   // wallet Nr. 2's back pocket foot: under the front pocket, not seen
       [1, -1].forEach(function (side, i) {
         if ((side < 0 && hidden) || covered) {
@@ -4266,7 +4279,7 @@
         // covered by the first thread, the second lies on the leather beside it,
         // and the cut disappears — measured at 84 exposed pixels before, 10 now.
         // The lower run already draws the shared corner holes.
-        if (wal3 && hidden && (k === run[0] || k === run[1])) {
+        if (sharedW3Corner) {
           holes.setMatrixAt(k * 2 + i, zero); dimples.setMatrixAt(k * 2 + i, zero);
           return;
         }
@@ -5021,11 +5034,11 @@
         doc.line(X(-W3_H / 2), OY, X(W3_H / 2), OY);
         doc.setLineDashPattern([], 0);
       }
-      function punch(points, place, include, guideOnly, sharedEnds) {
+      function punch(points, place, include, guideOnly, sharedCorner) {
         doc.setDrawColor(guideOnly ? 170 : 0);
         doc.setLineWidth((guideOnly ? 0.22 : 0.45) * (cfx + cfy) / 2);
         points.forEach(function (p, i) {
-          if (sharedEnds && (i === 0 || i === points.length - 1)) { return; }
+          if (i === sharedCorner) { return; }
           if (include && !include(p)) { return; }
           var a = points[Math.max(0, i - 1)], b = points[Math.min(i + 1, points.length - 1)];
           var dir = p.clone().sub(a).normalize().add(b.clone().sub(p).normalize()).normalize();
@@ -5034,16 +5047,21 @@
           doc.line(X(from.x), Y(from.y), X(to.x), Y(to.y));
         });
       }
+      function sharedCorner(index) {
+        return index === 2 ? 0 : index === 3 ? seams[index].length - 1 : -1;
+      }
       function panel(exterior) {
         var width = exterior ? W3_EXT : W3_W, t = exterior ? W3_OUT : W3_IN;
         OX = 105; OY = 145;
         cutLine(w3Panel(width).map(rotate));
         foldLine();
         if (exterior) {
-          punch(seams[0], function (p) { return rotate(new THREE.Vector2(outerX(p.x), p.y)); }, null, true);
+          seams.slice(0, 2).forEach(function (run) {
+            punch(run, function (p) { return rotate(new THREE.Vector2(outerX(p.x), p.y)); }, null, true);
+          });
         } else {
           pocketGuides();
-          seams.forEach(function (run, i) { punch(run, rotate, null, false, i === 1); });
+          seams.forEach(function (run, i) { punch(run, rotate, null, false, sharedCorner(i)); });
         }
         label(numbered(exterior ? 1 : 2, exterior ? labels.outer : labels.lining) + ' ? ' + mm(t), OX, OY - 5);
         dimension(-W3_H / 2, W3_H / 2, width / 2, width);
@@ -5063,7 +5081,7 @@
           OX = i ? 152 : 58; OY = 128;
           cutLine(contour.map(place));
           seams.forEach(function (run, index) {
-            punch(run, place, function (p) { return w2Inside(contour, p.x, p.y); }, false, index === 1);
+            punch(run, place, function (p) { return w2Inside(contour, p.x, p.y); }, false, sharedCorner(index));
           });
           label(numbered((rear ? 3 : 5) + i, rear ? labels.rear : labels.front), OX, OY);
           dimension(-width / 2, width / 2, W3_H / 2, W3_H);

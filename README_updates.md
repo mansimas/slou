@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 09:31] - Match photographed wallet seams - Split both stitch lines at the fold and extend them to the rear pocket tabs in the model and pattern to match the supplied interior photo.
 [2026-12-11 09:27] - Join upper wallet stitches - Use the shared corner holes at both ends of Wallet No. 3?s upper seam so the inside stitching flows into the sides and the pattern marks each hole once.
 [2026-12-11 09:19] - Restore left wallet seam - Add the missing straight segment on Wallet No. 3 so its left edge has the same stitching coverage as the right in the editor and pattern.
 [2026-12-10 09:19] - Restart local editor - Reload the translations in the local Sails server and verify that the editor serves the Wallet No. 3 option.
