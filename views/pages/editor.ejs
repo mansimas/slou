@@ -1987,10 +1987,8 @@
   // Wallet No. 3: dimensions in cm, from the vectors in Pattern11 and Pattern22.
   var W3_W = 14.5, W3_EXT = 15.3, W3_H = 10, W3_R = WAL_R;
   var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
-  var W3_BACK = 0.85, W3_TAB = 0.9, W3_RECESS = 0.525;
-  var W3_FRONT_SEAM = W3_BACK + 2 * STITCH_PITCH;
-  // The rounded edge sets the visible face back from the cut line.
-  var W3_FRONT = W3_FRONT_SEAM - CARD_ROUND;
+  var W3_BACK = 0.85, W3_RECESS = 0.525;
+  var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
   var W3_LIP = 4.3, W3_THROAT = 1.65;
   function w3Panel(width) {
     var x = width / 2, y = W3_H / 2, r = W3_R;
@@ -2013,13 +2011,13 @@
     var path = new THREE.Path();
     path.moveTo(edge, -y);
     if (rear) {
-      // The rear slot has two 9 mm tabs and a tapered concealed end.
-      path.lineTo(edge + W3_TAB, -y);
-      path.lineTo(edge + W3_TAB, -W3_LIP);
+      // The rear tabs butt against the front pocket on the stitch line.
+      path.lineTo(W3_FRONT, -y);
+      path.lineTo(W3_FRONT, -W3_LIP);
       path.lineTo(edge + 5.48, -2.75);
       path.lineTo(edge + 5.48, 2.75);
-      path.lineTo(edge + W3_TAB, W3_LIP);
-      path.lineTo(edge + W3_TAB, y);
+      path.lineTo(W3_FRONT, W3_LIP);
+      path.lineTo(W3_FRONT, y);
     } else {
       path.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
       path.absarc(x - r, y - r, r, 0, Math.PI / 2);
@@ -2035,7 +2033,7 @@
     var x = W3_W / 2 - STITCH_INSET, y = W3_H / 2 - STITCH_INSET;
     var r = W3_R - STITCH_INSET, halfPi = Math.PI / 2;
     var halfPitch = STITCH_PITCH / 2;
-    var handoff = [W3_FRONT_SEAM + halfPitch, W3_FRONT_SEAM - halfPitch,
+    var handoff = [W3_FRONT + halfPitch, W3_FRONT - halfPitch,
       W3_BACK + halfPitch, W3_BACK - halfPitch];
     var pocketStart = handoff[0];
     var left = new THREE.Path(), right = new THREE.Path();
@@ -2079,12 +2077,8 @@
       * THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), 0.8, 2.7);
   }
 
-  function w3FrontLift(x, y) {
-    var opening = W3_IN * (1 - THREE.MathUtils.smoothstep(Math.abs(y), 3.65, W3_LIP));
-    // Keep a small step at the sewn end of the opening so the tab and pocket
-    // have distinct faces even where the stitch presses them together.
-    var step = 0.035 * (1 - THREE.MathUtils.smoothstep(Math.abs(x) - W3_FRONT, 0.25, 0.6));
-    return Math.max(opening, step);
+  function w3FrontLift(y) {
+    return W3_IN * (1 - THREE.MathUtils.smoothstep(Math.abs(y), 3.65, W3_LIP));
   }
 
   // Model 5: one continuous folded body and two identical outside pockets.
@@ -3371,10 +3365,7 @@
         piece.geometry.dispose();
       }
       var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
-      var frontLift3 = function (x, y) { return liningLift3(x, y) + w3FrontLift(x, y); };
-      var frontCuts3 = liftCuts3.concat([-1, 1].flatMap(function (side) {
-        return [0, 0.25, 0.425, 0.6].map(function (offset) { return side * (W3_FRONT + offset); });
-      }));
+      var frontLift3 = function (x, y) { return liningLift3(x, y) + w3FrontLift(y); };
       var freeEdge3 = function () { return 0; };
       // The wider exterior takes up the fold allowance when assembled.
       addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
@@ -3389,7 +3380,7 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + 0.15 ? mainStack3(p) : 0; },
-          frontLift3, frontCuts3);
+          frontLift3, liftCuts3);
       });
       var seams3 = w3Seams();
       holesAt = [];
@@ -3994,11 +3985,9 @@
         var H = hiFirst ? fa : tb, Lo = hiFirst ? tb : fa, zh = hiFirst ? za : zb, zl = hiFirst ? zb : za;
         // where the stitch crosses the pocket edge (the pocket lies below it)
         var t0 = 0, t1 = 1;
-        var upperW3Layer = wal3 ? w3Layer(H.x, H.y) : null;
         for (var it = 0; it < 30; it++) {
           var tm = (t0 + t1) / 2, P = H.clone().lerp(Lo, tm);
-          var onUpper = wal3 ? w3Layer(P.x, P.y) === upperW3Layer : inPk(P.x, P.y, side);
-          if (onUpper) { t0 = tm; } else { t1 = tm; }
+          if (inPk(P.x, P.y, side)) { t0 = tm; } else { t1 = tm; }
         }
         var u = Lo.clone().sub(H).setZ(0).normalize(), E = H.clone().lerp(Lo, t0), sg = Math.sign(zh);
         // A plain stitch, as it is sewn: the thread pulled straight and tight
