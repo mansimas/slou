@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 10:29] - Distinguish pocket and tab - Keep a small height step where the stitch crosses the front pocket on Wallet No. 3 so both leather pieces remain visible at the join.
 [2026-12-11 10:26] - Center visible pocket edge - Extend the front pocket cut by its 0.5 mm rounding allowance so the visible edge lands under the marked stitch midpoint while retaining the even hole pitch.
 [2026-12-11 10:15] - Align wallet stitch spacing - Extend the front pockets 1.3 mm toward the fold so all three stitches at the pocket transitions use the standard pitch in the model and pattern.
 [2026-12-11 10:14] - Bridge wallet pocket edges - Place the Wallet No. 3 stitch holes on both sides of each pocket transition so the strand crosses the joint at its midpoint in the model and pattern.
