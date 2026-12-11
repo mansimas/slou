@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 14:25] - Match pocket transition edges - Give both Wallet No. 3 pieces the same cut line through the marked joint and extend the rise over a longer distance so the upper pocket overlaps gradually.
 [2026-12-11 11:58] - Try full thickness pockets - Keep each pocket at its stock thickness, make the tabs meet at the sewn edge, and move the overlap inward in both the model and PDF so no added filler is needed.
 [2026-12-11 11:31] - Close pocket edge gap - Seat the front pocket underside against the lining immediately beyond the rear tab so the side edge stays closed while the pocket faces remain layered.
 [2026-12-11 11:20] - Restore layered wallet pockets - Model the overlap marked in the reference and fix the browser module scope error that stopped stitch generation when the pocket layers were separated.
