@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 22:47] - Show inserted card relief - Exaggerate the card-shaped bulge in the standalone view so the pocket surface change can be reviewed before modifying the editor.
 [2026-12-11 22:29] - Show pocket lip lift - Make the trial lift at the marked pocket opening more visible and render it from a lower angle for comparison with the empty pocket.
 [2026-12-11 22:15] - Preview pocket one insertion - Place the trial card deep behind the pocket marked No. 1 in the owner?s image so its lift can be compared with the empty side.
 [2026-12-11 21:53] - Preview inserted pocket card - Render a standalone view of Wallet No. 3 with a single card beneath the lower pocket to inspect how the mouth lifts before changing the editor model.
