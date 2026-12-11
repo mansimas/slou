@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 10:14] - Bridge wallet pocket edges - Place the Wallet No. 3 stitch holes on both sides of each pocket transition so the strand crosses the joint at its midpoint in the model and pattern.
 [2026-12-11 10:01] - Match wallet corner radius - Use the original wallet?s 10 mm corner radius on Wallet No. 3 so its rounded corners match in the model and cutting pattern.
 [2026-12-11 09:35] - Remove corner reinforcement - Keep Wallet No. 3?s corner stitches single because the seam continues around each corner, with reinforcement only at the ends beside the fold.
 [2026-12-11 09:31] - Match photographed wallet seams - Split both stitch lines at the fold and extend them to the rear pocket tabs in the model and pattern to match the supplied interior photo.

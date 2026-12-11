@@ -2031,22 +2031,25 @@
   function w3Seams() {
     var x = W3_W / 2 - STITCH_INSET, y = W3_H / 2 - STITCH_INSET;
     var r = W3_R - STITCH_INSET, halfPi = Math.PI / 2;
-    var tabEnd = W3_BACK + 0.1;
+    var halfPitch = STITCH_PITCH / 2;
+    var handoff = [W3_FRONT + halfPitch, W3_FRONT - halfPitch,
+      W3_BACK + halfPitch, W3_BACK - halfPitch];
+    var pocketStart = handoff[0];
     var left = new THREE.Path(), right = new THREE.Path();
     var topRight = new THREE.Path(), topLeft = new THREE.Path();
     // Stop at the inner ends of the rear pocket tabs, clear of the fold.
     left.moveTo(-x, y - r);
     left.lineTo(-x, -y + r);
     left.absarc(-x + r, -y + r, r, Math.PI, 3 * halfPi);
-    left.lineTo(-tabEnd, -y);
-    right.moveTo(tabEnd, -y);
+    left.lineTo(-pocketStart, -y);
+    right.moveTo(pocketStart, -y);
     right.lineTo(x - r, -y);
     right.absarc(x - r, -y + r, r, -halfPi, 0);
     right.lineTo(x, y - r);
     // The top runs sew the lining and pockets while leaving the bill opening free.
     topRight.absarc(x - r, y - r, r, 0, halfPi);
-    topRight.lineTo(tabEnd, y);
-    topLeft.moveTo(-tabEnd, y);
+    topRight.lineTo(pocketStart, y);
+    topLeft.moveTo(-pocketStart, y);
     topLeft.lineTo(-x + r, y);
     topLeft.absarc(-x + r, y - r, r, halfPi, Math.PI);
     function sample(path) {
@@ -2058,7 +2061,14 @@
       var last = path.getPoint(1);
       return divide(pts.concat([last])).concat([last]);
     }
-    return [left, right, topRight, topLeft].map(sample);
+    return [left, right, topRight, topLeft].map(function (path, i) {
+      var run = sample(path), startsAtFold = i % 2 === 1;
+      var side = i === 0 || i === 3 ? -1 : 1, edgeY = i < 2 ? -y : y;
+      // Fix one hole on each side of both pocket edges. Keep the joins halfway
+      // between the holes so the strands cross the leather instead of the slit.
+      var ends = handoff.slice(1).map(function (x) { return new THREE.Vector2(side * x, edgeY); });
+      return startsAtFold ? ends.reverse().concat(run) : run.concat(ends);
+    });
   }
 
   function w3CashLift(x, y) {
@@ -4103,9 +4113,11 @@
       } else {
         // where the line crosses the pocket edge
         var t0 = 0, t1 = 1, hiA = Math.abs(za) > Math.abs(zb);
+        var upperW3Layer = wal3 ? Math.max(w3Layer(fa.x, fa.y), w3Layer(tb.x, tb.y)) : null;
         for (var it = 0; it < 30; it++) {
           var tm = (t0 + t1) / 2, P = fa.clone().lerp(tb, tm);
-          var inP = card5Crossing ? card5InPocket(P.x, P.y, side) : inPk(P.x, P.y, side);
+          var inP = wal3 ? w3Layer(P.x, P.y) === upperW3Layer
+            : card5Crossing ? card5InPocket(P.x, P.y, side) : inPk(P.x, P.y, side);
           if (inP === hiA) { t0 = tm; } else { t1 = tm; }
         }
         var e = t0 * len, dir = hiA ? 1 : -1, zh = hiA ? za : zb, zl = hiA ? zb : za;
@@ -4261,7 +4273,7 @@
             // together they read as one slightly fuller, plied stitch in the
             // row, not as two separate cords. The holes are untouched.
             [-0.5, 0.5].forEach(function (t, j) {
-              layPair(from, to, za, zb, side, inward, t, j, true, card && side < 0 && k === n - 2 ? 0.015 : 0);
+              layPair(from, to, za, zb, side, inward, t, j, !wal3, card && side < 0 && k === n - 2 ? 0.015 : 0);
             });
           } else {
           // the keyfob's joint, as approved
