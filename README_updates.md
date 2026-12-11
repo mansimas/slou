@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 23:14] - Soften rounded card relief - Reduce the visible card impression on both Wallet No. 3 pockets and round its corners so it reads more naturally through the leather.
 [2026-12-11 23:11] - Match both pocket reliefs - Apply the same height profile to both card pockets so their relief matches while each remains a distinct leather layer.
 [2026-12-11 22:52] - Raise marked card pockets - Simulate a card beneath each narrow inner pocket on Wallet No. 3 in the editor, showing the slight opening lift while keeping the perimeter stitch and pattern cut lines in place.
 [2026-12-11 22:47] - Show inserted card relief - Exaggerate the card-shaped bulge in the standalone view so the pocket surface change can be reviewed before modifying the editor.
