@@ -3370,12 +3370,10 @@
       }
       var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
       var freeEdge3 = function () { return 0; };
-      function tabEdge3(a, b, x) {
+      function rawJoint3(a, b) {
         return a.y * b.y > 0 && Math.min(Math.abs(a.y), Math.abs(b.y)) >= W3_LIP - 1e-6
-          && Math.abs(Math.abs(a.x) - x) < 1e-6 && Math.abs(Math.abs(b.x) - x) < 1e-6;
+          && Math.abs(Math.abs(a.x) - W3_FRONT) < 1e-6 && Math.abs(Math.abs(b.x) - W3_FRONT) < 1e-6;
       }
-      function rawJoint3(a, b) { return tabEdge3(a, b, W3_FRONT); }
-      function rawRearTab3(a, b) { return rawJoint3(a, b) || tabEdge3(a, b, W3_BACK); }
       // The wider exterior takes up the fold allowance when assembled.
       addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
         [walFleshMat, walEdgeMat, w2OutMat], mainStack3, null, foldCuts3);
@@ -3383,7 +3381,7 @@
         [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, liningLift3, liftCuts3);
       w3Rear.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
-          [w3PocketMat, walEdgeMat, walSlotFleshMat], freeEdge3, liningLift3, liftCuts3, rawRearTab3);
+          [w3PocketMat, walEdgeMat, walSlotFleshMat], freeEdge3, liningLift3, liftCuts3, rawJoint3);
       });
       w3Front.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,

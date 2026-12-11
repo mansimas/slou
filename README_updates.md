@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 10:50] - Undo wrong edge change - Restore the previous wallet tab geometry after the owner indicated that the last adjustment addressed a different edge.
 [2026-12-11 10:45] - Square inner tab edges - Keep the inward-facing cut on Wallet No. 3?s small tabs square so the only rounded tab edge is along the outside perimeter.
 [2026-12-11 10:40] - Flatten empty card pockets - Remove the simulated card bulge from Wallet No. 3 so the empty pocket surfaces are easier to inspect while working on the seams.
 [2026-12-11 10:36] - Leave pocket joints square - Use straight raw cuts on the matching tab and front pocket edges of Wallet No. 3 so the pieces meet flush at the stitch without an edge bevel.
