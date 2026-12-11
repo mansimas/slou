@@ -2050,9 +2050,8 @@
       var last = path.getPoint(1);
       return divide(pts.concat([last])).concat([last]);
     }
-    var lower = sample(main), upper = sample(top);
-    // Keep distinct holes on the transition at each corner.
-    return [lower, upper.slice(1, -1)];
+    // The top run starts and ends at the same holes as the lower run.
+    return [sample(main), sample(top)];
   }
 
   function w3CashLift(x, y) {
@@ -4266,6 +4265,11 @@
         // side and read as a hole beside the second thread. On the line it is
         // covered by the first thread, the second lies on the leather beside it,
         // and the cut disappears — measured at 84 exposed pixels before, 10 now.
+        // The lower run already draws the shared corner holes.
+        if (wal3 && hidden && (k === run[0] || k === run[1])) {
+          holes.setMatrixAt(k * 2 + i, zero); dimples.setMatrixAt(k * 2 + i, zero);
+          return;
+        }
         z = side * face(a.x, a.y, side);
         pos.set(a.x, a.y, z + side * 0.002);
         q.setFromUnitVectors(up, dir.set(sh.x, sh.y, 0));
@@ -5017,10 +5021,11 @@
         doc.line(X(-W3_H / 2), OY, X(W3_H / 2), OY);
         doc.setLineDashPattern([], 0);
       }
-      function punch(points, place, include, guideOnly) {
+      function punch(points, place, include, guideOnly, sharedEnds) {
         doc.setDrawColor(guideOnly ? 170 : 0);
         doc.setLineWidth((guideOnly ? 0.22 : 0.45) * (cfx + cfy) / 2);
         points.forEach(function (p, i) {
+          if (sharedEnds && (i === 0 || i === points.length - 1)) { return; }
           if (include && !include(p)) { return; }
           var a = points[Math.max(0, i - 1)], b = points[Math.min(i + 1, points.length - 1)];
           var dir = p.clone().sub(a).normalize().add(b.clone().sub(p).normalize()).normalize();
@@ -5038,7 +5043,7 @@
           punch(seams[0], function (p) { return rotate(new THREE.Vector2(outerX(p.x), p.y)); }, null, true);
         } else {
           pocketGuides();
-          seams.forEach(function (run) { punch(run, rotate); });
+          seams.forEach(function (run, i) { punch(run, rotate, null, false, i === 1); });
         }
         label(numbered(exterior ? 1 : 2, exterior ? labels.outer : labels.lining) + ' ? ' + mm(t), OX, OY - 5);
         dimension(-W3_H / 2, W3_H / 2, width / 2, width);
@@ -5057,8 +5062,8 @@
           function place(p) { return new THREE.Vector2(p.x - cx, p.y); }
           OX = i ? 152 : 58; OY = 128;
           cutLine(contour.map(place));
-          seams.forEach(function (run) {
-            punch(run, place, function (p) { return w2Inside(contour, p.x, p.y); });
+          seams.forEach(function (run, index) {
+            punch(run, place, function (p) { return w2Inside(contour, p.x, p.y); }, false, index === 1);
           });
           label(numbered((rear ? 3 : 5) + i, rear ? labels.rear : labels.front), OX, OY);
           dimension(-width / 2, width / 2, W3_H / 2, W3_H);
