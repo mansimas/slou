@@ -3412,7 +3412,7 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + 0.15 ? mainStack3(p) : tabStack3(p); },
-          frontLift3, frontCuts3, rawJoint3);
+          frontLift3, frontCuts3);
       });
       var seams3 = w3Seams();
       holesAt = [];
