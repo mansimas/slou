@@ -2088,7 +2088,7 @@
     var edge = W3_H / 2 - STITCH_INSET - 0.08, rearEnd = W3_BACK + W3_REAR_DEPTH;
     var side = 1 - THREE.MathUtils.smoothstep(Math.abs(y), W3_LIP, edge);
     var end = 1 - THREE.MathUtils.smoothstep(Math.abs(x), rearEnd, rearEnd + STITCH_PITCH);
-    return W3_IN * side * end;
+    return 0.08 * side * end;
   }
 
   function w3CashLift(x, y) {
