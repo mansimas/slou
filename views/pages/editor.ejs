@@ -2035,6 +2035,7 @@
     // The cash mouth is left open across the top. The top seam goes through
     // the lining and pocket tabs only, and the two runs meet on the sidewalls.
     main.moveTo(-x, y - r);
+    main.lineTo(-x, -y + r);
     main.absarc(-x + r, -y + r, r, Math.PI, 3 * halfPi);
     main.absarc(x - r, -y + r, r, -halfPi, 0);
     main.lineTo(x, y - r);

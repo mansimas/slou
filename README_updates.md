@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 09:19] - Restore left wallet seam - Add the missing straight segment on Wallet No. 3 so its left edge has the same stitching coverage as the right in the editor and pattern.
 [2026-12-10 09:19] - Restart local editor - Reload the translations in the local Sails server and verify that the editor serves the Wallet No. 3 option.
 [2026-12-10 09:13] - Keep editor opening - Guard the Wallet No. 3 controls when a running server still has older translations loaded, so the editor remains available during an update.
 [2026-12-10 09:05] - Add Wallet No. 3 - Turn the supplied El Toro Goods pattern into a configurable SLOU wallet with shared saddle stitching and a calibrated six-piece A4 pattern, so the owner can preview the build and cut it at full size.
