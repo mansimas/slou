@@ -2084,20 +2084,6 @@
     });
   }
 
-  function w3CardRise(x, y) {
-    var fromFold = Math.abs(x), fromMiddle = Math.abs(y);
-    var insideCard = THREE.MathUtils.smoothstep(fromFold, 0.6, 1.18)
-      * (1 - THREE.MathUtils.smoothstep(fromFold, 6.05, 6.55))
-      * (1 - THREE.MathUtils.smoothstep(fromMiddle, 3.92, 4.58));
-    return 0.076 * insideCard;
-  }
-
-  function w3PocketMouthRise(x, y) {
-    var lip = w3MouthX(W3_BACK, y);
-    var atLip = 1 - THREE.MathUtils.smoothstep(Math.abs(x), lip, lip + 0.54);
-    return w3CardRise(x, y) * atLip;
-  }
-
   function w3FrontStand(x, y) {
     var edge = W3_H / 2 - STITCH_INSET - 0.08, rearEnd = W3_BACK + W3_REAR_DEPTH;
     var side = 1 - THREE.MathUtils.smoothstep(Math.abs(y), W3_LIP, edge);
@@ -3375,13 +3361,10 @@
       };
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
       var liftCuts3 = [-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45].concat(foldCuts3);
-      var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.4, 4.5, 4.58, 4.6, 4.64, 4.72];
+      var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.4, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
       var pocketCuts3 = liftCuts3.concat([-1, 1].flatMap(function (side) {
-        return [0.85, 1.03, 1.18, 1.375, 1.55, 1.73, 1.91, 6.05, 6.3, 6.55].map(function (x) { return x * side; });
-      }));
-      var frontCuts3 = pocketCuts3.concat([-1, 1].flatMap(function (side) {
         return [rearEnd, rearEnd + STITCH_PITCH / 2, rearEnd + STITCH_PITCH].map(function (x) { return x * side; });
       }));
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
@@ -3402,7 +3385,7 @@
         piece.geometry.dispose();
       }
       var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
-      var rearLift3 = function (x, y) { return liningLift3(x, y) + w3CardRise(x, y) + w3PocketMouthRise(x, y); };
+      var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y); };
       var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y); };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
@@ -3427,7 +3410,7 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + W3_RECESS + 1e-6 ? mainStack3(p) : tabStack3(p); },
-          frontLift3, frontCuts3);
+          frontLift3, pocketCuts3);
       });
       var seams3 = w3Seams();
       holesAt = [];
