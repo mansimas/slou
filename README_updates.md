@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-11 10:40] - Flatten empty card pockets - Remove the simulated card bulge from Wallet No. 3 so the empty pocket surfaces are easier to inspect while working on the seams.
 [2026-12-11 10:36] - Leave pocket joints square - Use straight raw cuts on the matching tab and front pocket edges of Wallet No. 3 so the pieces meet flush at the stitch without an edge bevel.
 [2026-12-11 10:30] - Make pocket edges abut - Match the rear tab and front pocket cut lines at the stitch centre so the leather pieces sit side by side in the model and cutting pattern.
 [2026-12-11 10:29] - Distinguish pocket and tab - Keep a small height step where the stitch crosses the front pocket on Wallet No. 3 so both leather pieces remain visible at the join.

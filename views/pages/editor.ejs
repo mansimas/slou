@@ -2085,10 +2085,6 @@
       * THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), 0.8, 2.7);
   }
 
-  function w3FrontLift(y) {
-    return W3_IN * (1 - THREE.MathUtils.smoothstep(Math.abs(y), 3.65, W3_LIP));
-  }
-
   // Model 5: one continuous folded body and two identical outside pockets.
   // The contours below use the working SVG coordinates, where 56.7 units = 20 mm.
   var CARD5_T = 0.1, CARD5_R = 0.13, CARD5_X = 716.15, CARD5_Y = 500.7;
@@ -3373,7 +3369,6 @@
         piece.geometry.dispose();
       }
       var liningLift3 = function (x, y) { return measures.visible ? 0 : w3CashLift(x, y); };
-      var frontLift3 = function (x, y) { return liningLift3(x, y) + w3FrontLift(y); };
       var freeEdge3 = function () { return 0; };
       function rawJoint3(a, b) {
         return a.y * b.y > 0 && Math.min(Math.abs(a.y), Math.abs(b.y)) >= W3_LIP - 1e-6
@@ -3392,7 +3387,7 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + 0.15 ? mainStack3(p) : 0; },
-          frontLift3, liftCuts3, rawJoint3);
+          liningLift3, liftCuts3, rawJoint3);
       });
       var seams3 = w3Seams();
       holesAt = [];
@@ -4191,7 +4186,7 @@
       if (wal3) {
         if (side < 0) { return W3_OUT; }
         var layer = w3Layer(x, y);
-        return (layer ? 2 : 1) * W3_IN + (layer === 2 ? frontLift3(x, y) : liningLift3(x, y));
+        return (layer ? 2 : 1) * W3_IN + liningLift3(x, y);
       }
       if (card5) {
         var flatY = y + CARD5_BEND + CARD5_SHIFT;
