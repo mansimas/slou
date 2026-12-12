@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-12 23:01] - Restore Wallet 3 opening - Restore the usable 3.6 mm bill opening across the middle and use a steady rise from the foot with a gentler side taper to remove the lining's kink.
 [2026-12-12 22:58] - Open Wallet 3 lip - Lift only the free top lip by up to 1 mm so the bill opening is slightly ajar while the wallet keeps its existing bend.
 [2026-12-12 22:57] - Revert Wallet 3 taper - Restore the lining that follows the exterior after the owner asked to reverse the tapered opening.
 [2026-12-12 22:55] - Taper Wallet 3 lining - Open the lining gradually toward the top, with a 2 mm peak and a smooth taper into the side seams, so it sits naturally against the exterior.
