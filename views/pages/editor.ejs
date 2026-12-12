@@ -3378,6 +3378,13 @@
         fob.add(new THREE.Mesh(k2Geo(meshData), mats));
         piece.geometry.dispose();
       }
+      function topOpening3(x, y) {
+        if (measures.visible) { return 0; }
+        // The free lip ends before the innermost stitches of the top seam.
+        var lipEnd = W3_BACK - STITCH_PITCH * 0.75;
+        var taper = 1 - THREE.MathUtils.smoothstep(Math.abs(x), lipEnd / 3, lipEnd);
+        return 0.1 * taper * THREE.MathUtils.smoothstep(y, W3_LIP, W3_H / 2);
+      }
       var rearLift3 = w3FrontStand;
       var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y); };
       function tabStack3(p) {
@@ -3394,7 +3401,7 @@
       addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
         [walFleshMat, walEdgeMat, w2OutMat], mainStack3, null, foldCuts3);
       addWallet3Piece(panel3, W3_IN, W3_IN / 2, baseColor3,
-        [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, null, foldCuts3);
+        [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, topOpening3, foldCuts3);
       w3Rear.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat], tabStack3, rearLift3, pocketCuts3, rawJoint3);
