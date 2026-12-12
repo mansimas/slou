@@ -3358,10 +3358,7 @@
       var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.4, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
-      var liningCuts3 = foldCuts3.concat([-1, 1].flatMap(function (side) {
-        return Array.from({ length: 13 }, function (_, i) { return side * (i + 2) / 2; });
-      }));
-      var pocketCuts3 = liningCuts3.concat([-6.45, -5.7, -4.55, 4.55, 5.7, 6.45], [-1, 1].flatMap(function (side) {
+      var pocketCuts3 = foldCuts3.concat([-6.45, -5.7, -5, -4.55, 4.55, 5, 5.7, 6.45], [-1, 1].flatMap(function (side) {
         return [rearEnd, rearEnd + STITCH_PITCH / 2, rearEnd + STITCH_PITCH].map(function (x) { return x * side; });
       }));
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
@@ -3381,15 +3378,7 @@
         fob.add(new THREE.Mesh(k2Geo(meshData), mats));
         piece.geometry.dispose();
       }
-      function liningLift3(x, y) {
-        if (measures.visible) { return 0; }
-        var seamX = W3_W / 2 - STITCH_INSET, seamY = -W3_H / 2 + STITCH_INSET;
-        var rise = THREE.MathUtils.clamp((y - seamY) / (W3_H / 2 - seamY), 0, 1);
-        var across = THREE.MathUtils.clamp(Math.abs(x) / seamX, 0, 1);
-        var taper = Math.cos(across * Math.PI / 2);
-        return 0.2 * rise * taper * taper;
-      }
-      var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y); };
+      var rearLift3 = w3FrontStand;
       var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y); };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
@@ -3405,7 +3394,7 @@
       addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
         [walFleshMat, walEdgeMat, w2OutMat], mainStack3, null, foldCuts3);
       addWallet3Piece(panel3, W3_IN, W3_IN / 2, baseColor3,
-        [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, liningLift3, liningCuts3);
+        [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, null, foldCuts3);
       w3Rear.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat], tabStack3, rearLift3, pocketCuts3, rawJoint3);
@@ -4213,7 +4202,7 @@
       if (wal3) {
         if (side < 0) { return W3_OUT; }
         var layer = w3Layer(x, y);
-        if (layer === 0) { return W3_IN + liningLift3(x, y); }
+        if (layer === 0) { return W3_IN; }
         return 2 * W3_IN + (layer === 2 ? frontLift3(x, y) : rearLift3(x, y));
       }
       if (card5) {
