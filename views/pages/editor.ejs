@@ -3382,14 +3382,14 @@
         fob.add(new THREE.Mesh(k2Geo(meshData), mats));
         piece.geometry.dispose();
       }
-      function liningLift3(x, y) {
+      var liningLift3 = function (x, y) {
         if (measures.visible) { return 0; }
         // Keep the full opening across the middle and ease it into the joined sides.
         var foot = -W3_H / 2 + STITCH_INSET;
         var rise = THREE.MathUtils.clamp((y - foot) / (W3_H / 2 - foot), 0, 1);
         var taper = THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), 0.8, liningTaper3);
         return 0.36 * rise * taper;
-      }
+      };
       var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y); };
       var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y); };
       function tabStack3(p) {
