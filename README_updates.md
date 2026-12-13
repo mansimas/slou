@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-13 10:52] - Shape hidden card impressions - Add a shallow rounded card outline to Wallet No. 3's vertical pockets so the leather suggests a card underneath while the seams stay flat.
 [2026-12-13 10:30] - Soften Wallet 3 relief - Lower the raised card impression and ease it over a wider span so the two pockets settle into the seams like the card-wallet model.
 [2026-12-13 10:18] - Smooth Wallet 3 opening - Taper the bill-compartment lining over a longer span and sample the curve more densely so the lip follows the owner's red guide and blends into the side without a kink.
 [2026-12-12 23:27] - Restore Wallet 3 stitches - Make the lining height available to the stitch builder so it can finish drawing the seams where they cross the exposed lining.

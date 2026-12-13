@@ -2092,6 +2092,14 @@
     return 0.045 * side * end;
   }
 
+  function w3CardImpression(x, y, centerX) {
+    // The card is hidden. Only its rounded outline lifts the leather.
+    var dx = Math.abs(Math.abs(x) - centerX) - (2.699 - BANK_CR);
+    var dy = Math.abs(y) - (4.28 - BANK_CR);
+    var distance = Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy)) - BANK_CR;
+    return 0.03 * (1 - THREE.MathUtils.smootherstep(distance, -0.35, 0.18));
+  }
+
   // Model 5: one continuous folded body and two identical outside pockets.
   // The contours below use the working SVG coordinates, where 56.7 units = 20 mm.
   var CARD5_T = 0.1, CARD5_R = 0.13, CARD5_X = 716.15, CARD5_Y = 500.7;
@@ -3356,7 +3364,7 @@
         return W3_IN * (Math.abs(p.x) >= W3_BACK ? 2 : 1);
       };
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
-      var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.4, 4.5, 4.6, 4.64, 4.72];
+      var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, 4.28, W3_LIP, 4.4, 4.46, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
       var liningTaper3 = 5.2;
@@ -3370,6 +3378,12 @@
       var pocketCuts3 = liningCuts3.concat([-1, 1].flatMap(function (side) {
         return [-1, -0.5, 0, 0.5, 1].map(function (step) { return (rearEnd + step * STITCH_PITCH) * side; });
       }));
+      var rearCardX3 = 3.45, frontCardX3 = 4.05;
+      [rearCardX3, frontCardX3].forEach(function (center) {
+        [2.349, 2.524, 2.699, 2.879].forEach(function (offset) {
+          pocketCuts3.push(center - offset, center + offset, -center + offset, -center - offset);
+        });
+      });
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
         var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT, null, rawEdge);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
@@ -3395,8 +3409,8 @@
         var taper = THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), liningSide3, liningTaper3);
         return 0.36 * rise * taper;
       };
-      var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y); };
-      var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y); };
+      var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, rearCardX3); };
+      var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, frontCardX3); };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
         // Its cuts toward the fold and the inside of the pocket stay separate.
