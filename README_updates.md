@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-13 11:40] - Restore visible card outline - Raise the rounded card impression enough to read through the leather while keeping the existing base opening in both pockets.
 [2026-12-13 11:34] - Lower card pocket relief - Keep both Wallet No. 3 pockets open while reducing the leather bulge so the gap resembles one bank card per pocket.
 [2026-12-13 11:17] - Open upper card pocket - Account for the rear leather thickness so pocket No. 2 shows a gap through its opening and body like a pocket with a card inside.
 [2026-12-13 11:01] - Extend card pocket clearance - Carry the opening through the full depth of both vertical pockets and ease it into the joined edges so the layers sit apart as they would with cards inside.

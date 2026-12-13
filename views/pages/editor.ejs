@@ -1998,7 +1998,7 @@
   var W3_BACK = 0.85, W3_RECESS = 0.525;
   var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
   var W3_LIP = 4.3, W3_THROAT = 1.65, W3_REAR_DEPTH = 5.48;
-  var W3_CARD_CLEARANCE = 0.06;   // With the leather relief, the gap fits one 0.76 mm card.
+  var W3_CARD_CLEARANCE = 0.06;   // Base opening before the leather rises over the card.
   function w3Panel(width) {
     var x = width / 2, y = W3_H / 2, r = W3_R;
     var path = new THREE.Path();
@@ -2098,7 +2098,7 @@
     var dx = Math.abs(Math.abs(x) - centerX) - (2.699 - BANK_CR);
     var dy = Math.abs(y) - (4.28 - BANK_CR);
     var distance = Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy)) - BANK_CR;
-    return 0.006 * (1 - THREE.MathUtils.smootherstep(distance, -0.35, 0.18));
+    return 0.016 * (1 - THREE.MathUtils.smootherstep(distance, -0.35, 0.18));
   }
 
   function w3CardClearance(x, y, lift) {
