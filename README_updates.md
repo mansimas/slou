@@ -1,6 +1,8 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-13 11:01] - Extend card pocket clearance - Carry the opening through the full depth of both vertical pockets and ease it into the joined edges so the layers sit apart as they would with cards inside.
+[2026-12-13 11:01] - Open vertical pocket mouths - Make space between the leather layers at each vertical pocket opening so the pocket looks ready to hold a card.
 [2026-12-13 10:52] - Shape hidden card impressions - Add a shallow rounded card outline to Wallet No. 3's vertical pockets so the leather suggests a card underneath while the seams stay flat.
 [2026-12-13 10:30] - Soften Wallet 3 relief - Lower the raised card impression and ease it over a wider span so the two pockets settle into the seams like the card-wallet model.
 [2026-12-13 10:18] - Smooth Wallet 3 opening - Taper the bill-compartment lining over a longer span and sample the curve more densely so the lip follows the owner's red guide and blends into the side without a kink.

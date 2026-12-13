@@ -2100,6 +2100,13 @@
     return 0.03 * (1 - THREE.MathUtils.smootherstep(distance, -0.35, 0.18));
   }
 
+  function w3CardClearance(x, y) {
+    // Keep room for the card behind the whole pocket and taper into the joined edges.
+    var across = 1 - THREE.MathUtils.smootherstep(Math.abs(x), 5.2, W3_W / 2 - STITCH_INSET);
+    var along = 1 - THREE.MathUtils.smootherstep(Math.abs(y), 2.5, W3_LIP);
+    return 0.10 * across * along;
+  }
+
   // Model 5: one continuous folded body and two identical outside pockets.
   // The contours below use the working SVG coordinates, where 56.7 units = 20 mm.
   var CARD5_T = 0.1, CARD5_R = 0.13, CARD5_X = 716.15, CARD5_Y = 500.7;
@@ -3364,7 +3371,7 @@
         return W3_IN * (Math.abs(p.x) >= W3_BACK ? 2 : 1);
       };
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
-      var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, 4.28, W3_LIP, 4.4, 4.46, 4.5, 4.6, 4.64, 4.72];
+      var positiveCuts3 = [W3_THROAT, 2.1, 2.5, 2.95, 3.25, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, 4.28, W3_LIP, 4.4, 4.46, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
       var liningTaper3 = 5.2;
@@ -3384,6 +3391,7 @@
           pocketCuts3.push(center - offset, center + offset, -center + offset, -center - offset);
         });
       });
+      pocketCuts3.push(-5.2, 5.2, -W3_W / 2 + STITCH_INSET, W3_W / 2 - STITCH_INSET);
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
         var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT, null, rawEdge);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
@@ -3409,8 +3417,12 @@
         var taper = THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), liningSide3, liningTaper3);
         return 0.36 * rise * taper;
       };
-      var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, rearCardX3); };
-      var frontLift3 = function (x, y) { return rearLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, frontCardX3); };
+      var rearLift3 = function (x, y) {
+        return liningLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, rearCardX3) + w3CardClearance(x, y);
+      };
+      var frontLift3 = function (x, y) {
+        return rearLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, frontCardX3) + w3CardClearance(x, y);
+      };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
         // Its cuts toward the fold and the inside of the pocket stay separate.
