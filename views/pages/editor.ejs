@@ -3358,9 +3358,13 @@
       var positiveCuts3 = [2.5, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, W3_LIP, 4.4, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
-      var liningTaper3 = 3.2;
+      var liningTaper3 = 5.2;
+      var liningSide3 = 0.8;
       var liningCuts3 = foldCuts3.concat([-1, 1].flatMap(function (side) {
-        return [W3_W / 2 - liningTaper3, 4.55, 5, 5.7, 6.45].map(function (x) { return x * side; });
+        return Array.from({ length: 19 }, function (_, i) {
+          var distance = liningTaper3 + (liningSide3 - liningTaper3) * i / 18;
+          return (W3_W / 2 - distance) * side;
+        });
       }));
       var pocketCuts3 = liningCuts3.concat([-1, 1].flatMap(function (side) {
         return [rearEnd, rearEnd + STITCH_PITCH / 2, rearEnd + STITCH_PITCH].map(function (x) { return x * side; });
@@ -3387,7 +3391,7 @@
         // Keep the full opening across the middle and ease it into the joined sides.
         var foot = -W3_H / 2 + STITCH_INSET;
         var rise = THREE.MathUtils.clamp((y - foot) / (W3_H / 2 - foot), 0, 1);
-        var taper = THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), 0.8, liningTaper3);
+        var taper = THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(x), liningSide3, liningTaper3);
         return 0.36 * rise * taper;
       };
       var rearLift3 = function (x, y) { return liningLift3(x, y) + w3FrontStand(x, y); };
