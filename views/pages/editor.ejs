@@ -2100,11 +2100,11 @@
     return 0.03 * (1 - THREE.MathUtils.smootherstep(distance, -0.35, 0.18));
   }
 
-  function w3CardClearance(x, y) {
+  function w3CardClearance(x, y, lift) {
     // Keep room for the card behind the whole pocket and taper into the joined edges.
     var across = 1 - THREE.MathUtils.smootherstep(Math.abs(x), 5.2, W3_W / 2 - STITCH_INSET);
     var along = 1 - THREE.MathUtils.smootherstep(Math.abs(y), 2.5, W3_LIP);
-    return 0.10 * across * along;
+    return lift * across * along;
   }
 
   // Model 5: one continuous folded body and two identical outside pockets.
@@ -3418,10 +3418,11 @@
         return 0.36 * rise * taper;
       };
       var rearLift3 = function (x, y) {
-        return liningLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, rearCardX3) + w3CardClearance(x, y);
+        return liningLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, rearCardX3) + w3CardClearance(x, y, 0.10);
       };
       var frontLift3 = function (x, y) {
-        return rearLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, frontCardX3) + w3CardClearance(x, y);
+        // Both pocket meshes start at the same depth. Clear the rear pocket's leather before adding the card gap.
+        return rearLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, frontCardX3) + w3CardClearance(x, y, W3_IN + 0.10);
       };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
