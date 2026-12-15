@@ -1998,7 +1998,8 @@
   var W3_BACK = 0.85, W3_RECESS = 0.525;
   var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
   var W3_LIP = 4.3, W3_THROAT = 1.65, W3_REAR_DEPTH = 5.48;
-  var W3_CARD_CLEARANCE = 0.06;   // Base opening before the leather rises over the card.
+  var W3_CARD_T = 0.076, W3_CARD_HW = 2.699, W3_CARD_HH = 4.28;
+  var W3_REAR_CARD_X = 3.2, W3_FRONT_CARD_X = 3.8;
   function w3Panel(width) {
     var x = width / 2, y = W3_H / 2, r = W3_R;
     var path = new THREE.Path();
@@ -2085,27 +2086,14 @@
     });
   }
 
-  function w3FrontStand(x, y) {
-    var edge = W3_H / 2 - STITCH_INSET - 0.08, rearEnd = W3_BACK + W3_REAR_DEPTH;
-    // Let the leather settle over the card gradually, as in the card wallets.
-    var side = 1 - THREE.MathUtils.smootherstep(Math.abs(y), 3.55, edge);
-    var end = 1 - THREE.MathUtils.smootherstep(Math.abs(x), rearEnd - STITCH_PITCH, rearEnd + STITCH_PITCH);
-    return 0.01 * side * end;
-  }
-
-  function w3CardImpression(x, y, centerX) {
-    // The card is hidden. Only its rounded outline lifts the leather.
-    var dx = Math.abs(Math.abs(x) - centerX) - (2.699 - BANK_CR);
-    var dy = Math.abs(y) - (4.28 - BANK_CR);
-    var distance = Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy)) - BANK_CR;
-    return 0.016 * (1 - THREE.MathUtils.smootherstep(distance, -0.18, 0.10));
-  }
-
-  function w3CardClearance(x, y, lift) {
-    // Keep room for the card behind the whole pocket and taper into the joined edges.
-    var across = 1 - THREE.MathUtils.smootherstep(Math.abs(x), 5.2, W3_W / 2 - STITCH_INSET);
-    var along = 1 - THREE.MathUtils.smootherstep(Math.abs(y), 2.5, W3_LIP);
-    return lift * across * along;
+  function w3CardLift(x, y, centerX) {
+    // A rigid card supports the whole face. Only the free leather beyond
+    // its rounded edge can bend back down to the stitch line.
+    var dx = Math.abs(Math.abs(x) - centerX) - (W3_CARD_HW - BANK_CR);
+    var dy = Math.abs(y) - (W3_CARD_HH - BANK_CR);
+    var outside = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - BANK_CR;
+    var span = W3_H / 2 - STITCH_INSET - W3_CARD_HH;
+    return 1 - THREE.MathUtils.smoothstep(outside, 0, span);
   }
 
   // Model 5: one continuous folded body and two identical outside pockets.
@@ -3386,13 +3374,13 @@
       var pocketCuts3 = liningCuts3.concat([-1, 1].flatMap(function (side) {
         return [-1, -0.5, 0, 0.5, 1].map(function (step) { return (rearEnd + step * STITCH_PITCH) * side; });
       }));
-      var rearCardX3 = 3.45, frontCardX3 = 4.05;
-      [rearCardX3, frontCardX3].forEach(function (center) {
-        [2.519, 2.609, 2.699, 2.799].forEach(function (offset) {
-          pocketCuts3.push(center - offset, center + offset, -center + offset, -center - offset);
+      [W3_REAR_CARD_X, W3_FRONT_CARD_X].forEach(function (center) {
+        [-BANK_CR, -0.2, -0.1, 0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.44].forEach(function (offset) {
+          var x = center + W3_CARD_HW + offset;
+          pocketCuts3.push(x, -x);
         });
       });
-      pocketCuts3.push(-5.2, 5.2, -W3_W / 2 + STITCH_INSET, W3_W / 2 - STITCH_INSET);
+      pocketCuts3.push(-W3_W / 2 + STITCH_INSET, W3_W / 2 - STITCH_INSET);
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
         var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT, null, rawEdge);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
@@ -3419,11 +3407,12 @@
         return 0.36 * rise * taper;
       };
       var rearLift3 = function (x, y) {
-        return liningLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, rearCardX3) + w3CardClearance(x, y, W3_CARD_CLEARANCE);
+        return liningLift3(x, y) + W3_CARD_T * w3CardLift(x, y, W3_REAR_CARD_X);
       };
       var frontLift3 = function (x, y) {
-        // Both pocket meshes start at the same depth. Clear the rear pocket's leather before adding the card gap.
-        return rearLift3(x, y) + w3FrontStand(x, y) + w3CardImpression(x, y, frontCardX3) + w3CardClearance(x, y, W3_IN + W3_CARD_CLEARANCE);
+        // Both meshes start at the same depth. The front card bridges the
+        // rear card and pocket, so their edges cannot emboss its face.
+        return liningLift3(x, y) + (W3_IN + 2 * W3_CARD_T) * w3CardLift(x, y, W3_FRONT_CARD_X);
       };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
