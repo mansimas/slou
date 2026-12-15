@@ -1930,7 +1930,9 @@
           // the normal straight off the dome, not averaged from this piece's
           // own faces: so the shading runs on across the joints between layers
           var slope = rawA && rawB ? 0 : (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4;
-          domeNormals.push([v, nb.x, nb.y, isFinite(slope) ? slope : 1e3]);
+          // At a butt joint both tabs follow the exposed rim's normal.
+          var rim = rawA !== rawB ? (rawA ? n2 : n1) : nb;
+          domeNormals.push([v, rim.x, rim.y, isFinite(slope) ? slope : 1e3]);
           // the slope under a thread is the face pressed down, not the burnished
           // edge: it takes the face's matte grain (the owner, 2026-10-19)
           if (ex > POCKET_RAMP * 0.25 && Math.abs(zz) > Math.abs(z)) { matte[v] = true; }
@@ -1944,6 +1946,8 @@
         capLoops[1][li].push(setIn(z - h / 2, inset(z - h / 2, s, ex) + gb));
       });
       for (var i = 0; i < m; i++) {
+        // A shared rim needs no internal end wall cutting across its curve.
+        if (raw[i] && (stack(pts[i], li > 0) || stack(pts[(i + 1) % m], li > 0))) { continue; }
         var R0 = rings[i], R1 = rings[(i + 1) % m];
         for (var j = 0; j < R0.length - 1; j++) {
           var quad = [R0[j], R0[j + 1], R1[j], R1[j], R0[j + 1], R1[j + 1]];
@@ -3458,7 +3462,7 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > W3_FRONT + W3_RECESS + 1e-6 ? innerStack3(p) : tabStack3(p); },
-          frontLift3, pocketCuts3);
+          frontLift3, pocketCuts3, rawJoint3);
       });
       var seams3 = w3Seams();
       holesAt = [];
