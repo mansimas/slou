@@ -1814,7 +1814,7 @@
   // is how far below z = 0 the stack starts; it may be a function of the point. A
   // `stack` value over 1 (up to 2) is the stack's dome flattened, 2 being a
   // square edge: card holder Nr. 2's fold corners, glued to the very end.
-  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown, rawEdge) {
+  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown, rawEdge, edgeTint) {
     var LC = false, S = 16, pos = [], uv = [], col = [], side = [], caps = [[], []], T0 = typeof stackT === 'function' ? 0 : stackT || CARD_THICK / 2, T = T0, tp = T, domeNormals = [], matte = {}, sideFace = [], rawSides = [];
     function vert(x, y, zz, c, edge) {
       pos.push(x, y, zz + (squeeze && edge ? squeeze(x, y, zz) : 0)); uv.push(x, y); col.push(c.r, c.g, c.b);
@@ -1924,7 +1924,9 @@
             var u = Math.min(1, Math.abs(zz - z) / (h / 2));
             ec = ownCol.clone().lerp(ownCol.core, 1 - Math.pow(u, 2.2));
           }
-          var v = vert(P.x, P.y, zz, g ? ec.clone().multiplyScalar(1 - GLUE_LINE * g) : ec, true);
+          if (g) { ec = ec.clone().multiplyScalar(1 - GLUE_LINE * g); }
+          if (edgeTint) { ec = edgeTint(p, zz, ec, g); }
+          var v = vert(P.x, P.y, zz, ec, true);
           // the normal straight off the dome, not averaged from this piece's
           // own faces: so the shading runs on across the joints between layers
           var slope = rawA && rawB ? 0 : (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4;
@@ -3356,6 +3358,25 @@
         return 1 - THREE.MathUtils.smoothstep(p.y, 3.9, 4.25)
           * THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(p.x), 0, W3_R);
       };
+      // Above the bill opening the lining and pocket share one oval.
+      // Around the corner its underside returns to the exterior at the sewn side.
+      function innerBase3(p) {
+        return W3_OUT * (1 - THREE.MathUtils.smoothstep(p.y, 3.9, 4.25)
+          * THREE.MathUtils.smoothstep(W3_W / 2 - Math.abs(p.x), 0, liningSide3));
+      }
+      function innerStack3(p) {
+        return Math.abs(p.x) >= W3_BACK - 1e-6 ? 1 : mainStack3(p);
+      }
+      // The polished lip exposes one continuous core, with a faint glue line.
+      var lipCore3 = baseColor3.core.clone().lerp(pocketColor3.core, 0.5);
+      function lipTint3(p, zz, color, glue) {
+        if (p.y < W3_H / 2 - 1e-6 && Math.abs(p.x) < W3_W / 2 - W3_R) { return color; }
+        var blend = 1 - innerBase3(p) / W3_OUT;
+        if (!blend || Math.abs(p.x) < W3_BACK - 1e-6) { return color; }
+        var u = Math.min(1, Math.abs(zz - W3_IN) / W3_IN);
+        var face = zz < W3_IN ? baseColor3 : pocketColor3;
+        return color.clone().lerp(lipCore3.clone().lerp(face, u * u).multiplyScalar(1 - 0.055 * glue), blend);
+      }
       var stackTop3 = function (p) {
         return W3_IN * (Math.abs(p.x) >= W3_BACK ? 2 : 1);
       };
@@ -3382,7 +3403,7 @@
       });
       pocketCuts3.push(-W3_W / 2 + STITCH_INSET, W3_W / 2 - STITCH_INSET);
       function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
-        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, W3_OUT, null, rawEdge);
+        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, lift ? innerBase3 : W3_OUT, null, rawEdge, lift ? lipTint3 : null);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
         if (lift) {
           meshData = w2SliceAt(meshData, 1, heightCuts3);
@@ -3417,7 +3438,7 @@
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
         // Its cuts toward the fold and the inside of the pocket stay separate.
-        return Math.abs(p.y) >= W3_H / 2 - 1e-6 ? mainStack3(p) : 0;
+        return Math.abs(p.y) >= W3_H / 2 - 1e-6 ? innerStack3(p) : 0;
       }
       function rawJoint3(a, b) {
         return a.y * b.y > 0 && Math.min(Math.abs(a.y), Math.abs(b.y)) >= W3_LIP - 1e-6
@@ -3428,7 +3449,7 @@
       addWallet3Piece(panel3, W3_OUT, -W3_OUT / 2, baseColor3,
         [walFleshMat, walEdgeMat, w2OutMat], mainStack3, null, foldCuts3);
       addWallet3Piece(panel3, W3_IN, W3_IN / 2, baseColor3,
-        [w3LiningMat, walEdgeMat, walFleshMat], mainStack3, liningLift3, liningCuts3);
+        [w3LiningMat, walEdgeMat, walFleshMat], innerStack3, liningLift3, liningCuts3);
       w3Rear.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat], tabStack3, rearLift3, pocketCuts3, rawJoint3);
@@ -3436,7 +3457,7 @@
       w3Front.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
-          function (p) { return Math.abs(p.x) > W3_FRONT + W3_RECESS + 1e-6 ? mainStack3(p) : tabStack3(p); },
+          function (p) { return Math.abs(p.x) > W3_FRONT + W3_RECESS + 1e-6 ? innerStack3(p) : tabStack3(p); },
           frontLift3, pocketCuts3);
       });
       var seams3 = w3Seams();

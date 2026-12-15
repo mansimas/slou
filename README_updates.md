@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-15 08:22] - Round glued pocket edges together - Give Wallet No. 3's stitched pocket and lining one continuous oval along the bill opening to match a jointly finished leather edge while keeping the exterior separate.
 [2026-12-15 08:18] - Fit Wallet 3 cards - Support each pocket across a full bank card thickness and let the leather settle beyond the rounded edges so the rear card no longer shows through the front one.
 [2026-12-13 11:43] - Define card impression edge - Narrow the transition around the hidden card so its rounded outline reads more clearly through the leather at the same relief height.
 [2026-12-13 11:40] - Restore visible card outline - Raise the rounded card impression enough to read through the leather while keeping the existing base opening in both pockets.
