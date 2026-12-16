@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-16 10:45] - Revert Wallet 3 relief softening - Restore the full bank card thickness pocket relief on Wallet No. 3 by reverting commit 0f79d8c across the modular editor partials.
 [2026-12-16 10:43] - Add prebuilt rule to memory - Record in GEMINI.md that every new /editor product must automatically be registered in EditorModelService.js for prebuilt caching and regression checks.
 [2026-12-16 10:42] - Split editor products and add fast check - Split build.ejs and pdf-pattern.ejs into per-product partials, add wallet3 and card5 to EditorModelService prebuilt cache, add 3s check:fast script, and remove stray root log files.
 [2026-12-16 10:36] - Split editor.ejs into modular partials - Break the 6400-line editor template into 9 focused partials under views/partials/editor and update model cache hashing so AI edits are faster and safer with identical rendered output.

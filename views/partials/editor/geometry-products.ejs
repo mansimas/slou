@@ -85,24 +85,13 @@
   }
 
   function w3CardLift(x, y, centerX) {
-    // Ease over the rounded card footprint as on the first wallet. Spread
-    // the bend to both sides of the card edge, leaving the sewn rim flat.
-    var radius = BANK_CR + 0.78;
-    // The card continues through the open mouth, as in walPocketLift.
-    var dx = Math.abs(x) - centerX - (W3_CARD_HW - radius);
-    var dy = Math.abs(y) - (W3_CARD_HH - radius);
-    var distance = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - radius;
-    return W3_CARD_RELIEF * (1 - THREE.MathUtils.smoothstep(distance, -0.78, 0.36));
-  }
-
-  function w3PocketSupport(x, y) {
-    // The rear piece narrows towards the tabs. Away from the mouth the
-    // front leather can settle earlier, while still clearing the whole piece.
-    var ax = Math.abs(x), seam = STITCH_INSET;
-    var shoulder = W3_LIP - 0.68 * THREE.MathUtils.smoothstep(ax, W3_FRONT, 4.9);
-    var side = THREE.MathUtils.smoothstep(ax, W3_BACK + W3_REAR_DEPTH, W3_W / 2 - seam);
-    var end = THREE.MathUtils.smoothstep(Math.abs(y), shoulder, W3_H / 2 - seam);
-    return W3_IN * (1 - side) * (1 - end);
+    // A rigid card supports the whole face. Only the free leather beyond
+    // its rounded edge can bend back down to the stitch line.
+    var dx = Math.abs(Math.abs(x) - centerX) - (W3_CARD_HW - BANK_CR);
+    var dy = Math.abs(y) - (W3_CARD_HH - BANK_CR);
+    var outside = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - BANK_CR;
+    var span = W3_H / 2 - STITCH_INSET - W3_CARD_HH;
+    return 1 - THREE.MathUtils.smoothstep(outside, 0, span);
   }
 
   // Model 5: one continuous folded body and two identical outside pockets.

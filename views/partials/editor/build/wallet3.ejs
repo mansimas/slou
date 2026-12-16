@@ -30,7 +30,7 @@
         return W3_IN * (Math.abs(p.x) >= W3_BACK ? 2 : 1);
       };
       var foldCuts3 = Array.from({ length: 25 }, function (_, i) { return (i - 12) * W3_HINGE / 12; });
-      var positiveCuts3 = [W3_THROAT, 2.1, 2.5, 2.95, 3.25, 3.5, 3.6, 3.7, 3.85, 3.9, 4.0, 4.1, 4.19, 4.28, W3_LIP, 4.38, 4.46, 4.5, 4.6, 4.64, 4.72];
+      var positiveCuts3 = [W3_THROAT, 2.1, 2.5, 2.95, 3.25, 3.55, 3.7, 3.85, 3.9, 4.0, 4.15, 4.19, 4.28, W3_LIP, 4.38, 4.46, 4.5, 4.6, 4.64, 4.72];
       var heightCuts3 = positiveCuts3.map(function (y) { return -y; }).reverse().concat(0, positiveCuts3);
       var rearEnd = W3_BACK + W3_REAR_DEPTH;
       var liningTaper3 = 5.2;
@@ -45,7 +45,7 @@
         return [-1, -0.5, 0, 0.5, 1].map(function (step) { return (rearEnd + step * STITCH_PITCH) * side; });
       }));
       [W3_REAR_CARD_X, W3_FRONT_CARD_X].forEach(function (center) {
-        [-0.78, -0.64, -0.5, -0.36, -0.22, -0.08, 0.06, 0.16, 0.26, 0.36].forEach(function (offset) {
+        [-BANK_CR, -0.2, -0.1, 0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.44].forEach(function (offset) {
           var x = center + W3_CARD_HW + offset;
           pocketCuts3.push(x, -x);
         });
@@ -77,12 +77,12 @@
         return 0.36 * rise * taper;
       };
       var rearLift3 = function (x, y) {
-        return liningLift3(x, y) + w3CardLift(x, y, W3_REAR_CARD_X);
+        return liningLift3(x, y) + W3_CARD_T * w3CardLift(x, y, W3_REAR_CARD_X);
       };
       var frontLift3 = function (x, y) {
         // Both meshes start at the same depth. The front card bridges the
         // rear card and pocket, so their edges cannot emboss its face.
-        return liningLift3(x, y) + w3PocketSupport(x, y) + 2 * w3CardLift(x, y, W3_FRONT_CARD_X);
+        return liningLift3(x, y) + (W3_IN + 2 * W3_CARD_T) * w3CardLift(x, y, W3_FRONT_CARD_X);
       };
       function tabStack3(p) {
         // The tab belongs to the same burnished stack along the perimeter.
