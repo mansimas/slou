@@ -106,7 +106,7 @@
       w3Front.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
-          function (p) { return Math.abs(p.x) > w3MouthX(W3_FRONT, p.y) + 1e-6 ? innerStack3(p) : tabStack3(p); },
+          function (p) { return Math.abs(p.x) > w3MouthX(W3_FRONT, p.y) + 0.1 ? innerStack3(p) : tabStack3(p); },
           frontLift3, pocketCuts3, rawJoint3);
       });
       var seams3 = w3Seams();
