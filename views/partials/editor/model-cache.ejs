@@ -1,6 +1,6 @@
   function modelCacheKey() {
     var p = state.product, wallet = p === 'wallet' || p === 'wallet2', wal3 = p === 'wallet3';
-    return JSON.stringify([p, p === 'keyfob' ? state.shape : '', wallet ? state.slot : p === 'card3' ? state.card3Slot : '',
+    return JSON.stringify([p, p === 'keyfob' ? state.shape : '', (wallet || wal3) ? state.slot : p === 'card3' ? state.card3Slot : '',
       p === 'keyfob' ? '' : state.leather,
       p === 'card' || p === 'card5' || wallet || wal3 ? state.pocket : '', p === 'keyfob2' ? state.second : '', (wallet || wal3) && measures.visible]);
   }

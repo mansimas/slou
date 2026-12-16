@@ -10,11 +10,32 @@
   }
 
   function w3MouthX(edge, y) {
-    return edge + W3_RECESS * THREE.MathUtils.clamp((W3_LIP - Math.abs(y)) / (W3_LIP - W3_THROAT), 0, 1);
+    var slot = state.slot, ay = Math.abs(y);
+    if (ay >= W3_LIP || slot === 'straight') { return edge; }
+    if (slot === 'sloped') {
+      return edge + W3_RECESS * (0.5 + 0.5 * Math.cos(Math.PI * y / W3_LIP));
+    }
+    if (slot === 'slanted') {
+      var peak = W3_LIP - 1.2;
+      var t = y <= peak
+        ? THREE.MathUtils.clamp((y + W3_LIP) / (peak + W3_LIP), 0, 1)
+        : THREE.MathUtils.clamp((W3_LIP - y) / (W3_LIP - peak), 0, 1);
+      return edge + W3_RECESS * 1.35 * THREE.MathUtils.smoothstep(t, 0, 1);
+    }
+    return edge + W3_RECESS * THREE.MathUtils.clamp((W3_LIP - ay) / (W3_LIP - W3_THROAT), 0, 1);
   }
 
   function w3Mouth(edge) {
-    var heights = [W3_H / 2, W3_LIP, W3_THROAT, -W3_THROAT, -W3_LIP, -W3_H / 2];
+    var slot = state.slot, heights;
+    if (slot === 'straight') {
+      heights = [W3_H / 2, W3_LIP, -W3_LIP, -W3_H / 2];
+    } else if (slot === 'sloped' || slot === 'slanted') {
+      heights = [W3_H / 2];
+      for (var i = 0; i <= 16; i++) { heights.push(W3_LIP - 2 * W3_LIP * i / 16); }
+      heights.push(-W3_H / 2);
+    } else {
+      heights = [W3_H / 2, W3_LIP, W3_THROAT, -W3_THROAT, -W3_LIP, -W3_H / 2];
+    }
     return heights.map(function (y) { return [w3MouthX(edge, y), y]; });
   }
 

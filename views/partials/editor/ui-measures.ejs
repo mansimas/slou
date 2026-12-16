@@ -209,7 +209,7 @@
     document.getElementById('kfTextBox').hidden = card5 || wal3;
     document.getElementById('kfPocketBox').hidden = !wal3 && !card5 && state.product !== 'card' && state.product !== 'wallet' && state.product !== 'wallet2';   // the wallet's slots: the second colour
     document.getElementById('kfCard3SlotBox').hidden = state.product !== 'card3';
-    document.getElementById('kfSlotBox').hidden = state.product !== 'wallet' && state.product !== 'wallet2';   // wallet Nr. 2's pockets take the same shapes
+    document.getElementById('kfSlotBox').hidden = state.product !== 'wallet' && state.product !== 'wallet2' && !wal3;   // wallet Nr. 2 and Nr. 3 pockets take the same shapes
     document.getElementById('kfSecondBox').hidden = state.product !== 'keyfob2';
     ['kfTitle', 'kfLead'].forEach(function (id) {
       var el = document.getElementById(id);
