@@ -298,7 +298,7 @@
   // is how far below z = 0 the stack starts; it may be a function of the point. A
   // `stack` value over 1 (up to 2) is the stack's dome flattened, 2 being a
   // square edge: card holder Nr. 2's fold corners, glued to the very end.
-  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown, rawEdge, edgeTint, edgeFade) {
+  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown, rawEdge, edgeTint) {
     var LC = false, S = 16, pos = [], uv = [], col = [], side = [], caps = [[], []], T0 = typeof stackT === 'function' ? 0 : stackT || CARD_THICK / 2, T = T0, tp = T, domeNormals = [], matte = {}, sideFace = [], rawSides = [];
     function vert(x, y, zz, c, edge) {
       pos.push(x, y, zz + (squeeze && edge ? squeeze(x, y, zz) : 0)); uv.push(x, y); col.push(c.r, c.g, c.b);
@@ -365,7 +365,7 @@
         tp = top ? top(p) : T;
         LC = lowCrown ? lowCrown(p) : false;
         function glued(fz) { return fz > -T + 1e-6 && fz < tp - 1e-6; }
-        var s = stack(p, li > 0), ring = [], ex = ramp && !li ? ramp(p) : 0, fade = edgeFade ? edgeFade(p) : 1;
+        var s = stack(p, li > 0), ring = [], ex = ramp && !li ? ramp(p) : 0;
         // At a sharp corner each side keeps its own rounding right up to it, and
         // the corner point sits where the two set-in edges meet. A single mitre
         // along the bisector made the edge run off at a slant there (the owner,
@@ -391,7 +391,7 @@
         for (var j = 0; j <= S; j++) {
           var fz = j === 0 ? z + h / 2 : j === S ? z - h / 2 : null;   // a face, if this is its edge
           var e = fz !== null && glued(fz) ? 0.008 * Math.min(1, s) : 0;   // glued faces only, not the stack's outer ones
-          var zz = z + (h / 2 + e) * Math.sin(Math.PI / 2 - j / S * Math.PI), d = inset(zz, s, ex) * fade + (e ? 0.003 : 0), P = setIn(zz, d);
+          var zz = z + (h / 2 + e) * Math.sin(Math.PI / 2 - j / S * Math.PI), d = inset(zz, s, ex) + (e ? 0.003 : 0), P = setIn(zz, d);
           // its own colour, darkened a touch within ~0.15 mm of a glued face:
           // the glue line
           var gd = 1e9;
@@ -413,7 +413,7 @@
           var v = vert(P.x, P.y, zz, ec, true);
           // the normal straight off the dome, not averaged from this piece's
           // own faces: so the shading runs on across the joints between layers
-          var slope = (rawA && rawB ? 0 : (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4) * fade;
+          var slope = rawA && rawB ? 0 : (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4;
           // At a butt joint both tabs follow the exposed rim's normal.
           var rim = rawA !== rawB ? (rawA ? n2 : n1) : nb;
           domeNormals.push([v, rim.x, rim.y, isFinite(slope) ? slope : 1e3]);

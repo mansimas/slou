@@ -51,8 +51,8 @@
         });
       });
       pocketCuts3.push(-W3_W / 2 + STITCH_INSET, W3_W / 2 - STITCH_INSET);
-      function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge, edgeFade) {
-        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, lift ? innerBase3 : W3_OUT, null, rawEdge, lift ? lipTint3 : null, edgeFade);
+      function addWallet3Piece(points, h, z, color, mats, stack, lift, cuts, rawEdge) {
+        var piece = leatherPiece([points], h, z, stack, [], color, null, null, stackTop3, lift ? innerBase3 : W3_OUT, null, rawEdge, lift ? lipTint3 : null);
         var meshData = w2SliceAt(k2Split(piece.geometry, null), 0, cuts);
         if (lift) {
           meshData = w2SliceAt(meshData, 1, heightCuts3);
@@ -103,15 +103,11 @@
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat], tabStack3, rearLift3, pocketCuts3, rawJoint3);
       });
-      function mouthFade3(p) {
-        if (state.slot === 'notch' || Math.abs(p.x) > w3MouthX(W3_FRONT, p.y) + 0.1) { return 1; }
-        return Math.abs(p.y) >= W3_LIP - 1e-6 ? 1 : THREE.MathUtils.smoothstep(W3_LIP - Math.abs(p.y), 0, 0.55);
-      }
       w3Front.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
           [w3PocketMat, walEdgeMat, walSlotFleshMat],
           function (p) { return Math.abs(p.x) > w3MouthX(W3_FRONT, p.y) + 0.1 ? innerStack3(p) : tabStack3(p); },
-          frontLift3, pocketCuts3, rawJoint3, mouthFade3);
+          frontLift3, pocketCuts3, rawJoint3);
       });
       var seams3 = w3Seams();
       holesAt = [];
