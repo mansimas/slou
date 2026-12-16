@@ -85,13 +85,14 @@
   }
 
   function w3CardLift(x, y, centerX) {
-    // A rigid card supports the whole face. Only the free leather beyond
-    // its rounded edge can bend back down to the stitch line.
-    var dx = Math.abs(Math.abs(x) - centerX) - (W3_CARD_HW - BANK_CR);
-    var dy = Math.abs(y) - (W3_CARD_HH - BANK_CR);
-    var outside = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - BANK_CR;
+    // Ease the leather gently across both sides of the rounded card edge so
+    // the pocket drapes softly while still settling flat at the stitch line.
+    var ease = 0.35, radius = BANK_CR + ease;
+    var dx = Math.abs(Math.abs(x) - centerX) - (W3_CARD_HW - radius);
+    var dy = Math.abs(y) - (W3_CARD_HH - radius);
+    var outside = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - radius;
     var span = W3_H / 2 - STITCH_INSET - W3_CARD_HH;
-    return 1 - THREE.MathUtils.smoothstep(outside, 0, span);
+    return 1 - THREE.MathUtils.smoothstep(outside, -ease, span);
   }
 
   // Model 5: one continuous folded body and two identical outside pockets.

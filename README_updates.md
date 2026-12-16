@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-16 10:49] - Soften Wallet 3 card drape - Spread the card relief transition across 3.5 mm inside the card edge with softer corner rounding so the leather bends more organically.
 [2026-12-16 10:47] - Tone down Wallet 3 relief - Lower W3_CARD_T from 0.076 to 0.04 so the raised card relief on Wallet No. 3 is subtler while keeping the same crisp card outline and clearance.
 [2026-12-16 10:45] - Revert Wallet 3 relief softening - Restore the full bank card thickness pocket relief on Wallet No. 3 by reverting commit 0f79d8c across the modular editor partials.
 [2026-12-16 10:43] - Add prebuilt rule to memory - Record in GEMINI.md that every new /editor product must automatically be registered in EditorModelService.js for prebuilt caching and regression checks.
