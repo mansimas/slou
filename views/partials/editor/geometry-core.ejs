@@ -426,8 +426,8 @@
         // a glued face stops 0.1 mm short of the edge: run right out to it, its
         // rim showed through the joint as a light hairline
         var gf = glued(z + h / 2) ? 0.01 * Math.min(1, s) : 0, gb = glued(z - h / 2) ? 0.01 * Math.min(1, s) : 0;
-        capLoops[0][li].push(setIn(z + h / 2, inset(z + h / 2, s, ex) + gf));
-        capLoops[1][li].push(setIn(z - h / 2, inset(z - h / 2, s, ex) + gb));
+        capLoops[0][li].push(setIn(z + h / 2, inset(z + h / 2, s, ex) * fade + gf));
+        capLoops[1][li].push(setIn(z - h / 2, inset(z - h / 2, s, ex) * fade + gb));
       });
       for (var i = 0; i < m; i++) {
         // A shared rim needs no internal end wall cutting across its curve.

@@ -106,7 +106,8 @@
       function mouthFade3(p) {
         if (state.slot === 'notch' || Math.abs(p.x) > w3MouthX(W3_FRONT, p.y) + 0.1) { return 1; }
         var ay = Math.abs(p.y);
-        return ay >= W3_LIP - 1e-6 ? 1 : THREE.MathUtils.smoothstep(W3_LIP - ay, 0, 0.25);
+        if (ay >= W3_H / 2 - 1e-6) { return 1; }
+        return THREE.MathUtils.smoothstep(W3_LIP - ay, 0, 0.65);
       }
       w3Front.forEach(function (points) {
         addWallet3Piece(points, W3_IN, W3_IN * 1.5, pocketColor3,
