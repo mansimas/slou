@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-16 11:56] - Fix Wallet 3 pocket spikes - Prevent near-tangent butt-joint corners on slanted and sloped Wallet No. 3 pockets from dividing by a near-zero determinant and shooting miter spikes outside the wallet bounds.
+[2026-12-16 12:05] - Smooth Wallet 3 pocket edges - Increase slanted and sloped pocket curve sampling from 16 to 96 segments and raise the tangent butt-joint threshold to 0.15 so curved pocket edges render smoothly without miter spikes or facets.
 [2026-12-16 10:59] - Adjust Wallet 3 exterior logo - Nudge the debossed SLOU stamp on Wallet No. 3's exterior front cover slightly lower (y = -4.0) and closer to the outer edge (cx = -5.1).
 [2026-12-16 10:51] - Match Wallet 3 rear relief - Raise the tucked rear pocket's card relief to 2 * W3_CARD_T so it matches the front pocket's soft fullness instead of looking flat.
 [2026-12-16 10:49] - Soften Wallet 3 card drape - Spread the card relief transition across 3.5 mm inside the card edge with softer corner rounding so the leather bends more organically.
