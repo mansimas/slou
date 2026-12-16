@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-16 12:22] - Taper Wallet 3 bevel to stitch - Extend front pocket edge rounding past the lip up to the stitch line on straight, slanted, and sloped variants, smoothly tapering it to zero at the stitch intersection.
 [2026-12-16 12:07] - Fix jagged Wallet 3 pocket edges - Widen the front pocket mouth stack tolerance from 1e-6 to 0.1 cm so resampled chord midpoints on curved slanted/sloped pockets stay free edges instead of alternating with the glued stack.
 [2026-12-16 10:59] - Adjust Wallet 3 exterior logo - Nudge the debossed SLOU stamp on Wallet No. 3's exterior front cover slightly lower (y = -4.0) and closer to the outer edge (cx = -5.1).
 [2026-12-16 10:51] - Match Wallet 3 rear relief - Raise the tucked rear pocket's card relief to 2 * W3_CARD_T so it matches the front pocket's soft fullness instead of looking flat.
