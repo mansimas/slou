@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-16 10:53] - Add Wallet 3 exterior logo - Deboss the SLOU stamp on Wallet No. 3's exterior front cover near the bottom using a dedicated w3OutMat material so Wallet No. 2 stays unchanged.
 [2026-12-16 10:51] - Match Wallet 3 rear relief - Raise the tucked rear pocket's card relief to 2 * W3_CARD_T so it matches the front pocket's soft fullness instead of looking flat.
 [2026-12-16 10:49] - Soften Wallet 3 card drape - Spread the card relief transition across 3.5 mm inside the card edge with softer corner rounding so the leather bends more organically.
 [2026-12-16 10:47] - Tone down Wallet 3 relief - Lower W3_CARD_T from 0.076 to 0.04 so the raised card relief on Wallet No. 3 is subtler while keeping the same crisp card outline and clearance.

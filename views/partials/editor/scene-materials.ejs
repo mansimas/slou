@@ -440,6 +440,9 @@
   var w3LiningMat = walBaseMat.clone(), w3PocketMat = walSlotMat.clone();
   w3LiningMat.map = w3PocketMat.map = mirrored(naturalTex);
   w3LiningMat.bumpMap = w3PocketMat.bumpMap = mirrored(naturalBumpTex);
+  var w3OutTex = wideTex(true, 24), w3OutBump = wideTex(false, 24), w3OutRough = wideTex(false, 24);
+  pressLogo(w3OutTex, w3OutBump, w3OutRough, -3.8, false, false, 1, -3.625, w2Grain);
+  var w3OutMat = new THREE.MeshStandardMaterial({ map: w3OutTex, bumpMap: w3OutBump, roughnessMap: w3OutRough, bumpScale: 2, roughness: 0.66 });
   var w2LiningMat = new THREE.MeshStandardMaterial({ map: w2GrainTex, bumpMap: w2GrainBump, bumpScale: 0.8, roughness: 0.66 });
   var w2SlotMat = w2LiningMat.clone();
   var w2RightSlotMat = new THREE.MeshStandardMaterial({ map: w2InnerTex, bumpMap: w2InnerBump, roughnessMap: w2InnerRough, bumpScale: 2, roughness: 0.66 });
@@ -603,6 +606,7 @@
     walRightSlotMat.color.copy(walSlotMat.color);
     w3LiningMat.color.copy(walBaseMat.color);
     w3PocketMat.color.copy(walSlotMat.color);
+    w3OutMat.color.copy(w2OutMat.color);
     w2SlotMat.color.copy(walSlotMat.color);
     w2RightSlotMat.color.copy(w2SlotMat.color);
     if (state.product === 'wallet2') { loadWallet2Tone(); }
