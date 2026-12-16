@@ -77,7 +77,7 @@
         return 0.36 * rise * taper;
       };
       var rearLift3 = function (x, y) {
-        return liningLift3(x, y) + W3_CARD_T * w3CardLift(x, y, W3_REAR_CARD_X);
+        return liningLift3(x, y) + 2 * W3_CARD_T * w3CardLift(x, y, W3_REAR_CARD_X);
       };
       var frontLift3 = function (x, y) {
         // Both meshes start at the same depth. The front card bridges the
