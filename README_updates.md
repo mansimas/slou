@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-16 10:36] - Split editor.ejs into modular partials - Break the 6400-line editor template into 9 focused partials under views/partials/editor and update model cache hashing so AI edits are faster and safer with identical rendered output.
 [2026-12-16 10:30] - Sync Claude memory into GEMINI.md - Import learned owner preferences and design rules from Claude memory and recent Codex history into GEMINI.md so Agy loads them automatically in every session.
 [2026-12-15 08:35] - Soften Wallet 3 pocket relief - Lower the visible card relief and spread the curve across the card edge like the first wallet so the leather drapes gradually while retaining the rear pocket thickness.
 [2026-12-15 08:29] - Close Wallet 3 tab joints - Match both pocket ends and their surface normals at the glued joint so the polished rim continues across the seam without a notch.

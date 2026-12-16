@@ -34,7 +34,8 @@ async function createBuilder(template) {
   class OrbitControls { constructor() { this.target = new THREE.Vector3(); this.mouseButtons = {}; } addEventListener() {} update() {} }
   class CSS2DRenderer { constructor() { this.domElement = el(); } setSize() {} render() {} }
   class CSS2DObject extends THREE.Object3D { constructor(element) { super(); this.element = element; } }
-  const source = require('ejs').render(template || fs.readFileSync(path.join(root, 'views/pages/editor.ejs'), 'utf8'), { t: require('../config/content').content.lt });
+  const editorPath = path.join(root, 'views/pages/editor.ejs');
+  const source = require('ejs').render(template || fs.readFileSync(editorPath, 'utf8'), { t: require('../config/content').content.lt }, { filename: editorPath });
   const match = source.match(/<script type="module">([\s\S]*?)<\/script>/);
   if (!match || !match[1].includes('  var KEY_W = W, KEY_H = H;')) { throw new Error('Editor geometry boundary changed'); }
   let script = match[1].split('  var KEY_W = W, KEY_H = H;')[0]

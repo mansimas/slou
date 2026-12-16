@@ -1,0 +1,492 @@
+  // ---------- geometry ----------
+  // Outline of each shape, shrunk by `i` (used for the stitch line).
+  // The forms a straight pricking iron can follow: straight runs and gentle
+  // arcs, meeting at corners that get a hole of their own. The end arc is
+  // taken from the real keyfob (radius ~18 mm, rising ~8 mm over its 30 mm
+  // width). Insets are exact: arcs stay concentric, sides stay parallel.
+  function outline(kind, i) {
+    var s = new THREE.Shape(), x = W / 2 - i, PI = Math.PI;
+    if (kind === 'stadium') {
+      // keyfob Nr. 2: straight sides and a half-round at each end; inset, the
+      // arcs stay concentric
+      var sx = K2_W / 2 - i, sc = K2_H / 2 - K2_W / 2;
+      s.moveTo(sx, -sc); s.lineTo(sx, sc); s.absarc(0, sc, sx, 0, PI);
+      s.lineTo(-sx, -sc); s.absarc(0, -sc, sx, PI, 2 * PI);
+      return s;
+    }
+    if (kind === 'card' || kind === 'pocket' || kind === 'pocketWin') {
+      // the card holder's pieces, bottom corners rounded to CARD_R: a body
+      // has its top corners rounded too, a pocket the slanted top, square-cornered
+      var cx = CARD_W / 2 - i, cb = -CARD_H / 2 + i, cr = CARD_R - i;
+      // the front pocket, the window cut up from the bottom: it starts at the
+      // window's right foot and ends at its left one
+      var win = kind === 'pocketWin', wl = WIN_CX - WIN_HW, cl = -cx + cr;
+      s.moveTo(win ? WIN_CX + WIN_HW : cl, cb);
+      s.lineTo(cx - cr, cb); s.absarc(cx - cr, cb + cr, cr, -PI / 2, 0);
+      if (kind !== 'card') {
+        // the slant meets the level runs in a soft curve, not a corner, as cut
+        // on the owner's piece: each bend eased over POCKET_EASE either side
+        var lo = POCKET_LO - i, hi = POCKET_HI - i, e = POCKET_EASE;
+        var dx = 2 * POCKET_X, dy = hi - lo, dl = Math.hypot(dx, dy), ux = dx / dl * e, uy = dy / dl * e;
+        s.lineTo(cx, hi); s.lineTo(POCKET_X + e, hi);
+        s.quadraticCurveTo(POCKET_X, hi, POCKET_X - ux, hi - uy);
+        s.lineTo(-POCKET_X + ux, lo + uy);
+        s.quadraticCurveTo(-POCKET_X, lo, -POCKET_X - e, lo);
+        s.lineTo(-cx, lo);
+      } else {
+        var ct = CARD_H / 2 - i;
+        s.lineTo(cx, ct - cr); s.absarc(cx - cr, ct - cr, cr, 0, PI / 2);
+        s.lineTo(-cx + cr, ct); s.absarc(-cx + cr, ct - cr, cr, PI / 2, PI);
+      }
+      // the window's left foot can fall a little into the bottom-left
+      // rounding (the window sits 1 mm left of centre): the arc stops there
+      s.lineTo(-cx, cb + cr); s.absarc(cl, cb + cr, cr, PI, win && wl < cl ? 2 * PI - Math.acos((wl - cl) / cr) : PI * 1.5);
+      if (win) { if (wl > cl) { s.lineTo(wl, cb); } windowPath(s, true); }
+      return s;
+    }
+    var ra = ARC_R - i, cyT = H / 2 - ARC_R;
+    var aC = Math.acos(x / ra);                      // arc angle at the corners
+    var yTop = cyT + ra * Math.sin(aC);
+    if (kind === 'rect') {
+      // small cut corners; inset past their radius the stitch line goes square
+      var r = CORNER_R - i, y0 = -H / 2 + i, y1 = H / 2 - i;
+      if (r > 0.001) {
+        s.moveTo(-x + r, y0); s.lineTo(x - r, y0); s.absarc(x - r, y0 + r, r, -PI / 2, 0);
+        s.lineTo(x, y1 - r); s.absarc(x - r, y1 - r, r, 0, PI / 2);
+        s.lineTo(-x + r, y1); s.absarc(-x + r, y1 - r, r, PI / 2, PI);
+        s.lineTo(-x, y0 + r); s.absarc(-x + r, y0 + r, r, PI, PI * 1.5);
+      } else {
+        s.moveTo(-x, y0); s.lineTo(x, y0); s.lineTo(x, y1); s.lineTo(-x, y1); s.lineTo(-x, y0);
+      }
+    } else if (kind === 'arch') {
+      // like the real one: an arc at both ends
+      var cyB = -cyT, yBot = -yTop;
+      s.moveTo(x, yBot); s.lineTo(x, yTop); s.absarc(0, cyT, ra, aC, PI - aC);
+      s.lineTo(-x, yBot); s.absarc(0, cyB, ra, PI + aC, 2 * PI - aC);
+    } else {
+      // arc on top, V at the bottom; the tip rises by i / cos(edge angle)
+      var slope = 1.3 / (W / 2);
+      var tip = -H / 2 + i * Math.sqrt(1 + slope * slope), shoulder = tip + x * slope;
+      s.moveTo(0, tip); s.lineTo(x, shoulder); s.lineTo(x, yTop); s.absarc(0, cyT, ra, aC, PI - aC);
+      s.lineTo(-x, shoulder); s.lineTo(0, tip);
+    }
+    return s;
+  }
+
+  // One saddle stitch: a plump waxed-thread strand along Y, 0.28 long. Built
+  // from a finely ringed cylinder so its shape can be set along the length:
+  // round in the middle, narrowing a little towards the ends, and each end
+  // bending down (local -z) into the slit it came through, the way thread does
+  // when it is drawn into a hole. It does not lean sideways on the way in: a
+  // stitch swung round to the slit's own angle crosses the next stitch in the
+  // hole, and the two read as tangled rather than sewn.
+  var stitchLen = 0.2 + 0.08;
+  var THREAD_R = 0.0275;   // the owner sews with 0.55 mm thread
+  // How far the thread turns towards the slit on the way in, as a fraction of
+  // the slit's own angle. This is the "curl" dial, and the owner wants it low:
+  // the end should drop into the cut, not hook round towards the centre. At 1
+  // the ends hook visibly; at 0.2 they barely turn and just drop.
+  var TURN = 0.2;
+  // capped, not open: the ends are buried, but where the cord crosses the grain
+  // an open tube showed its dark inside as a hole at the end of every stitch
+  var stitchGeo = new THREE.CylinderGeometry(THREAD_R, THREAD_R, stitchLen, 10, 28, false);
+  // Every stitch meets its slit at the same angle (the lean and the slit are
+  // both set off the stitch chord), front and mirrored back alike. Work it
+  // out once for a straight run, as the end's sideways slope in the strand's
+  // own (unscaled) units.
+  var endTurn = (function () {
+    var sl = slit({ x: 1, y: 0 }, 1);
+    var ux = STITCH_PITCH - 2 * SLIT_HALF * sl.x, uy = -2 * SLIT_HALF * sl.y, L = Math.hypot(ux, uy);
+    ux /= L; uy /= L;
+    var xl = sl.x * uy - sl.y * ux, yl = sl.x * ux + sl.y * uy;   // slit in the strand's frame
+    var sx = 1, sy = (L + 0.07) / stitchLen;                    // the usual instance scale
+    return (xl / yl) * (sy / sx);
+  })();
+  (function () {
+    var pos = stitchGeo.attributes.position, uv = stitchGeo.attributes.uv, half = stitchLen / 2;
+    for (var k = 0; k < pos.count; k++) {
+      var y = pos.getY(k), t = Math.abs(y) / half;
+      // even v along the length, for the ply twist
+      uv.setY(k, y / stitchLen + 0.5);
+      // Keeps its thickness the whole way in. A 0.55 mm thread is not squeezed
+      // through a 1.5 mm cut, and any real taper here is seen from the side as a
+      // cone driving into the hole — which is what this looked like at 30% over
+      // the outer half. What is left is barely a shave, at the very end.
+      var c = Math.max(0, (t - 0.7) / 0.3), f = 1 - 0.08 * Math.sin(c * Math.PI / 2);
+      // turn: only a hair of sideways lean on the way in. At the slit's full
+      // angle the two threads that meet in a hole swing across each other
+      var bt = Math.max(0, Math.abs(y) - half * 0.58), span = half * 0.42;
+      pos.setX(k, pos.getX(k) * f + endTurn * TURN * Math.sign(y) * bt * bt / (2 * span));
+      // dive: a shallow, even dip into each hole — 0.55 mm over the outer 28%,
+      // which is about the thread's own thickness. Deepen it (it was 1.1 mm)
+      // and the cord disappears at every hole, so the run reads as separate
+      // pieces with bare leather between instead of one continuous thread; the
+      // owner's own work keeps the thread visible through the dip.
+      var dv = Math.max(0, (t - 0.72) / 0.28);
+      pos.setZ(k, pos.getZ(k) * f - 0.025 * dv * dv);
+    }
+    stitchGeo.computeVertexNormals();
+  })();
+  // Back-face stitches are turned half a turn about their own axis, so their
+  // local -z (where the ends dive) points into the leather there too.
+  var flipBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  // The slit a pricking iron cuts, seen from above, leaning at SLIT_ANGLE to
+  // the stitch line. Off a pricked sample at this same 3.85 mm spacing the dark
+  // mark is a blunt chip: nearly parallel sides with only the corners knocked
+  // off, about 1.5 mm long and 0.5 mm wide. A pricking iron is a flat chisel —
+  // the cut it leaves is a slot, not a lens, and a lens (two curves meeting at
+  // points, which is what this was) narrows to a needle at both ends and reads
+  // as a scratch rather than a cut.
+  var holeGeo = (function () {
+    var s = new THREE.Shape(), L = 0.06, W = 0.017, TIP = 0.02;
+    s.moveTo(0, -L);
+    s.lineTo(W, -L + TIP);
+    s.lineTo(W, L - TIP);
+    s.lineTo(0, L);
+    s.lineTo(-W, L - TIP);
+    s.lineTo(-W, -L + TIP);
+    s.closePath();
+    return new THREE.ShapeGeometry(s, 24);
+  })();
+  // what is left of the old blob: the shadow of grain pressed in round a slit
+  var dimpleGeo = new THREE.CircleGeometry(0.035, 24);
+  // soft shadow round each hole: the leather pressed in where the thread is
+  // pulled tight into it
+  var dimpleMat = new THREE.MeshStandardMaterial({ roughness: 1, alphaMap: slitAlpha, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+
+  // Hole positions along a closed outline, spaced like walking dividers along
+  // it: every hole is the same straight distance from the previous one, so
+  // stitches on curves are exactly as long as on the straights. Holes are
+  // forced only onto sharp corners (the point shape's tip and shoulders);
+  // between them the step is fine-tuned around 3.85 mm so each run closes evenly.
+  function stitchHoles(shape) {
+    var curves = shape.curves.filter(function (c) { return c.getLength() > 1e-4; });
+    var nc = curves.length, sharp = [];
+    curves.forEach(function (c, i) {
+      var prev = curves[(i + nc - 1) % nc];
+      if (prev.getTangentAt(1).dot(c.getTangentAt(0)) < Math.cos(Math.PI / 9)) { sharp.push(i); }
+    });
+    var closed = !sharp.length;
+    if (closed) { sharp = [0]; }
+    var out = [];
+    sharp.forEach(function (start, r) {
+      var end = sharp[(r + 1) % sharp.length], i = start, poly = [];
+      do {
+        var c = curves[i], k = Math.max(8, Math.ceil(c.getLength() / 0.005));
+        for (var j = 0; j < k; j++) { poly.push(c.getPointAt(j / k)); }
+        i = (i + 1) % nc;
+      } while (i !== end);
+      poly.push(curves[(end + nc - 1) % nc].getPointAt(1));
+      if (closed) {
+        // No corners to start from: start at the top centre instead. The ring
+        // wire covers that spot from the front, so a hole goes there rather
+        // than a stitch the wire would cut in half. That also makes the
+        // stitching mirror-symmetric.
+        poly.pop();
+        var top = 0;
+        poly.forEach(function (p, k) { if (p.y - 10 * Math.abs(p.x) > poly[top].y - 10 * Math.abs(poly[top].x)) { top = k; } });
+        poly = poly.slice(top).concat(poly.slice(0, top));
+        poly.push(poly[0]);
+      }
+      out.push.apply(out, divide(poly));
+    });
+    return out;
+  }
+
+  // Equal-chord holes on an open polyline, first point included, last left for
+  // the next run.
+  function divide(poly) {
+    var L = 0;
+    for (var i = 1; i < poly.length; i++) { L += poly[i].distanceTo(poly[i - 1]); }
+    var count = Math.max(1, Math.round(L / STITCH_PITCH));
+    var last = poly[poly.length - 1];
+    // count - 1 steps of `step`; returns the holes and how far the final gap
+    // misses `step` (positive: step too short)
+    function walk(step) {
+      var pts = [poly[0]], cur = poly[0], j = 0;
+      for (var n = 1; n < count; n++) {
+        while (j < poly.length - 1 && cur.distanceTo(poly[j + 1]) < step) { j++; }
+        if (j >= poly.length - 1) { return { pts: pts, miss: -1 }; }
+        var d0 = cur.distanceTo(poly[j]), d1 = cur.distanceTo(poly[j + 1]);
+        cur = poly[j].clone().lerp(poly[j + 1], d1 > d0 ? (step - d0) / (d1 - d0) : 0);
+        pts.push(cur);
+      }
+      return { pts: pts, miss: cur.distanceTo(last) - step };
+    }
+    var lo = STITCH_PITCH * 0.7, hi = STITCH_PITCH * 1.3, res = walk(STITCH_PITCH);
+    for (var it = 0; it < 40; it++) {
+      var mid = (lo + hi) / 2;
+      res = walk(mid);
+      if (res.miss > 0) { lo = mid; } else { hi = mid; }
+    }
+    return res.pts;
+  }
+
+  // The card holder's stitch line: an open U, down the left side, round the
+  // bottom and up the right, CCW like the outlines. It runs only as high as
+  // the pockets on each side (the owner's piece: the body above them is left
+  // unsewn), its end holes POCKET_END above the pocket edge, in the body: by
+  // the low edge on the left, the high one on the right. With the pitch close
+  // to 3.85 mm the hole before sits about as far below the edge, so the last
+  // stitch straddles it.
+  // No sharp corners, so it is one run of equal chords from end to end.
+  function seamHoles() {
+    var i = STITCH_INSET, x = CARD_W / 2 - i, y0 = -CARD_H / 2 + i, r = CARD_R - i, PI = Math.PI;
+    var yL = pocketTop(-x) + POCKET_END, yR = pocketTop(x) + POCKET_END;
+    var p = new THREE.Path(), poly = [];
+    p.moveTo(-x, yL); p.lineTo(-x, y0 + r); p.absarc(-x + r, y0 + r, r, PI, PI * 1.5);
+    p.lineTo(x - r, y0); p.absarc(x - r, y0 + r, r, -PI / 2, 0); p.lineTo(x, yR);
+    p.curves.filter(function (c) { return c.getLength() > 1e-4; }).forEach(function (c) {
+      var k = Math.max(8, Math.ceil(c.getLength() / 0.005));
+      for (var j = 0; j < k; j++) { poly.push(c.getPointAt(j / k)); }
+    });
+    poly.push(new THREE.Vector2(x, yR));
+    return divide(poly).concat([poly[poly.length - 1]]);
+  }
+
+  // Unit direction of a slit at a hole with tangent t (mirrored on the back).
+  function slit(t, side) {
+    var a = side * SLIT_ANGLE, c = Math.cos(a), s = Math.sin(a);
+    return { x: t.x * c - t.y * s, y: t.x * s + t.y * c };
+  }
+
+  var current = null;   // the stitch layout last built, for the pattern PDF
+
+  // Rebuilt from points with near-duplicates dropped: the arc that closes the
+  // outline ends a rounding error away from where it starts, and that sliver
+  // edge breaks the bevel.
+  function solidShape(kind, bevel) {
+    return new THREE.Shape(outline(kind, bevel).getPoints(24).filter(function (p, i, all) {
+      return p.distanceTo(all[(i + 1) % all.length]) > 1e-4;
+    }));
+  }
+
+  // One piece of leather: `shape` extruded `depth` thick round its middle at
+  // `z`, with `mats` = [front face, edge, back face].
+  function slab(shape, bevel, depth, z, mats) {
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 48,
+    });
+    // ExtrudeGeometry puts back and front caps in one group (back first, then
+    // front, same size): split it so the initials only go on the front.
+    var caps = geo.groups[0], half = caps.count / 2;
+    geo.clearGroups();
+    geo.addGroup(0, half, 2);
+    geo.addGroup(half, half, 0);
+    geo.addGroup(caps.count, Infinity, 1);
+    geo.translate(0, 0, z - depth / 2);
+    return new THREE.Mesh(geo, mats);
+  }
+
+  // One card holder piece, built by hand rather than extruded: ExtrudeGeometry
+  // rounds every edge alike, and the owner works them differently along the
+  // same edge (see CARD_DOME). `loops` is the outline and its holes, `h` the
+  // thickness round the middle at `z`. `stack(p, hole)` says how far outline
+  // point p is part of the glued stack (1) or a free edge (0), and the edge
+  // there takes the stack's dome or the piece's own. The edge is the piece's
+  // own colour (`ownCol`), a touch darker along a glued joint (GLUE_LINE).
+  // `mats` = [front face, edge, back face].
+  // `squeeze(x, y, zz)`, if given, moves each point of the piece by that much
+  // along z: where a thread pulled tight presses the leather in.
+  // `ramp(p)`, if given, is how far the outer face's edge is sloped off at
+  // outline point p (under a thread crossing it).
+  // `top(p)`, if given, is where the glued stack ends on the front at outline
+  // point p (CARD_THICK / 2 by default): in the thumb window the front pocket
+  // is cut away, so there the stack is the two bodies and the back pocket.
+  // `stackT`, if given, is half the glued stack's thickness (CARD_THICK / 2 by
+  // default): on the folded card holder the stack is its two halves. Strictly it
+  // is how far below z = 0 the stack starts; it may be a function of the point. A
+  // `stack` value over 1 (up to 2) is the stack's dome flattened, 2 being a
+  // square edge: card holder Nr. 2's fold corners, glued to the very end.
+  function leatherPiece(loops, h, z, stack, mats, ownCol, squeeze, ramp, top, stackT, lowCrown, rawEdge, edgeTint) {
+    var LC = false, S = 16, pos = [], uv = [], col = [], side = [], caps = [[], []], T0 = typeof stackT === 'function' ? 0 : stackT || CARD_THICK / 2, T = T0, tp = T, domeNormals = [], matte = {}, sideFace = [], rawSides = [];
+    function vert(x, y, zz, c, edge) {
+      pos.push(x, y, zz + (squeeze && edge ? squeeze(x, y, zz) : 0)); uv.push(x, y); col.push(c.r, c.g, c.b);
+      return pos.length / 3 - 1;
+    }
+    // How far in from the outline the edge is at height zz: an elliptical
+    // dome, flat-crowned in the middle and meeting the faces with no corner.
+    function inset(zz, s, ex) {
+      var own = CARD_ROUND * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((zz - z) / (h / 2), 2))));
+      // the ramp: on the outer half a straight slope, not a dome, so the leather
+      // under the thread lies flat rather than bulging (the owner, 2026-10-19)
+      if (ex && Math.abs(zz) > Math.abs(z)) {
+        var wr = ex / POCKET_RAMP, tr = (Math.abs(zz) - Math.abs(z)) / (h / 2);
+        own += ((CARD_ROUND + POCKET_RAMP) * tr - own) * wr;
+      }
+      // the stack's dome, from its back face (-T) to its front one (tp)
+      var all = CARD_DOME * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((zz - (tp - T) / 2) / ((tp + T) / 2), 2))));
+      // lowCrown: the stack stands on another piece there, so its oval runs
+      // from full width at the bottom up to the top grain, one quarter ellipse
+      if (LC) { all = CARD_DOME * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((zz + T) / (tp + T), 2)))); }
+      var k = s > 1 ? 2 - s : 1;
+      s = Math.min(1, s);
+      return k * (own + (all - own) * s);
+    }
+    // resampled every 0.5 mm, so the rounding can change along a straight
+    // run; the material on the left, so the outline runs CCW and holes CW
+    loops = loops.map(function (pts, li) {
+      var out = [];
+      // No extra points within 2 mm of a sharp corner (the pockets' square top
+      // corners): the edge there is set in by up to ~1 mm, and points closer to
+      // the corner than that cross over each other when set in, which stood up
+      // as a flap at the corner (the owner's 2.png).
+      var m = pts.length;
+      function sharp(i) {
+        var a = pts[(i + m - 1) % m], p = pts[i], b = pts[(i + 1) % m];
+        return p.clone().sub(a).normalize().dot(b.clone().sub(p).normalize()) < Math.cos(Math.PI / 6);
+      }
+      pts.forEach(function (p, i) {
+        var q = pts[(i + 1) % m], L = p.distanceTo(q), k = Math.max(1, Math.ceil(L / 0.05));
+        var c0 = sharp(i) ? 0.2 : 0, c1 = sharp((i + 1) % m) ? 0.2 : 0;
+        out.push(p.clone());
+        for (var j = 1; j < k; j++) {
+          var d = L * j / k;
+          if (d < c0 || L - d < c1) { continue; }
+          out.push(p.clone().lerp(q, j / k));
+        }
+      });
+      if (THREE.ShapeUtils.isClockWise(out) !== (li > 0)) { out.reverse(); }
+      return out;
+    });
+    var capLoops = [[], []];
+    loops.forEach(function (pts, li) {
+      var m = pts.length, rings = [];
+      var raw = rawEdge ? pts.map(function (p, i) { return rawEdge(p, pts[(i + 1) % m]); }) : [];
+      capLoops[0].push([]); capLoops[1].push([]);
+      pts.forEach(function (p, i) {
+        var a = pts[(i + m - 1) % m], b = pts[(i + 1) % m];
+        // outward (away from the leather), mitred at corners
+        var n1 = new THREE.Vector2(p.y - a.y, a.x - p.x).normalize(), n2 = new THREE.Vector2(b.y - p.y, p.x - b.x).normalize();
+        var nb = n1.clone().add(n2).normalize(), miter = 1 / Math.max(0.5, nb.dot(n1));
+        // `stackT` may also be a function of the point: where the glued stack
+        // starts lower or higher (the wallet: by the spine only its base and slot)
+        T = typeof stackT === 'function' ? stackT(p) : T0;
+        tp = top ? top(p) : T;
+        LC = lowCrown ? lowCrown(p) : false;
+        function glued(fz) { return fz > -T + 1e-6 && fz < tp - 1e-6; }
+        var s = stack(p, li > 0), ring = [], ex = ramp && !li ? ramp(p) : 0;
+        // At a sharp corner each side keeps its own rounding right up to it, and
+        // the corner point sits where the two set-in edges meet. A single mitre
+        // along the bisector made the edge run off at a slant there (the owner,
+        // 2026-10-20: the top edge must run straight across into the side).
+        var rawA = raw[(i + m - 1) % m], rawB = raw[i];
+        var det = n1.x * n2.y - n1.y * n2.x;
+        var corner = n1.dot(n2) < Math.cos(Math.PI / 6) || (rawA !== rawB && Math.abs(det) > 1e-6);
+        var sA = corner ? stack(a, li > 0) : s, sB = corner ? stack(b, li > 0) : s;
+        function setIn(zz, d) {   // the point at height zz, d = the plain set-in
+          if ((rawA && rawB) || (!corner && (rawA || rawB))) { return p.clone(); }
+          if (!corner) { return new THREE.Vector2(p.x - nb.x * d * miter, p.y - nb.y * d * miter); }
+          var extra = d - inset(zz, s, ex);
+          var dA = rawA ? 0 : inset(zz, sA, ex) + extra;
+          var dB = rawB ? 0 : inset(zz, sB, ex) + extra;
+          return new THREE.Vector2(p.x - (dA * n2.y - n1.y * dB) / det, p.y - (n1.x * dB - dA * n2.x) / det);
+        }
+        // the profile across the edge, front face to back, spaced by angle so
+        // it is fine where the dome turns into the faces
+        // In the stack each layer's edge runs on 0.08 mm past its faces, tucked
+        // 0.03 mm under its neighbour's: it fills the crack at the joint without
+        // lying on the same surface (two surfaces on one spot fight and draw
+        // a hairline of their own).
+        for (var j = 0; j <= S; j++) {
+          var fz = j === 0 ? z + h / 2 : j === S ? z - h / 2 : null;   // a face, if this is its edge
+          var e = fz !== null && glued(fz) ? 0.008 * Math.min(1, s) : 0;   // glued faces only, not the stack's outer ones
+          var zz = z + (h / 2 + e) * Math.sin(Math.PI / 2 - j / S * Math.PI), d = inset(zz, s, ex) + (e ? 0.003 : 0), P = setIn(zz, d);
+          // its own colour, darkened a touch within ~0.15 mm of a glued face:
+          // the glue line
+          var gd = 1e9;
+          if (glued(z + h / 2)) { gd = Math.abs(zz - z - h / 2); }
+          if (glued(z - h / 2)) { gd = Math.min(gd, Math.abs(zz - z + h / 2)); }
+          var g = Math.min(1, s) * Math.exp(-Math.pow(gd / 0.012, 2));
+          // A cut edge is not the colour of the faces: the leather's core is
+          // lighter, nearer its flesh side, and only the layer under the grain
+          // takes the dye (the owner, 2026-10-29). So, where `ownCol.core` is
+          // given, each piece's edge is that lighter core through the middle of
+          // its thickness, going over to its own colour towards the two faces.
+          var ec = ownCol;
+          if (ownCol.core) {
+            var u = Math.min(1, Math.abs(zz - z) / (h / 2));
+            ec = ownCol.clone().lerp(ownCol.core, 1 - Math.pow(u, 2.2));
+          }
+          if (g) { ec = ec.clone().multiplyScalar(1 - GLUE_LINE * g); }
+          if (edgeTint) { ec = edgeTint(p, zz, ec, g); }
+          var v = vert(P.x, P.y, zz, ec, true);
+          // the normal straight off the dome, not averaged from this piece's
+          // own faces: so the shading runs on across the joints between layers
+          var slope = rawA && rawB ? 0 : (inset(zz + 1e-4, s, ex) - inset(zz - 1e-4, s, ex)) / 2e-4;
+          // At a butt joint both tabs follow the exposed rim's normal.
+          var rim = rawA !== rawB ? (rawA ? n2 : n1) : nb;
+          domeNormals.push([v, rim.x, rim.y, isFinite(slope) ? slope : 1e3]);
+          // the slope under a thread is the face pressed down, not the burnished
+          // edge: it takes the face's matte grain (the owner, 2026-10-19)
+          if (ex > POCKET_RAMP * 0.25 && Math.abs(zz) > Math.abs(z)) { matte[v] = true; }
+          ring.push(v);
+        }
+        rings.push(ring);
+        // a glued face stops 0.1 mm short of the edge: run right out to it, its
+        // rim showed through the joint as a light hairline
+        var gf = glued(z + h / 2) ? 0.01 * Math.min(1, s) : 0, gb = glued(z - h / 2) ? 0.01 * Math.min(1, s) : 0;
+        capLoops[0][li].push(setIn(z + h / 2, inset(z + h / 2, s, ex) + gf));
+        capLoops[1][li].push(setIn(z - h / 2, inset(z - h / 2, s, ex) + gb));
+      });
+      for (var i = 0; i < m; i++) {
+        // A shared rim needs no internal end wall cutting across its curve.
+        if (raw[i] && (stack(pts[i], li > 0) || stack(pts[(i + 1) % m], li > 0))) { continue; }
+        var R0 = rings[i], R1 = rings[(i + 1) % m];
+        for (var j = 0; j < R0.length - 1; j++) {
+          var quad = [R0[j], R0[j + 1], R1[j], R1[j], R0[j + 1], R1[j + 1]];
+          var faces = raw[i] ? rawSides : quad.every(function (q) { return matte[q]; }) ? sideFace : side;
+          faces.push.apply(faces, quad);
+        }
+      }
+    });
+    // the two faces, each inside its own rounding, wound to face out
+    [[0, z + h / 2, 1], [1, z - h / 2, -1]].forEach(function (c) {
+      var L = capLoops[c[0]], all = [].concat.apply([], L), base = pos.length / 3;
+      all.forEach(function (p) { vert(p.x, p.y, c[1], ownCol); });
+      THREE.ShapeUtils.triangulateShape(L[0], L.slice(1)).forEach(function (t) {
+        var A = all[t[0]], B = all[t[1]], C = all[t[2]];
+        var ccw = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0;
+        caps[c[0]].push.apply(caps[c[0]], ccw === (c[2] > 0) ? [base + t[0], base + t[1], base + t[2]] : [base + t[0], base + t[2], base + t[1]]);
+      });
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(caps[0].concat(side, caps[1], sideFace, rawSides));
+    g.addGroup(0, caps[0].length, 0);
+    g.addGroup(caps[0].length, side.length, 1);
+    g.addGroup(caps[0].length + side.length, caps[1].length, 2);
+    g.addGroup(caps[0].length + side.length + caps[1].length, sideFace.length, Math.abs(z + h / 2) > Math.abs(z - h / 2) ? 0 : 2);
+    if (rawSides.length) { g.addGroup(caps[0].length + side.length + caps[1].length + sideFace.length, rawSides.length, 2); }
+    g.computeVertexNormals();
+    var nrm = g.attributes.normal, tmp = new THREE.Vector3();
+    domeNormals.forEach(function (dn) {
+      // out from the edge, tipped up or down as the dome turns to the faces
+      tmp.set(dn[1], dn[2], dn[3]).normalize();
+      nrm.setXYZ(dn[0], tmp.x, tmp.y, tmp.z);
+    });
+    var mesh = new THREE.Mesh(g, mats);
+    mesh.userData.caps = capLoops;   // each face's outline and holes, for card holder Nr. 2's `folded`
+    return mesh;
+  }
+  // the cut core of a piece's edge (see `leatherPiece`): the leather's colour
+  // taken well towards undyed veg-tan, at the edge's own shade `k`
+  function withCore(col, k) {
+    var c = new THREE.Color(col).multiplyScalar(k);
+    c.core = new THREE.Color(col).lerp(new THREE.Color('#d6b08a'), 0.6).multiplyScalar(k);
+    return c;
+  }
+  function loopOf(path) {
+    return path.getPoints(24).filter(function (p, i, all) { return p.distanceTo(all[(i + 1) % all.length]) > 1e-4; });
+  }
+
+  // Wallet No. 3: dimensions in cm, from the vectors in Pattern11 and Pattern22.
+  var W3_W = 14.5, W3_EXT = 15.3, W3_H = 10, W3_R = WAL_R;
+  var W3_OUT = 0.16, W3_IN = 0.12, W3_HINGE = 0.72;
+  var W3_BACK = 0.85, W3_RECESS = 0.525;
+  var W3_FRONT = W3_BACK + 2 * STITCH_PITCH;
+  var W3_LIP = 4.3, W3_THROAT = 1.65, W3_REAR_DEPTH = 5.48;
+  var W3_CARD_RELIEF = 0.045, W3_CARD_HW = 2.699, W3_CARD_HH = 4.28;
+  var W3_REAR_CARD_X = 3.2, W3_FRONT_CARD_X = 3.8;

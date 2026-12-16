@@ -1,0 +1,201 @@
+<style>
+  .kf { padding: 40px 0 70px; }
+  .kf__head { text-align: center; max-width: 640px; margin: 0 auto 28px; }
+  .kf__head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.2; margin: 6px 0 10px; }
+  .kf__head p { color: var(--muted); }
+  .kf__grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .kf__stage { position: relative; height: min(72vh, 640px); border-radius: 18px; overflow: hidden;
+    background: radial-gradient(circle at 50% 40%, #fbf6ee, #e6dac5); border: 1px solid var(--line); }
+  .kf__stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .kf__stage canvas:active { cursor: grabbing; }
+  .kf__hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
+  .kf__panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: grid; gap: 20px; }
+  .kf__label { display: block; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .kf__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kf__btn { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .kf__btn[aria-pressed="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
+  .kf__sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .kf__sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+  .kf__input { width: 100%; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; text-transform: uppercase; letter-spacing: 2px; }
+  .kf__num { text-transform: none; letter-spacing: 0; }
+  .kf__sub { display: block; font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+  .kf__note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .kf__actions { display: grid; gap: 10px; }
+  .kf__cta { display: block; text-align: center; font: inherit; font-size: 15px; padding: 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--leather-dark); background: var(--leather-dark); color: #f7f1e6; }
+  .kf__cta--ghost { background: transparent; color: var(--leather-dark); }
+  .kf__labels { position: absolute; inset: 0; pointer-events: none; }
+  .kf__full { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(255,255,255,.85); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+  .kf__loading { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(251,246,238,.94); color: var(--ink); }
+  .kf__loading[hidden] { display: none; }
+  .kf__loading progress { width: min(260px, 65vw); height: 12px; accent-color: var(--leather-dark); }
+  .kf__center { top: 60px; }
+  .kf__full:hover { background: #fff; }
+  .kf__full svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .kf__full .kf__shrink, .kf__stage.is-full .kf__full .kf__grow { display: none; }
+  .kf__stage.is-full .kf__full .kf__shrink { display: block; }
+  /* Fullscreen API, or the fixed-position fallback where it is missing (iPhone). */
+  .kf__stage.is-full { position: fixed; inset: 0; z-index: 1000; height: auto; border-radius: 0; border: 0; }
+  .kf__stage:fullscreen { height: 100%; border-radius: 0; }
+  .kf__dim { font-size: 12px; line-height: 1; padding: 4px 7px; border-radius: 999px; background: rgba(41,36,31,.88); color: #f7f1e6; white-space: nowrap; }
+  .kf__specs { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; margin-top: 12px; }
+  .kf__specs dt { color: var(--muted); }
+  .kf__specs dd { font-variant-numeric: tabular-nums; text-align: right; }
+  .kf__specs[hidden] { display: none; }
+  @media (max-width: 860px) {
+    .kf__grid { grid-template-columns: minmax(0, 1fr); }
+    .kf__stage { height: 56vh; }
+  }
+</style>
+
+<section class="kf">
+  <div class="wrap">
+    <header class="kf__head">
+      <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>" data-wallet3="<%= wallet3 ? wallet3.title : '' %>"><%= e.title %></h1>
+      <p id="kfLead" data-keyfob="<%= e.lead %>" data-card="<%= e.card.lead %>" data-card2="<%= e.card2.lead %>" data-card3="<%= e.card3.lead %>" data-card5="<%= e.card5 ? e.card5.lead : '' %>" data-keyfob2="<%= e.keyfob2.lead %>" data-wallet="<%= e.wallet.lead %>" data-wallet2="<%= e.wallet2.lead %>" data-wallet3="<%= wallet3 ? wallet3.lead : '' %>"><%= e.lead %></p>
+    </header>
+
+    <div class="kf__grid">
+      <div class="kf__stage" id="kfStage" data-model-version="<%= typeof modelVersion === 'undefined' ? '' : modelVersion %>">
+        <div class="kf__loading" id="kfLoading" hidden role="status" aria-live="polite">
+          <span id="kfLoadingText"><%= e.loadingModel %></span>
+          <progress id="kfProgress" max="100" value="0" aria-label="<%= e.loadingModel %>"></progress>
+        </div>
+        <p class="kf__hint" id="kfHint" data-rotate="<%= e.hint %>" data-pan="<%= e.hintPan %>"><%= e.hint %></p>
+        <button type="button" class="kf__full" id="kfFull" aria-label="<%= t.videos.full %>" title="<%= t.videos.full %>"
+                data-enter="<%= t.videos.full %>" data-exit="<%= e.exitFull %>">
+          <svg class="kf__grow" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <svg class="kf__shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+        </button>
+        <button type="button" class="kf__full kf__center" id="kfCenter" aria-label="<%= e.center %>" title="<%= e.center %>">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+        </button>
+      </div>
+
+      <div class="kf__panel">
+        <div>
+          <span class="kf__label"><%= e.product %></span>
+          <div class="kf__opts" data-group="product">
+            <% ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2', 'wallet3'].filter(function (k) { return (k !== 'card5' || e.card5) && (k !== 'wallet3' || wallet3); }).forEach(function (k, i) { %>
+              <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.products[k] %></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div id="kfShapeBox">
+          <span class="kf__label"><%= e.shape %></span>
+          <div class="kf__opts" data-group="shape">
+            <% ['rect', 'arch', 'point'].forEach(function (k, i) { %>
+              <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 1 %>"><%= e.shapes[k] %></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div id="kfCard3SlotBox" hidden>
+          <% if (e.card3.slots) { %>
+            <span class="kf__label"><%= e.card3.topShape %></span>
+            <div class="kf__opts" data-group="card3Slot">
+              <% ['curved', 'straight', 'u', 'v', 'diagonal'].forEach(function (k, i) { %>
+                <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.card3.slots[k] %></button>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+        <div id="kfSlotBox" hidden>
+          <span class="kf__label"><%= e.wallet.slotShape %></span>
+          <div class="kf__opts" data-group="slot">
+            <% ['straight', 'curved', 'slanted', 'sloped'].forEach(function (k, i) { %>
+              <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 1 %>"><%= e.wallet.slots[k] %></button>
+            <% }); %>
+          </div>
+        </div>
+        <div>
+          <span class="kf__label"><%= e.leather %></span>
+          <div class="kf__opts" data-group="leather">
+            <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
+              <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 1 %>"></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div id="kfPocketBox" hidden>
+          <span class="kf__label"><%= e.card.pocketColor %></span>
+          <div class="kf__opts" data-group="pocket">
+            <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
+              <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 5 %>"></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div id="kfSecondBox" hidden>
+          <span class="kf__label"><%= e.keyfob2.second %></span>
+          <div class="kf__opts" data-group="second">
+            <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
+              <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 3 %>"></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div>
+          <span class="kf__label"><%= e.thread %></span>
+          <div class="kf__opts" data-group="thread">
+            <% [['cream', '#eadcbf'], ['white', '#f6f6f2'], ['brown', '#4a2e1a'], ['black', '#1b1b1b'], ['red', '#a32a26']].forEach(function (c, i) { %>
+              <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 0 %>"></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div id="kfRingBox">
+          <span class="kf__label"><%= e.ring %></span>
+          <div class="kf__opts" data-group="ring">
+            <% ['silver', 'brass', 'black', 'gold'].forEach(function (k, i) { %>
+              <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.rings[k] %></button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div id="kfTextBox">
+          <label class="kf__label" for="kfText"><%= e.initials %></label>
+          <input class="kf__input" id="kfText" type="text" maxlength="8" autocomplete="off" placeholder="<%= e.initialsPh %>">
+        </div>
+
+        <div>
+          <div class="kf__opts">
+            <button type="button" class="kf__btn" id="kfMeasure" aria-pressed="false"><%= e.measure.toggle %></button>
+            <button type="button" class="kf__btn" id="kfLock" aria-pressed="false" hidden><%= e.lockTop %></button>
+          </div>
+          <dl class="kf__specs" id="kfSpecs" hidden>
+            <% ['width', 'height', 'thickness', 'hole', 'spacing', 'inset'].forEach(function (k) { %>
+              <dt><%= e.measure[k] %></dt><dd data-spec="<%= k %>"></dd>
+            <% }); %>
+          </dl>
+        </div>
+
+        <div>
+          <span class="kf__label"><%= e.calib.label %></span>
+          <label class="kf__sub" for="kfCalibX"><%= e.calib.x %></label>
+          <input class="kf__input kf__num" id="kfCalibX" type="number" step="0.01" inputmode="decimal" value="18">
+          <label class="kf__sub" for="kfCalibY"><%= e.calib.y %></label>
+          <input class="kf__input kf__num" id="kfCalibY" type="number" step="0.01" inputmode="decimal" value="27">
+          <p class="kf__note" id="kfCalibNote"></p>
+        </div>
+
+        <div class="kf__actions">
+          <a class="kf__cta" href="/#order"><%= e.order %></a>
+          <button type="button" class="kf__cta kf__cta--ghost" id="kfPattern"><%= e.pattern.btn %></button>
+          <button type="button" class="kf__cta kf__cta--ghost" id="kfShot"><%= e.download %></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="kfI18n"><%- JSON.stringify({ loadingModel: e.loadingModel, modelError: e.modelError, pattern: e.pattern, measure: e.measure, calib: e.calib, card: e.card, card2: e.card2, card3: e.card3, card5: e.card5, keyfob2: e.keyfob2, wallet: e.wallet, wallet2: e.wallet2, wallet3: wallet3 }).replace(/</g, '\\u003c') %></script>
+
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+</script>

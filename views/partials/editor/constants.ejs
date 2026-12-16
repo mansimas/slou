@@ -1,0 +1,679 @@
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+  var W = 3, H = 8;            // keyfob outline, cm
+  var BEVEL = 0.04;            // rounded edge; the outline is inset by it so outer size stays exact
+  var THICK = 0.35;            // leather thickness, 3.5 mm
+  var DEPTH = THICK - 2 * BEVEL;
+  var STITCH_INSET = 0.28;     // stitch line distance from the edge (measured: 2.8 mm)
+  var STITCH_PITCH = 0.385;    // saddle stitch, 3.85 mm diamond chisel spacing
+  // Pricking iron slits, measured on the real punched keyfob: ~45 deg to the
+  // stitch line, ~1.2 mm long. The thread runs between the inner ends of two
+  // slits, so it leans the opposite way to them, ~13 deg off the line.
+  var SLIT_ANGLE = 45 * Math.PI / 180;
+  var SLIT_HALF = 0.05;
+  var ARC_R = 1.8;             // end arc radius
+  var CORNER_R = 0.25;         // rectangle's cut corners
+  var OVERLAP = 2;             // stitches sewn twice where the thread ends
+  var JOINT_GAP = 0.045;       // centre-to-centre of the joint's two threads
+  var JOINT_DROP = 0.04;       // the second thread's slide along the line
+  var HOLE_Y = H / 2 - 1.0, HOLE_R = 0.4;   // 8 mm hole
+  var TEX_SPAN = 10;           // cm covered by the leather texture
+  var TEX_N = 1024;            // texture resolution
+
+  // Key ring: the size above, as the scene wants it. It is one strip of flat
+  // wire wound two turns — a single spiral, not two rings. RING_GAP is the
+  // angle between its two cut ends (the split), and the wire crosses from the
+  // back turn to the front one inside that gap.
+  var RING = <%- JSON.stringify(ring) %>;
+  var RING_GAP = 0.26;
+  var RING_NECK = 0.15;   // how much thinner the wire is where it crosses the gap
+  // Its cut ends: RING_CUT is how far the outer face of each end sits back
+  // from the inner one (a slanted cut, not square across the wire — the back
+  // of each end reaches past its front), RING_ROUND the radius the corners of
+  // the cut are rounded to, just enough to take the sharp edge off.
+  var RING_CUT = 0.124;   // 20° off square across the 3.4 mm wire (24° was too much)
+  var RING_ROUND = 0.02;
+
+  // Card holder (2026-10-19): four pieces of veg-tan leather, glued at the
+  // margins and saddle-stitched with the keyfob's stitch, unchanged. Front to
+  // back: pocket, body, body, pocket. The two bodies are full size and the slot
+  // between them is the middle pocket; the shorter pieces make a pocket on each
+  // face. The top is left open, so the stitching is a U round three sides.
+  // The shapes are the owner's own drawing (pavyzdziai/korteline/korteline.pdf,
+  // "Slim card wallet – pattern no. 1"), measured off its vectors.
+  var CARD_W = 7, CARD_H = 10;          // 70 × 100 mm, standing up
+  // the leather, as the owner cuts it: the two bodies 1.5 mm each, the two
+  // pockets 1.2 mm, so 5.4 mm at the stitched edge
+  var CARD_BODY = 0.15, CARD_POCKET = 0.12, CARD_THICK = 2 * (CARD_BODY + CARD_POCKET);
+  // Edges rounded with an edge beveler and burnished with Tokonole (the
+  // owner, 2026-10-19), and not all alike. Where the four pieces are glued on
+  // one another (the stitched sides and bottom) the edge is worked as one: a
+  // single polished dome across the whole 5.4 mm, "like a little hill, not a
+  // cut-off corner", no step between the layers, though each keeps its own
+  // colour and the glue shows as a faint darker line. That dome is CARD_DOME
+  // deep, from the faces to the crown. Where a piece ends on its own (the
+  // pockets' tops and the window, the bodies above the pockets) it gets its
+  // own dome across its own thickness, CARD_ROUND deep.
+  var CARD_DOME = 0.1, CARD_ROUND = 0.05;
+  var GLUE_LINE = 0.35;   // how much darker the edge is right at a glue joint
+  var CARD_R = 1.4;                     // corner radius (the drawing: ~14 mm)
+  // The pockets' top is cut on a slant: level at 48 mm for the first 10 mm
+  // across, up in a straight line to 88 mm, level again for the last 10 mm —
+  // high on the right seen from the window side, as on the owner's piece.
+  // Both pockets are this one shape — the drawing's second is its mirror, which
+  // turned over onto the back lines up with the first.
+  var POCKET_HI = -CARD_H / 2 + 8.8, POCKET_LO = -CARD_H / 2 + 4.8, POCKET_X = CARD_W / 2 - 1.0;   // 48 and 88 mm high (52 and 81 until 2026-10-20); 10 mm in from each side (11.3 mm until 2026-10-20, the owner)
+  var POCKET_EASE = 0.2;   // 2 mm: a firmer bend (it was 5 mm; the owner, 2026-10-20)
+  // The last hole of each side is in the body, just *above* the pocket edge
+  // (the owner's close-ups, 2026-10-19): the last stitch climbs over the
+  // pocket's edge and hugs it, which is what keeps the pocket mouth from
+  // tearing open. It is one of the doubled end stitches, so it is sewn twice.
+  // 1 mm above the edge (it was 1.9 mm): close to the green, so the stitch
+  // does not run far over the brown (the owner, 2026-10-19).
+  var POCKET_END = 0.1;
+  // ...and pulled so tight it squeezes the green pocket's edge a touch thinner
+  // where it wraps it (the owner: "vos vos", only just): 0.25 mm at most: a soft hollow in its
+  // rounded edge under the threads (2026-10-19).
+  var POCKET_DENT = 0.025;
+  var POCKET_CORNER = 0.15;   // the front pocket's high top corner, rounded 1.5 mm in the 3D (sanded flush)
+  var POCKET_RAMP = 0.09;   // the pocket edge sloped off 0.9 mm under the threads
+  function pocketTop(x) {
+    var f = Math.min(1, Math.max(0, (POCKET_X - x) / (2 * POCKET_X)));
+    return POCKET_HI + (POCKET_LO - POCKET_HI) * f;
+  }
+
+  // The thumb window, cut in the front pocket only: an arch 40 mm across and
+  // 32 mm tall (38 until the owner found it too long), open at the bottom — it runs right down through the bottom
+  // edge (the owner, 2026-10-20; it was a closed arch 7 mm off the bottom).
+  // The bottom seam straddles each side of it: the hole inside the window,
+  // in the body, is 1 mm past the green edge, as the end hole is at the pocket
+  // top on the owner's piece (POCKET_END), so the thread drops over the edge
+  // straight into it (the owner, 2026-10-20). Halfway between two holes (42
+  // mm) left a long slope from the edge to the hole. The seam's holes are not
+  // symmetric (the pocket is higher on the right), so that puts the window
+  // WIN_CX 1 mm left of centre. The top is a half ellipse,
+  // WIN_TOP tall, on straight sides: round and oval rather than a flat-topped
+  // arch (the owner, 2026-10-20).
+  // The path is the arch alone, from the bottom edge up, over and back down.
+  var WIN_HW = 2.01, WIN_CX = -0.0985, WIN_H = 3.2, WIN_Y = -CARD_H / 2, WIN_TOP = 2.6, WIN_FULL = 2.3;   // 1.9 until the owner asked for the bend to start lower
+  function windowPath(path, cont) {
+    // The top is a superellipse (WIN_FULL): fuller in the shoulders than a
+    // plain ellipse, which on these proportions came to a point like an egg
+    // (the owner, 2026-10-20: a nice oval, not an egg).
+    var top = WIN_Y + WIN_H, b = WIN_TOP, n = WIN_FULL, N = 48;
+    var l = WIN_CX - WIN_HW;
+    if (!cont) { path.moveTo(l, WIN_Y); }   // continued: the outline is already there
+    path.lineTo(l, top - b);
+    for (var i = 1; i <= N; i++) {
+      var a = Math.PI * (1 - i / N), c = Math.cos(a), sn = Math.sin(a);
+      path.lineTo(WIN_CX + WIN_HW * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), top - b + b * Math.pow(sn, 2 / n));
+    }
+    path.lineTo(WIN_CX + WIN_HW, WIN_Y);
+    return path;
+  }
+  // inside the window (and below the bottom edge, so the arch is open there)
+  var winPoly = windowPath(new THREE.Path()).getPoints(24);
+  winPoly.push(new THREE.Vector2(WIN_CX + WIN_HW, WIN_Y - 1), new THREE.Vector2(WIN_CX - WIN_HW, WIN_Y - 1));
+  function inWindow(x, y) {
+    var c = false;
+    for (var i = 0, j = winPoly.length - 1; i < winPoly.length; j = i++) {
+      var a = winPoly[i], b = winPoly[j];
+      if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) { c = !c; }
+    }
+    return c;
+  }
+  // Whether (x, y) is under the pocket on that side: below its top edge, and
+  // on the front (side 1) not in the window.
+  function inPocket(x, y, side) { return y < pocketTop(x) && !(side > 0 && inWindow(x, y)); }
+
+  // Card holder Nr. 2 (2026-10-29): one piece of veg-tan, 1.6 mm, folded in
+  // half, from a pattern the owner found (pavyzdziai/pvz1.pdf, measured off its
+  // vectors): 70 × 184 mm flat, 92 mm a half (92.2 on the drawing; the owner
+  // set it to 92, 2026-10-29), its corners rounded 6 mm, and
+  // a Ø 25 mm hole on the fold, so each face has a half-round thumb notch at
+  // its foot. Glued and saddle-stitched up both sides with the owner's own
+  // stitch, unchanged, from 6 mm under the top to 6 mm above the fold; the top
+  // is left open. Flat, `s` runs along the piece: 0 on the fold, + up the front.
+  var FOLD_W = 7, FOLD_L = 9.2, FOLD_T = 0.16, FOLD_R = 0.6, FOLD_HOLE = 1.25, FOLD_END = 0.6;
+  // The leather wraps round a centre line of radius FOLD_T / 2, so the flesh
+  // sides of the two halves meet; FOLD_B is half the length the bend takes up.
+  var FOLD_B = Math.PI * FOLD_T / 4;
+  var FOLD_YC = (FOLD_B + FOLD_T - FOLD_L) / 2;   // the bend's centre, so the folded piece is centred
+  var FOLD_TOP = FOLD_YC + FOLD_L - FOLD_B, FOLD_BOT = FOLD_YC - FOLD_T;
+  function foldY(s) { return FOLD_YC + Math.abs(s) - FOLD_B; }   // where flat s is once folded (off the bend)
+  // With cards in it the two halves stand apart round the card and stay
+  // glued at the sides (the owner's screenshots, 2026-10-29), as the front
+  // pocket stands over the card on Nr. 1's picture: FOLD_OPEN between them
+  // over the card, running 1 mm past its edge and easing back to nothing over
+  // the next 3 mm, all the way round it, rounded at its rounded corners (the
+  // owner: a long slow slope below the card, and a hard line where it ends,
+  // were both wrong; a 2 mm ease centred on the card's edge looked unnatural). The cards never go right down into the fold: the card
+  // stands FOLD_CARD above it, so the fold stays closed. They go in at the
+  // open top and show through the thumb notch.
+  // 0.9 mm open, easing out over 4 mm: softer than the 1 mm over 3 mm it was,
+  // whose shading read as artificial (the owner, 2026-10-29)
+  // The card almost right down into the fold, not quite (the owner,
+  // 2026-10-29: 4 mm left an odd gap): 2.5 mm above its outside, under 1 mm
+  // clear of the leather inside it; the line in the leather moves with it.
+  // Two cards in it since 2026-10-29 (the owner), 1.52 mm together, so the
+  // halves stand 1.7 mm apart round them (0.9 mm for one card), easing out a
+  // little wider to keep the slope as soft as it was.
+  var FOLD_OPEN = 0.17, FOLD_CARD = 0.25, FOLD_EASE = 0.5;
+  var BANK_HW = 5.398 / 2, BANK_LEN = 8.56, BANK_CR = 0.318;   // ISO ID-1: 85.6 × 54 mm, 3.18 mm corners
+  function foldLift(x, y) {
+    var card2 = state.product === 'card2';
+    var cy = FOLD_BOT + FOLD_CARD + BANK_LEN / 2, r = BANK_CR + 0.1;
+    // over the card's top nothing at all: the leather stays lifted right up to
+    // the open mouth, no outline of the card there (the owner, 2026-10-29)
+    // and the line below the card's foot raised just a touch, 1 mm (the owner,
+    // 2026-10-29: "vos vos")
+    var qx = Math.abs(x) - (BANK_HW + 0.1 - r), qy = Math.abs(Math.min(y - 0.1, cy) - cy) - (BANK_LEN / 2 + 0.1 - r);
+    var d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;   // out from the card, past 1 mm
+    // Give the hidden card a slightly clearer outline at its rounded foot.
+    var footWeight = card2 ? Math.min(1, Math.max(0, (FOLD_BOT + FOLD_CARD + 1.2 - y) / 1.2)) : 0;
+    var t = Math.min(1, Math.max(0, 1 - d / (FOLD_EASE - 0.04 * footWeight * footWeight * (3 - 2 * footWeight))));
+    // And the side lines fade out towards the bottom too (the owner,
+    // 2026-10-29: not all the way down): over the card's lowest 15 mm the
+    // side slopes go halfway to the same broad soft one as above its top: the
+    // card is still under the leather there, so the rise still follows it,
+    // only subtly (all the way, it lost the card). Starting the fade at the
+    // seam's end instead, over its last few mm, left a dark shadow at the
+    // card's bottom corners, so it was put back to this (the owner).
+    var foot = cy - BANK_LEN / 2, wb = Math.min(1, Math.max(0, (foot + 1.5 - y) / 1.5));
+    if (!card2 && wb > 0) {
+      var ty = Math.min(1, Math.max(0, 1 - (foot - y) / FOLD_EASE));
+      var xi0 = BANK_HW - 1.0, xo0 = FOLD_W / 2 - STITCH_INSET, b0 = Math.min(1, Math.max(0, (xo0 - Math.abs(x)) / (xo0 - xi0)));
+      wb = 0.55 * wb * wb * (3 - 2 * wb);
+      t = t * (1 - wb) + ty * b0 * b0 * (3 - 2 * b0) * wb;
+    }
+    // and nothing in the glued margin outside the stitch lines, down to the
+    // fold: there the halves are glued to each other right to the end (the
+    // owner, 2026-10-29). Reaching it, the lift opened a hole at each corner.
+    var seam = Math.min(1, Math.max(0, (FOLD_W / 2 - STITCH_INSET - Math.abs(x)) / 0.15));
+    // On Nr. 2 continue the rounded card profile down to both corners.
+    // Ease the last bit of lift into the seam for a smooth normal there.
+    t *= card2 ? seam * seam * (3 - 2 * seam) : seam;
+    // Above the card's top there are no cards, so no lines (the owner,
+    // 2026-10-29): from the card's top to the mouth the side slopes spread
+    // out evenly into one broad, soft one, from 1 cm in from the card's side
+    // to the stitch line, so the line fades away instead of running on up;
+    // the middle stays open, as the mouth is with cards in it.
+    var top = cy + BANK_LEN / 2, w = Math.min(1, Math.max(0, (y - top + 0.1) / (FOLD_TOP - top + 0.1)));
+    if (w > 0) {
+      var xi = BANK_HW - 1.0, xo = FOLD_W / 2 - STITCH_INSET;
+      var b = Math.min(1, Math.max(0, (xo - Math.abs(x)) / (xo - xi)));
+      w = w * w * (3 - 2 * w);
+      t = t * (1 - w) + b * b * (3 - 2 * b) * w;
+    }
+    // Above the card the mouth stays open, the card showing in it, as a card
+    // in it holds it open (the owner, 2026-10-29; closing it evenly towards
+    // the mouth was tried and undone)
+    var lift = FOLD_OPEN / 2 * t * t * (3 - 2 * t);
+    if (card2) {
+      // The free lip starts at the uppermost stitch and gradually opens
+      // across the width over the remaining 6 mm to the mouth.
+      var lip = Math.min(1, Math.max(0, (y - foldY(FOLD_L - FOLD_END)) / FOLD_END));
+      lift += (FOLD_OPEN / 2 - lift) * 0.55 * lip * lip * (3 - 2 * lip);
+    }
+    return lift;
+  }
+  // The flat outline, CCW. Beside the fold the two corner roundings meet in a
+  // point, as on the drawing, and `exact` (the pattern) is just that. Folded,
+  // each corner is one plain round corner like the top ones, its foot right
+  // on the fold (the owner's screenshots of the real piece, 2026-10-29). In
+  // the 3D the piece is folded full width, square across the bend, and the
+  // corners are then rounded to that exact FOLD_R arc seen face on
+  // (`foldRound`, in `folded`), as a corner glued and sanded is. Laying the
+  // drawing's point out flat and bending it gave a flat, then a hole there.
+  var FOLD_GAP = FOLD_W / 2 - FOLD_R;   // where the fold runs out to: the corner's foot
+  function foldOutline(exact) {
+    var sh = new THREE.Shape(), x = FOLD_W / 2, L = FOLD_L, r = FOLD_R, PI = Math.PI;
+    sh.moveTo(-x + r, -L); sh.lineTo(x - r, -L); sh.absarc(x - r, -L + r, r, -PI / 2, 0);
+    var relief = state.product === 'card3' && exact, rn = C3_RELIEF, rs = C3_SHOULDER, hc = Math.sqrt((rn + rs) * (rn + rs) - rs * rs), a = Math.atan2(hc, rs);
+    if (relief) {   // Nr. 3: the relief notch on the fold, round shoulders either side (`card3Relief`)
+      sh.lineTo(x, -hc); sh.absarc(x - rs, -hc, rs, 0, a, false); sh.absarc(x, 0, rn, a - PI, PI - a, true); sh.absarc(x - rs, hc, rs, -a, 0, false);
+    } else if (exact) { sh.lineTo(x, -r); sh.absarc(x - r, -r, r, 0, PI / 2); sh.absarc(x - r, r, r, -PI / 2, 0); }
+    sh.lineTo(x, L - r); sh.absarc(x - r, L - r, r, 0, PI / 2);
+    if (state.product === 'card3' && state.card3Slot === 'u') {
+      // Round just the two joins, tangent to the straight edge and the original circle.
+      var fillet = 0.1, centre = Math.sqrt(FOLD_HOLE * (FOLD_HOLE + 2 * fillet));
+      var angle = Math.atan2(fillet, centre);
+      sh.lineTo(centre, L);
+      sh.absarc(centre, L - fillet, fillet, PI / 2, PI - angle);
+      sh.absarc(0, L, FOLD_HOLE, -angle, angle - PI, true);
+      sh.absarc(-centre, L - fillet, fillet, angle, PI / 2);
+    } else if (state.product === 'card3') {   // Nr. 3: the front half's open edge cut in its waist
+      for (var xv = x - r; xv > -x + r + 1e-6; xv -= 0.05) { sh.lineTo(xv, L - card3Depth(xv)); }
+    }
+    sh.lineTo(-x + r, L); sh.absarc(-x + r, L - r, r, PI / 2, PI);
+    if (relief) {
+      sh.lineTo(-x, hc); sh.absarc(-x + rs, hc, rs, PI, PI + a, false); sh.absarc(-x, 0, rn, a, -a, true); sh.absarc(-x + rs, -hc, rs, PI - a, PI, false);
+    } else if (exact) { sh.lineTo(-x, r); sh.absarc(-x + r, r, r, PI, PI * 1.5); sh.absarc(-x + r, -r, r, PI / 2, PI); }
+    sh.lineTo(-x, -L + r); sh.absarc(-x + r, -L + r, r, PI, PI * 1.5);
+    return sh;
+  }
+  // How far in the side is taken at height h over the fold's foot, so the
+  // folded corner is a FOLD_R arc; and the arc's outward normal angle there.
+  function foldRound(h) {
+    if (state.product === 'card3') { return card3Relief(h); }
+    var r = FOLD_R, q = Math.max(0, r - h);
+    return h >= r ? [0, 0] : [r - Math.sqrt(r * r - q * q), -Math.atan2(q, Math.sqrt(r * r - q * q))];
+  }
+
+  // Card holder Nr. 3 (2026-11-09): a card sleeve, from the owner's two
+  // screenshots of another maker's piece (pavyzdziai/korteliu pinigine 3/,
+  // "H 10cm W 7.5cm"). Only its shape and size are taken: the stitch, the
+  // edges and the leather are the owner's own, as on every item. Like Nr. 2
+  // it is one piece of veg-tan folded in half, along its long side (100 mm),
+  // glued and stitched up both short sides, open opposite the fold, with a
+  // round thumb hole on the fold; so it is built by Nr. 2's code with its own
+  // sizes (`foldDims`): 100 mm along the fold, 65 mm a half, the hole Ø 22 mm,
+  // the cards lying long side along the fold. The front half's open edge is
+  // has a broad, shallow dip that meets the straight shoulders with zero
+  // slope and curvature. The back's open edge is straight.
+  // 65 mm a half, not the listing's 75 (the owner, 2026-11-09): the photos show it longer and narrower, about
+  // 1.6 : 1, and the card (54 mm across) still fits with room; at 75 mm it looked square.
+  var C3_W = 10, C3_L = 6.5, C3_HOLE = 1.1;
+  // how far down from the open top the front half is cut, at x (cm from the middle)
+  var C3_OPENINGS = {
+    curved: { depth: 1.1, x: 0, width: 3.8 },
+    straight: { depth: 0.75, x: 0, width: 4.35 },
+    u: { depth: C3_HOLE, x: 0, width: C3_HOLE },
+    v: { depth: 1.2, x: 0, width: 4.2 },
+    diagonal: { depth: 1.05, x: 3, width: 4.35 }
+  };
+  function card3Opening() { return C3_OPENINGS[state.card3Slot] || C3_OPENINGS.curved; }
+  function card3Depth(x) {
+    var xa = Math.abs(x), opening = card3Opening();
+    function taper(distance, length) {
+      var t = Math.min(1, Math.max(0, distance / length));
+      return t * t * (3 - 2 * t);
+    }
+    if (opening === C3_OPENINGS.straight) { return opening.depth * taper(opening.width - xa, 1.35); }
+    if (opening === C3_OPENINGS.v) {
+      var shoulder = 1.2, tip = 1.8;
+      // Ease the straight flanks into the flat shoulders.
+      function roundedRun(distance, length) {
+        if (distance >= length) { return distance - length / 2; }
+        var t = Math.max(0, distance / length);
+        return length * t * t * t * (1 - t / 2);
+      }
+      // A cosine rounds the bottom and meets each flank at its cutting angle.
+      var tipScale = 2 * tip / Math.PI;
+      var depth = opening.width - shoulder / 2 - tip + tipScale;
+      var run = xa < tip ? depth - tipScale * (1 - Math.cos(xa / tipScale)) :
+        roundedRun(opening.width - xa, shoulder);
+      return opening.depth * run / depth;
+    }
+    if (opening === C3_OPENINGS.diagonal) {
+      return opening.depth * taper(x + opening.width, opening.x + opening.width) * taper(opening.width - x, opening.width - opening.x);
+    }
+    var t = xa / opening.width;
+    return opening.depth * Math.pow(Math.max(0, 1 - t * t), 3);
+  }
+  // Nr. 3's flat piece has a small round relief notch cut into each side on
+  // the fold line, its shoulders rounded (the owner's photo of the maker's cut
+  // piece, `korteliu pinigine 3/1.png`, 2026-11-09): folded, thick leather
+  // would push out at the corners; with the notch the fold's corner comes in
+  // clean. R 2.5 mm, shoulders R 2 mm, measured off that photo. Folded, each
+  // corner at the fold is the notch's quarter (concave) under a round
+  // shoulder: how far in the side is at height h over the fold's foot, and the
+  // edge's normal angle there (as `foldRound`).
+  var C3_RELIEF = 0.25, C3_SHOULDER = 0.2, C3_TUCK = 0.08;   // C3_TUCK: the last hole 0.8 mm further in (the owner, 2026-11-09)
+  function card3Relief(h) {
+    var rn = C3_RELIEF, rs = C3_SHOULDER, hc = Math.sqrt((rn + rs) * (rn + rs) - rs * rs), ht = hc * rn / (rn + rs), d, sl;
+    h = Math.max(0, h);
+    if (h >= hc) { return [0, 0]; }
+    if (h <= ht) { d = Math.sqrt(Math.max(0, rn * rn - h * h)); sl = -h / Math.max(d, 1e-4); }
+    else { var q = hc - h, w = Math.sqrt(Math.max(0, rs * rs - q * q)); d = rs - w; sl = -q / Math.max(w, 1e-4); }
+    return [d, Math.atan(sl)];
+  }
+  // Nr. 2 and Nr. 3 share the fold code; these set its sizes for the one shown
+  function foldDims() {
+    var three = state.product === 'card3';
+    FOLD_W = three ? C3_W : 7; FOLD_L = three ? C3_L : 9.2; FOLD_HOLE = three ? C3_HOLE : 1.25;
+    BANK_HW = three ? 8.56 / 2 : 5.398 / 2; BANK_LEN = three ? 5.398 : 8.56;
+    FOLD_YC = (FOLD_B + FOLD_T - FOLD_L) / 2;
+    FOLD_TOP = FOLD_YC + FOLD_L - FOLD_B; FOLD_BOT = FOLD_YC - FOLD_T;
+    FOLD_GAP = FOLD_W / 2 - (three ? C3_RELIEF : FOLD_R);
+  }
+
+  // Keyfob Nr. 2 (2026-11-01): from the owner's three screenshots of another
+  // maker's two-tone keyfob (pavyzdziai/pakabukas/Screenshot_20261026_*.jpg).
+  // Only its shape and size are taken: the stitch, the edges and the leather
+  // are the owner's own, as on every item. A stadium, 30 × 70 mm, its ends
+  // full half-rounds; two layers of veg-tan glued and stitched all round (the
+  // locked stitch, a closed loop with the keyfob's joint): the front in the
+  // leather colour, the back in the second colour. The ring hangs on a strap
+  // of the second colour: a strip K2_TAB_W wide, folded round the ring's wire
+  // and its two ends put between the layers at the top, K2_TAB_IN deep, so
+  // the stitching runs through them. The ring lies in the piece's plane.
+  var K2_W = 3, K2_H = 7, K2_T = 0.18;     // each layer 1.8 mm, 3.6 mm glued
+  // The strap is the back piece itself (the owner's choice, 2026-11-01: make
+  // it our own, not the screenshot's separate strap): the back is cut with a
+  // tongue K2_TAB_W wide at the top, the back's full 1.8 mm, its grain flush
+  // with the back face (K2_TAB_Z: where its two plies meet); it folds over the
+  // ring's wire and its end goes K2_TAB_IN down in between the layers, where
+  // the stitching holds it. Two pieces, not three.
+  var K2_TAB_W = 1.3, K2_TAB_IN = 0.9;     // tongue 13 mm wide, its end 9 mm in
+  var K2_TAB_Z = 0.003;
+  // The leather thins only where it goes in under the front (the owner,
+  // 2026-11-02): the end is skived flat over K2_SKIVE (all of it that lies in
+  // between the layers), from the full 1.8 mm at the front's top edge down to
+  // K2_SKIVE_T at the tip. Until then the whole tongue was skived to 1 mm.
+  var K2_SKIVE = K2_TAB_IN, K2_SKIVE_T = 0.02;
+  function k2EndT(y) {   // the free end's thickness at height y
+    // full thickness by where the plies part, so the loop starts on it with no step
+    var y0 = K2_H / 2 - K2_TAB_IN, f = Math.min(1, Math.max(0, (y - y0) / (Math.min(K2_H / 2, K2_SPLIT_Y) - y0)));
+    return K2_SKIVE_T + (K2_T - K2_SKIVE_T) * f;
+  }
+  // Seen from the side (the owner's pavyzdziai/pakabukas/1.png, 2026-11-01)
+  // the two plies lie together out of the body and on for K2_TAB_FLAT, then
+  // wrap the ring's wire in one small tight teardrop: the loop is only as big
+  // as the wire (two turns of 3.4 mm strip, 2.4 mm from its middle to a
+  // corner), the wire fills it, and the ring hangs free from it at its own
+  // angle (K2_RING_TILT, turned about the loop). A wide loop with the plies
+  // parting straight out of the body was the first try.
+  var K2_LOOP_R = 0.25;                    // inside radius of the loop: just round the wire
+  // 0.5 mm, then they open straight to the loop: past the body nothing glues
+  // or sews them, so nothing presses them together (the owner, 2026-11-03; it
+  // was 6 mm flat, which also held the ring 5 mm further off the piece; 1 mm
+  // until the owner asked for the join a touch lower, 2026-11-08)
+  var K2_TAB_FLAT = 0.05;                  // the plies together past the body's edge
+  var K2_LOOP_Y = K2_H / 2 + K2_TAB_FLAT + 0.45;   // the loop's centre, where the wire runs
+  // The back piece laid out flat, tongue and all, runs past the top of the
+  // 10 cm leather texture (TEX_SPAN), so it reads the texture this much lower;
+  // what is past the top then is only the end hidden between the layers. The
+  // SLOU stamp is drawn as much lower again, so it stays where it was. The
+  // tongue used to read the texture mirrored back on itself at 4.7 cm, and
+  // that fold fell right on the top of the loop (the owner, 2026-11-08).
+  var K2_TEX_SHIFT = 0.9;
+  var K2_RING_TILT = 0;                    // the ring straight, in line with the piece (the owner, 2026-11-02; it was swung back 20 deg)
+
+  // The wallet (piniginė, the owner, 2026-11-08): a bifold card wallet, its
+  // shape and size from a pattern the owner found (pavyzdziai/pinigine/
+  // TheBoat_A4.pdf, DS Leather Goods), measured off its vectors; the stitch
+  // and every technique are the owner's own, as on every item. Five pieces:
+  // the exterior, 170 × 106 mm, corners rounded 10 mm, the 26 mm spine in its
+  // middle left free; on each half an interior base, 72 × 106 mm, rounded
+  // on its outer corners; and on each base a slot (pocket), 72 mm wide, its
+  // outer bottom corner rounded 10 mm, its top cut to one of four shapes.
+  // The slot's top as (t, h) in cm: t in from the outer edge, h up from the
+  // bottom; lines ('l') and cubic curves ('c': two controls and the end).
+  // The bases and slots are 74 mm, 2 mm longer towards the spine than the drawing's 72, and the
+  // exterior 174 mm, the spine kept 26 mm, so the rows close on whole 3.85 mm stitches and end about
+  // 2.8 mm from the spine edge, as far as the stitch line is from every edge, so the wrap there is as
+  // long as one over an edge (the owner, 2026-11-09; 73 mm first left it 1.5 mm, cramped).
+  var WAL_W = 17.4, WAL_H = 10.6, WAL_R = 1, WAL_SPINE = 1.3, WAL_PW = WAL_W / 2 - WAL_SPINE;   // WAL_SPINE: half the spine
+  var WAL_EXT = 0.16, WAL_IN = 0.12;      // exterior 1.6 mm, interior pieces 1.2 mm (the drawing: 1.4-1.6 and 1.2-1.4)
+  var WAL_END = 0.08;                    // the U's rows are walked at exactly 3.85 mm from the slot edge's hole; the last hole is the last one at least 0.8 mm from the spine edge (it was put 1.2 mm from it, the rows divided evenly; 3.85 mm read huge, the owner, 2026-11-09)
+  var WAL_END_IN = 0.29;                 // the inner seam's last hole, just above the U's bottom row
+  var WAL_OPEN = 18 * Math.PI / 180;      // each half lifted 18° off flat: the wallet shown a little open
+  var WAL_SLOTS = {
+    straight: [['l', [0, 8.3]], ['l', [7.2, 8.3]]],
+    curved: [['l', [0, 8.3]], ['l', [1.282, 8.3]], ['c', [1.616, 8.3], [1.948, 8.214], [2.24, 8.052]], ['l', [2.616, 7.843]],
+             ['c', [2.916, 7.676], [3.256, 7.588], [3.6, 7.588]], ['c', [3.943, 7.588], [4.284, 7.676], [4.584, 7.843]],
+             ['l', [4.96, 8.052]], ['c', [5.252, 8.214], [5.584, 8.3], [5.918, 8.3]], ['l', [7.2, 8.3]]],
+    slanted: [['l', [0, 8.8]], ['l', [7.2, 7.5]]],
+    sloped: [['l', [0, 8.7]], ['l', [1.22, 8.7]], ['c', [1.988, 8.7], [2.757, 8.518], [3.444, 8.175]], ['l', [3.732, 8.031]],
+             ['c', [4.427, 7.683], [5.204, 7.5], [5.98, 7.5]], ['l', [7.2, 7.5]]]
+  };
+  // the slot's top height at t (cm in from the outer edge), from the
+  // shape sampled finely once
+  var walTopCache = {};
+  function walSlotTop(t, type) {
+    type = type || state.slot;
+    if (!walTopCache[type]) {
+      var pts = [], cur = null;
+      WAL_SLOTS[type].forEach(function (s) {
+        var end = new THREE.Vector2(s[s.length - 1][0], s[s.length - 1][1]);
+        if (!cur || s[0] === 'l') { pts.push(end); }
+        else {
+          var c = new THREE.CubicBezierCurve(cur, new THREE.Vector2(s[1][0], s[1][1]), new THREE.Vector2(s[2][0], s[2][1]), end);
+          pts.push.apply(pts, c.getPoints(32).slice(1));
+        }
+        cur = end;
+      });
+      walTopCache[type] = pts;
+    }
+    var P = walTopCache[type];
+    if (t <= P[0].x) { return P[0].y; }
+    for (var i = 1; i < P.length; i++) {
+      if (t <= P[i].x) { var a = P[i - 1], b = P[i]; return b.x - a.x < 1e-9 ? b.y : a.y + (b.y - a.y) * (t - a.x) / (b.x - a.x); }
+    }
+    return P[P.length - 1].y;
+  }
+  // is (x, y), flat, on a slot (between it and the base is where the cards go)
+  function walInSlot(x, y) { return Math.abs(x) >= WAL_SPINE && y < -WAL_H / 2 + walSlotTop(WAL_W / 2 - Math.abs(x)); }
+  var WAL_CARD_X = WAL_SPINE + WAL_PW / 2, WAL_CARD_HW = 5.398 / 2;
+  var WAL_CARD_FOOT = -WAL_H / 2 + 1, WAL_CARD_EASE = 0.5;
+  function walBaseLift(x, y) {
+    // One supported plane across the brown panel, easing into the sewn U.
+    var ax = Math.abs(x), edge = WAL_W / 2, half = WAL_H / 2;
+    var dx = Math.max(0, ax - (edge - WAL_R));
+    var dy = Math.max(0, Math.abs(y) - (half - WAL_R));
+    var inset = WAL_R - Math.hypot(dx, dy);
+    var t = Math.max(0, Math.min(1, (inset - STITCH_INSET - 0.1) / 0.45));
+    return 0.07 * t * t * (3 - 2 * t);
+  }
+  function walPocketLift(x, y) {
+    // As on the folded card holders, follow the card's rounded footprint.
+    // The card extends above the lip, so the lift continues to the opening.
+    var dx = Math.abs(Math.abs(x) - WAL_CARD_X) - (WAL_CARD_HW - BANK_CR);
+    var dy = WAL_CARD_FOOT + BANK_CR - y;
+    var dist = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - BANK_CR;
+    var t = Math.max(0, Math.min(1, 1 - dist / WAL_CARD_EASE));
+    return 0.09 * t * t * (3 - 2 * t);
+  }
+  // The pieces' outlines, flat, `sg` the side (1 right, -1 left as seen from
+  // the inside); the exterior is one piece across both.
+  function walShape(kind, sg) {
+    var s = new THREE.Shape(), X = function (x) { return sg * x; }, E = WAL_W / 2, B = -WAL_H / 2, T = WAL_H / 2, R = WAL_R, PI = Math.PI;
+    if (kind === 'ext') {
+      s.moveTo(-E + R, B); s.lineTo(E - R, B); s.absarc(E - R, B + R, R, -PI / 2, 0);
+      s.lineTo(E, T - R); s.absarc(E - R, T - R, R, 0, PI / 2);
+      s.lineTo(-E + R, T); s.absarc(-E + R, T - R, R, PI / 2, PI);
+      s.lineTo(-E, B + R); s.absarc(-E + R, B + R, R, PI, PI * 1.5);
+      return s;
+    }
+    // drawn for the right side, then mirrored point by point for the left
+    var pts = [], p = new THREE.Path();
+    if (kind === 'base') {
+      p.moveTo(WAL_SPINE, B); p.lineTo(E - R, B); p.absarc(E - R, B + R, R, -PI / 2, 0);
+      p.lineTo(E, T - R); p.absarc(E - R, T - R, R, 0, PI / 2); p.lineTo(WAL_SPINE, T);
+    } else {
+      var seg = WAL_SLOTS[kind], at = function (q) { return [E - q[0], B + q[1]]; };
+      p.moveTo(WAL_SPINE, B); p.lineTo(E - R, B); p.absarc(E - R, B + R, R, -PI / 2, 0);
+      var first = at(seg[0][1]);
+      p.lineTo(first[0], first[1]);
+      seg.slice(1).forEach(function (q) {
+        if (q[0] === 'l') { var e = at(q[1]); p.lineTo(e[0], e[1]); }
+        else { var c1 = at(q[1]), c2 = at(q[2]), e2 = at(q[3]); p.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], e2[0], e2[1]); }
+      });
+      // the shapes are drawn 72 mm wide; the slot is 74 like its base (the
+      // owner, 2026-11-09), so its top runs on level to the spine edge
+      var last = at(seg[seg.length - 1][seg[seg.length - 1].length - 1]);
+      if (last[0] - WAL_SPINE > 1e-4) { p.lineTo(WAL_SPINE, last[1]); }
+    }
+    p.getPoints(24).forEach(function (q, i, all) { if (!i || q.distanceTo(all[i - 1]) > 1e-4) { pts.push(new THREE.Vector2(X(q.x), q.y)); } });
+    if (pts[0].distanceTo(pts[pts.length - 1]) < 1e-4) { pts.pop(); }
+    return new THREE.Shape(pts);
+  }
+  // The wallet a little open: the exterior bends round the spine in an arc
+  // (its middle, z0, keeping its length), each half beyond it turned WAL_OPEN
+  // up towards the inside as one rigid piece. (x, z) flat -> bent, and the
+  // angle the point is turned by.
+  // Wallet Nr. 2 (2026-11-09): from a pattern the owner found
+  // (pavyzdziai/6vnt/, Miura Leather M.1 "Bifold Wallet"). Only its layout
+  // and overall sizes are kept; since 2026-11-14 the outlines are the owner's
+  // own (below), and the stitch, edges, leather and pattern always were. Six
+  // pieces: the exterior (235 x 88 mm on the pattern, a plain rectangle, R 10
+  // corners), the lining (230 x 88, a thumb notch on the fold so the notes
+  // show), on each half a back pocket (89 wide, sewn to the lining by its
+  // bottom edge 14 mm up) and over it a front pocket (105.6 wide, sewn in with
+  // the U and up its spine side). Between lining and exterior the note
+  // compartment, open at the top. Built flat, the inside towards +z, then
+  // opened at the spine like the wallet (walHinge). Outlines in cm, in the
+  // wallet's frame, the middle at 0, 0.
+  // The owner's own shapes (2026-11-14, "so it is not a plain copy"; the
+  // Miura vectors are gone): the pockets' tops are wallet Nr. 1's slot shapes
+  // (WAL_SLOTS, the "Slot shape" control), stretched to each pocket's width;
+  // each pocket is as high as leaves 8 mm of a bank card showing above it
+  // (W2_SHOW); its corners by the spine rounded W2_PR; the lining's top
+  // follows the same shape (w2LiningDrop) in place of the example's long
+  // wave (a thumb notch on the fold was tried first, the owner did not like
+  // it, 2026-11-14).
+  var W2_L = 23, W2_H = 8.8, W2_FL = 23.5, W2_R = 1, W2_T = 0.12;   // lining length, height, the exterior's length on the pattern, corners, every piece 1.2 mm
+  var W2_BX = 1.78, W2_BY = 1.4, W2_DX = 0.94;   // back pocket: spine side and foot; front pocket: spine side (cm from the middle / foot)
+  var W2_BW = 8.9, W2_DW = W2_L / 2 - W2_DX;    // the pockets' widths (the front one runs out to the wallet's end)
+  var W2_SHOW = 0.8, W2_PR = 0.5;               // how much of a card shows over a pocket; the pockets' corners by the spine
+  var W2_POCKET = 0.28 + 5.4 - W2_SHOW;         // a pocket's top over its seam's foot: the stitch line, a card, less what shows
+  var W2_S = 0.9, W2_GAP = 0.78;                 // the bend's half width; the U's bottom row stops this far from the middle
+  var W2_TAUT = 6, W2_HOLE = 0.12;               // open, the lining leaves the exterior this far either side of the fold at the top; the small opening between the foot seam's last stitches (see w2Separate)
+  var W2_TUCK = 0.1;                             // along the foot, the exterior's and lining's own rounding runs this far in under the front pocket's spine end (see build)
+  // a pocket's top over its foot at x (right side), before its corners are rounded
+  function w2RawTop(kind, x) {
+    var x0 = kind === 'B' ? W2_BX : W2_DX, w = kind === 'B' ? W2_BW : W2_DW;
+    return W2_POCKET + walSlotTop((x0 + w - x) * 7.2 / w) - 8.3;
+  }
+  function w2Round(h, d, r) { r = r || W2_PR; return d < r ? h - r + Math.sqrt(Math.max(0, r * r - (r - d) * (r - d))) : h; }
+  // the lining's top at x, under its full height: the pockets' shape again,
+  // over each half from the wallet's end (the front pocket's width), mirrored
+  // across the fold, so the line the notes come out of runs with the pockets'
+  // (the owner, 2026-11-14). Once down at the shape's lowest it stays level on
+  // through the middle: "curved" goes down with its own bend and does not rise
+  // again into a hump over the fold, as "sloped" (the owner, the same day)
+  var w2DropCache = {};
+  function w2LiningDrop(x) {
+    if (state.slot === 'straight') {
+      // Lower the free edge by 5 mm and blend back before the reinforced corners.
+      var t = Math.min(1, Math.max(0, W2_L / 2 - W2_R - Math.abs(x)));
+      return -0.5 * t * t * t * (10 + t * (-15 + 6 * t));
+    }
+    var c = w2DropCache[state.slot];
+    if (!c) {   // the shape's highest, and where it first reaches its lowest
+      c = w2DropCache[state.slot] = { mx: 0, mn: 1e9, tmin: 0 };
+      for (var t = 0; t <= 7.2 + 1e-9; t += 0.01) {
+        var h = walSlotTop(t);
+        c.mx = Math.max(c.mx, h);
+        if (h < c.mn - 1e-9) { c.mn = h; c.tmin = t; }
+      }
+    }
+    var mx = c.mx, tmin = c.tmin, ax = Math.abs(x), t2 = Math.min(W2_DW, Math.max(0, W2_L / 2 - ax));
+    if (state.slot === 'slanted') {
+      // Round across both sides of the old join. The slope grows smoothly
+      // from zero to the original slant, without steepening past it.
+      var halfBlend = 0.7;
+      var u = Math.max(0, (ax - (W2_DX - halfBlend)) / (2 * halfBlend));
+      if (u < 1) { t2 = W2_DW - halfBlend * u * u * u * (2 - u); }
+    }
+    return walSlotTop(Math.min(t2 * 7.2 / W2_DW, tmin)) - mx;
+  }
+  // a piece's outline in the wallet's frame (cm, the middle at 0, 0), CCW
+  var w2Cache = {};
+  function w2Loop(kind, sg) {
+    var key = kind + (sg || 0) + state.slot;
+    if (w2Cache[key]) { return w2Cache[key]; }
+    var out = [], H2 = W2_H / 2, E = W2_L / 2, R = W2_R, PI = Math.PI, i;
+    var arc = function (cx, cy, r, a0, a1) { for (var k = 1; k < 12; k++) { var a = a0 + (a1 - a0) * k / 12; out.push(new THREE.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a))); } };
+    if (kind === 'A') {   // the lining: its top as the pockets', the corners R
+      out.push(new THREE.Vector2(-E + R, -H2), new THREE.Vector2(E - R, -H2)); arc(E - R, -H2 + R, R, -PI / 2, 0);
+      out.push(new THREE.Vector2(E, -H2 + R));
+      var xa = [], na = Math.ceil(2 * E / 0.05);
+      for (i = 0; i <= na; i++) { xa.push(E - 2 * E * i / na); }
+      for (i = 1; i < 20; i++) { xa.push(E - R * i / 20, -E + R * i / 20); }
+      xa.sort(function (u, v) { return v - u; });
+      xa.filter(function (x, j) { return !j || xa[j - 1] - x > 1e-6; }).forEach(function (x) {
+        out.push(new THREE.Vector2(x, w2Round(H2 + w2LiningDrop(x), E - Math.abs(x), R)));
+      });
+      out.push(new THREE.Vector2(-E, -H2 + R)); arc(-E + R, -H2 + R, R, PI, PI * 1.5);
+    } else {
+      var x0 = kind === 'B' ? W2_BX : W2_DX, w = kind === 'B' ? W2_BW : W2_DW, y0 = -H2 + (kind === 'B' ? W2_BY : 0);
+      var top = function (x) {
+        var h = w2Round(w2RawTop(kind, x), x - x0);
+        return y0 + (kind === 'B' ? w2Round(h, x0 + w - x) : h);   // the back pocket rounded at both top corners, the front one by the spine only
+      };
+      out.push(new THREE.Vector2(x0, y0));
+      if (kind === 'B') { out.push(new THREE.Vector2(x0 + w, y0)); }
+      else { out.push(new THREE.Vector2(x0 + w - R, y0)); arc(x0 + w - R, y0 + R, R, -PI / 2, 0); out.push(new THREE.Vector2(x0 + w, y0 + R)); }
+      var n = Math.ceil(w / 0.05), ts = [];
+      for (i = 0; i <= n; i++) { ts.push(x0 + w - w * i / n); }
+      for (i = 1; i < 20; i++) { ts.push(x0 + W2_PR * i / 20); if (kind === 'B') { ts.push(x0 + w - W2_PR * i / 20); } }   // finer round the corners
+      ts.sort(function (u, v) { return v - u; });
+      ts = ts.filter(function (x, j) { return !j || ts[j - 1] - x > 1e-6; });   // no point twice
+      ts.forEach(function (x) { out.push(new THREE.Vector2(x, top(x))); });
+      out.forEach(function (q) { q.x *= sg; });
+    }
+    var a2 = 0;
+    out.forEach(function (q, j) { var r = out[(j + 1) % out.length]; a2 += q.x * r.y - r.x * q.y; });
+    return (w2Cache[key] = a2 < 0 ? out.reverse() : out);
+  }
+  function w2Ext() {   // the exterior, in the 3D as long as the lining (on the pattern W2_FL)
+    var sh = new THREE.Shape(), x = W2_L / 2, y = W2_H / 2, r = W2_R, PI = Math.PI;
+    sh.moveTo(-x + r, -y); sh.lineTo(x - r, -y); sh.absarc(x - r, -y + r, r, -PI / 2, 0);
+    sh.lineTo(x, y - r); sh.absarc(x - r, y - r, r, 0, PI / 2);
+    sh.lineTo(-x + r, y); sh.absarc(-x + r, y - r, r, PI / 2, PI);
+    sh.lineTo(-x, -y + r); sh.absarc(-x + r, -y + r, r, PI, PI * 1.5);
+    return loopOf(sh);
+  }
+  function w2Inside(poly, x, y) {
+    var c = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      if ((poly[i].y > y) !== (poly[j].y > y) && x < (poly[j].x - poly[i].x) * (y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) { c = !c; }
+    }
+    return c;
+  }
+  // An ID-1 card sits horizontally, 0.5 mm clear of the bottom stitch line.
+  var W2_CARD_EASE = 0.3, W2_CARD_X = W2_DX + W2_DW / 2;
+  var W2_CARD_SPREAD = 0.34, W2_CARD_BOTTOM_EASE = 0.7;
+  var W2_CARD_HW = 8.56 / 2, W2_CARD_HH = 5.398 / 2;
+  var W2_CARD_FOOT = -W2_H / 2 + STITCH_INSET + 0.05;
+  function w2CardLift(x, y) {
+    var dx = Math.abs(Math.abs(x) - W2_CARD_X) - (W2_CARD_HW - BANK_CR);
+    var dy = Math.abs(y - (W2_CARD_FOOT + W2_CARD_HH)) - (W2_CARD_HH - BANK_CR);
+    var distance = Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy)) - BANK_CR;
+    // Leather bridges the card edge and relaxes back to the bottom seam.
+    var t = Math.max(0, Math.min(1, (W2_CARD_SPREAD - distance) / (W2_CARD_SPREAD + W2_CARD_EASE)));
+    var foot = Math.max(0, Math.min(1, (y - W2_CARD_FOOT) / W2_CARD_BOTTOM_EASE));
+    return 0.045 * t * t * t * (10 + t * (6 * t - 15)) * foot * foot * (3 - 2 * foot);
+  }
+  // The front pocket lies on the back pocket where they overlap: lifted by a
+  // layer there, easing down over 3 mm to the lining round it. The rise is
+  // outside the back pocket, full 0.2 mm in from its edge, so the front
+  // pocket bends up and over that edge (the owner, 2026-11-14: easing over the
+  // back pocket's first 2.5 mm, its rounded side stuck up through the front
+  // pocket's top edge).
+  function w2Lift(x, y) {
+    var ax = Math.abs(x), e = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    return W2_T * e((ax - W2_BX + 0.28) / 0.3) * e((W2_BX + W2_BW + 0.28 - ax) / 0.3) * e((y + W2_H / 2 - W2_BY + 0.28) / 0.3);
+  }
+  var W2_SUPPORT_TOP = -W2_H / 2 + W2_BY + 0.02;
+  var W2_SUPPORT_RAMP = BANK_CR;
+  function w2FrontSupport(x, y) {
+    var overlap = w2Lift(x, y);
+    if (y <= W2_CARD_FOOT || y >= W2_SUPPORT_TOP) { return overlap; }
+    // Finish the hidden step before the rounded corner becomes a straight
+    // side. The entire straight relief then runs at one depth.
+    var t = Math.min(1, (y - W2_CARD_FOOT) / W2_SUPPORT_RAMP);
+    var outside = Math.abs(Math.abs(x) - W2_CARD_X) - W2_CARD_HW;
+    var across = Math.max(0, Math.min(1, (0.2 - outside) / 0.15));
+    var support = W2_T * t * t * t * (10 + t * (6 * t - 15));
+    return overlap + across * across * (3 - 2 * across) * (Math.max(overlap, support) - overlap);
+  }
+  function hingeS() { return state.product === 'wallet3' ? W3_HINGE : state.product === 'wallet2' ? W2_S : WAL_SPINE; }
+  function hingeT() { return state.product === 'wallet3' ? W3_OUT : state.product === 'wallet2' ? W2_T : WAL_EXT; }
+  function walBend(x, z, a) {
+    if (a < 1e-6) { return { x: x, z: z, th: 0 }; }
+    var S = hingeS(), z0 = -hingeT() / 2, R = S / a, d = z - z0, ax = Math.abs(x), sg = x < 0 ? -1 : 1, th, px, pz;
+    if (ax <= S) { th = ax / R; px = (R - d) * Math.sin(th); pz = z0 + R - (R - d) * Math.cos(th); }
+    else { th = a; px = R * Math.sin(a) + (ax - S) * Math.cos(a) - d * Math.sin(a); pz = z0 + R - R * Math.cos(a) + (ax - S) * Math.sin(a) + d * Math.cos(a); }
+    return { x: sg * px, z: pz, th: sg * th };
+  }
+
+  // `pocket` is the card holder's second colour: as made, olive pockets on a
+  // brown body; `second` is keyfob Nr. 2's (back layer and strap)
+  var state = { product: 'keyfob', shape: 'arch', slot: 'curved', card3Slot: 'curved', leather: '#9a5527', pocket: '#5b5a35', second: '#222020', thread: '#eadcbf', ring: 'silver', text: '' };

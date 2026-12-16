@@ -14,6 +14,13 @@ function getVersion() {
     ['views/pages/editor.ejs', 'assets/js/editor-model-codec.mjs', 'scripts/editor-models.cjs', 'api/services/EditorModelService.js', 'package.json'].forEach((name) => {
       hash.update(fs.readFileSync(path.join(root, name)));
     });
+    var partialsDir = path.join(root, 'views/partials/editor');
+    if (fs.existsSync(partialsDir)) {
+      fs.readdirSync(partialsDir).sort().forEach((name) => {
+        hash.update(name);
+        hash.update(fs.readFileSync(path.join(partialsDir, name)));
+      });
+    }
     version = hash.digest('hex').slice(0, 16);
   }
   return version;

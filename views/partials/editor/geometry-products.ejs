@@ -1,0 +1,1088 @@
+  function w3Panel(width) {
+    var x = width / 2, y = W3_H / 2, r = W3_R;
+    var path = new THREE.Path();
+    path.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI);
+    path.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+    path.absarc(x - r, y - r, r, 0, Math.PI / 2);
+    path.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI);
+    path.closePath();
+    return loopOf(path);
+  }
+
+  function w3MouthX(edge, y) {
+    return edge + W3_RECESS * THREE.MathUtils.clamp((W3_LIP - Math.abs(y)) / (W3_LIP - W3_THROAT), 0, 1);
+  }
+
+  function w3Mouth(edge) {
+    var heights = [W3_H / 2, W3_LIP, W3_THROAT, -W3_THROAT, -W3_LIP, -W3_H / 2];
+    return heights.map(function (y) { return [w3MouthX(edge, y), y]; });
+  }
+
+  function w3Pocket(rear, side) {
+    var edge = rear ? W3_BACK : W3_FRONT, y = W3_H / 2, x = W3_W / 2, r = W3_R;
+    var path = new THREE.Path();
+    path.moveTo(edge, -y);
+    if (rear) {
+      // The tabs meet the front cut at the perimeter and tuck under it farther in.
+      path.lineTo(W3_FRONT, -y);
+      path.lineTo(W3_FRONT, -W3_LIP);
+      path.lineTo(edge + W3_REAR_DEPTH, -2.75);
+      path.lineTo(edge + W3_REAR_DEPTH, 2.75);
+      path.lineTo(W3_FRONT, W3_LIP);
+      path.lineTo(W3_FRONT, y);
+    } else {
+      path.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+      path.absarc(x - r, y - r, r, 0, Math.PI / 2);
+    }
+    w3Mouth(edge).forEach(function (p) { path.lineTo(p[0], p[1]); });
+    path.closePath();
+    var points = loopOf(path);
+    if (side < 0) { points.reverse().forEach(function (p) { p.x = -p.x; }); }
+    return points;
+  }
+
+  function w3Seams() {
+    var x = W3_W / 2 - STITCH_INSET, y = W3_H / 2 - STITCH_INSET;
+    var r = W3_R - STITCH_INSET, halfPi = Math.PI / 2;
+    var halfPitch = STITCH_PITCH / 2;
+    var handoff = [W3_FRONT + halfPitch, W3_FRONT - halfPitch,
+      W3_BACK + halfPitch, W3_BACK - halfPitch];
+    var pocketStart = handoff[0];
+    var left = new THREE.Path(), right = new THREE.Path();
+    var topRight = new THREE.Path(), topLeft = new THREE.Path();
+    // Stop at the inner ends of the rear pocket tabs, clear of the fold.
+    left.moveTo(-x, y - r);
+    left.lineTo(-x, -y + r);
+    left.absarc(-x + r, -y + r, r, Math.PI, 3 * halfPi);
+    left.lineTo(-pocketStart, -y);
+    right.moveTo(pocketStart, -y);
+    right.lineTo(x - r, -y);
+    right.absarc(x - r, -y + r, r, -halfPi, 0);
+    right.lineTo(x, y - r);
+    // The top runs sew the lining and pockets while leaving the bill opening free.
+    topRight.absarc(x - r, y - r, r, 0, halfPi);
+    topRight.lineTo(pocketStart, y);
+    topLeft.moveTo(-pocketStart, y);
+    topLeft.lineTo(-x + r, y);
+    topLeft.absarc(-x + r, y - r, r, halfPi, Math.PI);
+    function sample(path) {
+      var pts = [];
+      path.curves.forEach(function (curve) {
+        var count = Math.max(1, Math.ceil(curve.getLength() / 0.015));
+        for (var i = 0; i < count; i++) { pts.push(curve.getPoint(i / count)); }
+      });
+      var last = path.getPoint(1);
+      return divide(pts.concat([last])).concat([last]);
+    }
+    return [left, right, topRight, topLeft].map(function (path, i) {
+      var run = sample(path), startsAtFold = i % 2 === 1;
+      var side = i === 0 || i === 3 ? -1 : 1, edgeY = i < 2 ? -y : y;
+      // Fix one hole on each side of both pocket edges. Keep the joins halfway
+      // between the holes so the strands cross the leather instead of the slit.
+      var ends = handoff.slice(1).map(function (x) { return new THREE.Vector2(side * x, edgeY); });
+      return startsAtFold ? ends.reverse().concat(run) : run.concat(ends);
+    });
+  }
+
+  function w3CardLift(x, y, centerX) {
+    // Ease over the rounded card footprint as on the first wallet. Spread
+    // the bend to both sides of the card edge, leaving the sewn rim flat.
+    var radius = BANK_CR + 0.78;
+    // The card continues through the open mouth, as in walPocketLift.
+    var dx = Math.abs(x) - centerX - (W3_CARD_HW - radius);
+    var dy = Math.abs(y) - (W3_CARD_HH - radius);
+    var distance = Math.hypot(Math.max(0, dx), Math.max(0, dy)) - radius;
+    return W3_CARD_RELIEF * (1 - THREE.MathUtils.smoothstep(distance, -0.78, 0.36));
+  }
+
+  function w3PocketSupport(x, y) {
+    // The rear piece narrows towards the tabs. Away from the mouth the
+    // front leather can settle earlier, while still clearing the whole piece.
+    var ax = Math.abs(x), seam = STITCH_INSET;
+    var shoulder = W3_LIP - 0.68 * THREE.MathUtils.smoothstep(ax, W3_FRONT, 4.9);
+    var side = THREE.MathUtils.smoothstep(ax, W3_BACK + W3_REAR_DEPTH, W3_W / 2 - seam);
+    var end = THREE.MathUtils.smoothstep(Math.abs(y), shoulder, W3_H / 2 - seam);
+    return W3_IN * (1 - side) * (1 - end);
+  }
+
+  // Model 5: one continuous folded body and two identical outside pockets.
+  // The contours below use the working SVG coordinates, where 56.7 units = 20 mm.
+  var CARD5_T = 0.1, CARD5_R = 0.13, CARD5_X = 716.15, CARD5_Y = 500.7;
+  var CARD5_SCALE = 28.35, CARD5_BEND = Math.PI * CARD5_R / 2;
+  var CARD5_W = 9.6;   // 85.6 mm card, plus clearance and the two sewn allowances
+  var CARD5_POCKET_BOTTOM = 496.8;
+  var CARD5_FOLD_DEPTH = CARD5_BEND - (CARD5_Y - CARD5_POCKET_BOTTOM) / CARD5_SCALE;
+  var CARD5_H = (CARD5_Y - 306.85) / CARD5_SCALE - CARD5_BEND + CARD5_FOLD_DEPTH;
+  var CARD5_SHIFT = CARD5_H / 2 - CARD5_FOLD_DEPTH;
+  var CARD5_WING_SHIFT = ((870.1 - 562.2) / CARD5_SCALE - CARD5_W) / 2;
+  var CARD5_BOND = card5Point(620, CARD5_Y).length();
+  var CARD5_EASE = 0.8;
+  var CARD5_SIDE_SEAM = CARD5_W / 2 - STITCH_INSET;
+  var CARD5_CORNER_Y = card5Point(590.55, 468.5).y;
+  var CARD5_SEAM_R = 1 - STITCH_INSET;
+  var CARD5_SEAM_BOTTOM = CARD5_CORNER_Y - CARD5_SEAM_R;
+  var CARD5_OPENING_EASE = CARD5_SEAM_R;
+  var CARD5_LIP_END = 364.5, CARD5_LIP_CONTROL = 348.2;
+  var CARD5_BODY_SHOULDER = 343.5, CARD5_BODY_TOP_CORNER = 315.4;
+  var CARD5_TOP_GAP = 0.06;
+  var CARD5_POCKET_LIFT = 0.12;
+  var CARD5_POCKET_EASE = CARD5_SEAM_R;
+  var CARD5_POCKET_UV_Y = 2.6;
+  var CARD5_CARD_FOOT = CARD5_SEAM_BOTTOM + 0.05;   // seated just above the bottom stitches, exposed in the thumb cutout
+  var CARD5_REINFORCEMENT_Y = card5ReinforcementY(loopOf(card5Contour(true)));
+  var CARD5_UPPER_EASE = card5Point(0, CARD5_BODY_TOP_CORNER).y - CARD5_REINFORCEMENT_Y;
+
+  function card5Ease(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  }
+
+  function card5Mouth(x, y) {
+    var ax = Math.abs(x);
+    var side = card5Ease((CARD5_SIDE_SEAM - ax) / CARD5_OPENING_EASE);
+    var cornerX = Math.max(0, ax - (CARD5_SIDE_SEAM - CARD5_SEAM_R));
+    var bottom = CARD5_CORNER_Y - Math.sqrt(Math.max(0, CARD5_SEAM_R * CARD5_SEAM_R - cornerX * cornerX));
+    return side * card5Ease((Math.abs(y) - bottom) / CARD5_OPENING_EASE);
+  }
+
+  // Open across the long edge of a landscape card above the sewn corners.
+  // At the fold the four layers still meet along the lower wings.
+  function card5Radius(x, y) {
+    var fold = card5Ease((CARD5_BOND - Math.abs(x)) / CARD5_EASE);
+    var mouth = card5Mouth(x, y);
+    // Keep the gap even across the top and taper through the rounded
+    // shoulders into the vertical edges and the reinforcement stitches.
+    var t = Math.max(0, Math.min(1, (Math.abs(y) - CARD5_REINFORCEMENT_Y) / CARD5_UPPER_EASE));
+    // Round the first and last fifth of an otherwise even widening.
+    var sideUpper = t < 0.2 ? 3.125 * t * t :
+      t > 0.8 ? 1 - 3.125 * (1 - t) * (1 - t) : (t - 0.1) / 0.8;
+    var gap = fold + (1 - fold) * (mouth + (1 - mouth) * sideUpper);
+    // Keep the fold radius through the bend, then settle to the opening
+    // thickness before the flat part of the pocket.
+    var upper = card5Ease((Math.abs(y) - CARD5_BEND) / (CARD5_CORNER_Y - CARD5_BEND));
+    var halfGap = CARD5_R - CARD5_T / 2;
+    return CARD5_T / 2 + (halfGap + (CARD5_TOP_GAP / 2 - halfGap) * upper) * gap;
+  }
+
+  function card5PocketRadius(x, y) {
+    // Use the rounded profile of wallet No. 2 around the seated card.
+    // Ease separately into the sewn boundary so the narrow clearance around
+    // the card does not turn its edge into a ridge on the leather.
+    var ax = Math.abs(x);
+    var seamX = Math.max(0, ax - (CARD5_SIDE_SEAM - CARD5_SEAM_R));
+    var seamY = Math.max(0, CARD5_CORNER_Y - y);
+    var seamInset = Math.min(CARD5_SIDE_SEAM - ax, CARD5_SEAM_R - Math.hypot(seamX, seamY));
+    var cardX = ax - (BANK_LEN / 2 - BANK_CR);
+    var cardY = CARD5_CARD_FOOT + BANK_CR - y;
+    var distance = Math.hypot(Math.max(0, cardX), Math.max(0, cardY)) + Math.min(0, Math.max(cardX, cardY)) - BANK_CR;
+    var t = Math.max(0, Math.min(1, (W2_CARD_SPREAD - distance) / (W2_CARD_SPREAD + W2_CARD_EASE)));
+    var profile = t * t * t * (10 + t * (6 * t - 15));
+    return card5Radius(x, y) + CARD5_POCKET_LIFT * profile * card5Ease(seamInset / CARD5_POCKET_EASE);
+  }
+
+  function card5EdgeStack(p) {
+    var y = Math.abs(p.y);
+    var across = (Math.abs(p.x) - CARD5_BOND) / 0.04;
+    var along = (card5Point(0, CARD5_LIP_END).y - y) / 0.22;
+    var weight = Math.max(0, Math.min(1, across, along));
+    return weight * weight * (3 - 2 * weight);
+  }
+
+  function card5Across(geometry, pocket) {
+    var lines = [];
+    var mouthLines = [];
+    for (var i = 0; i <= 8; i++) {
+      var foldX = CARD5_BOND - i * CARD5_EASE / 8;
+      var mouthX = CARD5_SIDE_SEAM - i * CARD5_OPENING_EASE / 8;
+      var y = CARD5_CORNER_Y + i * CARD5_OPENING_EASE / 8;
+      lines.push(-foldX, foldX, -mouthX, mouthX);
+      mouthLines.push(-y, y);
+      var bottomY = CARD5_SEAM_BOTTOM + i * CARD5_SEAM_R / 8;
+      mouthLines.push(-bottomY, bottomY);
+      var sideUpperY = CARD5_REINFORCEMENT_Y + i * CARD5_UPPER_EASE / 8;
+      mouthLines.push(-sideUpperY, sideUpperY);
+      var openingY = CARD5_BEND + (CARD5_CORNER_Y - CARD5_BEND) * i / 8;
+      mouthLines.push(-openingY, openingY);
+    }
+    if (pocket) {
+      lines.push(-BANK_LEN / 2, BANK_LEN / 2);
+      mouthLines.push(CARD5_CARD_FOOT);
+    }
+    return sliceAt(sliceAt(k2Split(geometry), 0, Array.from(new Set(lines))), 1, Array.from(new Set(mouthLines)));
+  }
+
+  function card5Normal(data, i, x, y, radiusAt) {
+    var dzdx = (radiusAt(x + 0.001, y) - radiusAt(x - 0.001, y)) / 0.002;
+    var dzdy = (radiusAt(x, y + 0.001) - radiusAt(x, y - 0.001)) / 0.002;
+    data.Nm[i] -= dzdx * data.Nm[i + 2];
+    data.Nm[i + 1] -= dzdy * data.Nm[i + 2];
+  }
+
+  function card5Point(x, y) {
+    var flatX = (x - CARD5_X) / CARD5_SCALE;
+    // Take the excess width from the middle so both sewn corners keep their
+    // original radii and the stitch line keeps its inset.
+    var span = (CARD5_X - 620) / CARD5_SCALE;
+    var shift = CARD5_WING_SHIFT * Math.max(-1, Math.min(1, flatX / span));
+    return new THREE.Vector2(flatX - shift, (CARD5_Y - y) / CARD5_SCALE);
+  }
+
+  function card5Contour(pocket) {
+    var path = new THREE.Path();
+    function move(x, y) { var p = card5Point(x, y); path.moveTo(p.x, p.y); }
+    function line(x, y) { var p = card5Point(x, y); path.lineTo(p.x, p.y); }
+    function curve(x1, y1, x2, y2, x, y) {
+      var a = card5Point(x1, y1), b = card5Point(x2, y2), p = card5Point(x, y);
+      path.bezierCurveTo(a.x, a.y, b.x, b.y, p.x, p.y);
+    }
+
+    if (pocket) {
+      move(562.2, CARD5_LIP_END); line(562.2, 468.5);
+      curve(562.2, 484.2, 574.9, CARD5_POCKET_BOTTOM, 590.5, CARD5_POCKET_BOTTOM);
+      line(618.8, CARD5_POCKET_BOTTOM);
+      curve(675.2, 450.1, 756.9, 450.1, 813.3, CARD5_POCKET_BOTTOM);
+      line(841.8, CARD5_POCKET_BOTTOM);
+      curve(857.4, CARD5_POCKET_BOTTOM, 870.1, 484.2, 870.1, 468.5);
+      line(870.1, CARD5_LIP_END);
+      curve(768.1, CARD5_LIP_CONTROL, 664.2, CARD5_LIP_CONTROL, 562.2, CARD5_LIP_END);
+      return path;
+    }
+
+    move(813.5, 496.8); line(841.8, 496.8);
+    curve(857.5, 496.8, 870.1, 484.1, 870.1, 468.5);
+    line(870.1, CARD5_BODY_SHOULDER);
+    curve(870.1, 329.3, 859.6, 317.3, 845.5, CARD5_BODY_TOP_CORNER);
+    curve(759.7, 304, 672.7, 304, 586.8, CARD5_BODY_TOP_CORNER);
+    curve(572.7, 317.3, 562.2, 329.3, 562.2, CARD5_BODY_SHOULDER);
+    line(562.2, 468.5);
+    curve(562.2, 484.2, 574.9, 496.8, 590.5, 496.8);
+    line(619, 496.8);
+    curve(621.3, 496.8, 623.3, 498.7, 623.3, 501.1);
+    curve(623.3, 503.4, 621.3, 505.4, 619, 505.4);
+    line(590.7, 505.4);
+    curve(575, 505.4, 562.4, 518.1, 562.4, 533.7);
+    line(562.4, 658.6);
+    curve(562.4, 672.8, 572.9, 684.8, 587, 686.7);
+    curve(672.8, 698.1, 759.8, 698.1, 845.7, 686.7);
+    curve(859.8, 684.8, 870.3, 672.8, 870.3, 658.6);
+    line(870.3, 533.6);
+    curve(870.3, 517.9, 857.6, 505.3, 842, 505.3);
+    line(813.7, 505.3);
+    curve(811.4, 505.3, 809.4, 503.4, 809.4, 501);
+    curve(809.2, 498.7, 811.1, 496.8, 813.5, 496.8);
+    return path;
+  }
+
+  function card5ReinforcementY(pocket) {
+    var x = -CARD5_SIDE_SEAM, below = card5Point(590.55, 373.84).y, above = below + 2 * STITCH_PITCH;
+    for (var i = 0; i < 24; i++) {
+      var mid = (below + above) / 2;
+      if (w2Inside(pocket, x, mid)) { below = mid; }
+      else { above = mid; }
+    }
+    return (below + above) / 2 + POCKET_END;
+  }
+
+  function card5Runs() {
+    var radius = CARD5_SEAM_R, corner = card5Point(590.55, 468.5);
+    var x = corner.x - radius, top = CARD5_REINFORCEMENT_Y;
+    var end = card5Point(617, 468.5);
+    var path = new THREE.Path();
+    path.moveTo(x, top - STITCH_PITCH);
+    path.lineTo(x, corner.y);
+    path.absarc(corner.x, corner.y, radius, Math.PI, 1.5 * Math.PI);
+    path.lineTo(end.x, corner.y - radius);
+    // Keep each hole a full iron pitch from the preceding one, including
+    // around the corner. The short remainder at the lower end stays unsewn.
+    var t = 0, current = path.getPoint(t), endPoint = path.getPoint(1);
+    var holes = [new THREE.Vector2(x, top), current];
+    while (current.distanceTo(endPoint) >= STITCH_PITCH) {
+      var lo = t, hi = 1;
+      for (var i = 0; i < 32; i++) {
+        var mid = (lo + hi) / 2;
+        if (current.distanceTo(path.getPoint(mid)) < STITCH_PITCH) { lo = mid; }
+        else { hi = mid; }
+      }
+      t = (lo + hi) / 2;
+      current = path.getPoint(t);
+      holes.push(current);
+    }
+    return [holes, holes.map(function (p) { return new THREE.Vector2(-p.x, p.y); }).reverse()];
+  }
+
+  function card5Body() {
+    var mesh = leatherPiece([loopOf(card5Contour(false))], CARD5_T, CARD5_T / 2, card5EdgeStack,
+      [bodyGrainMat, bodyEdgeMat, backMat], withCore(state.leather, 1.1), null, null, null, 2 * CARD5_T);
+    var bendLines = [];
+    for (var j = 0; j <= 12; j++) { bendLines.push(CARD5_BEND * (j / 6 - 1)); }
+    var data = sliceAt(card5Across(mesh.geometry), 1, bendLines);
+    mesh.geometry.dispose();
+    for (var i = 0; i < data.P.length; i += 3) {
+      var x = data.P[i], y = data.P[i + 1], z = data.P[i + 2], radius = card5Radius(x, y);
+      var r = radius + z - CARD5_T / 2;
+      var a = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, y / CARD5_R));
+      var s = Math.sin(a), c = Math.cos(a);
+      // Flatten the outside of the fold to the pocket bottoms while keeping its width through the leather.
+      var inBend = Math.abs(y) < CARD5_BEND;
+      var scaleY = inBend ? CARD5_FOLD_DEPTH / (radius + CARD5_T / 2) : 1;
+      data.P[i + 1] = Math.max(0, Math.abs(y) - CARD5_BEND) - r * c * scaleY - CARD5_SHIFT;
+      data.P[i + 2] = r * s;
+      card5Normal(data, i, x, y, card5Radius);
+      var ny = data.Nm[i + 1], nz = data.Nm[i + 2];
+      var nx = data.Nm[i];
+      var normalY = (ny * s - nz * c) / scaleY;
+      var normalZ = ny * c + nz * s;
+      if (inBend) {
+        var radiusSlope = (card5Radius(x + 0.001, y) - card5Radius(x - 0.001, y)) / 0.002;
+        nx -= r * c * scaleY * radiusSlope / (radius + CARD5_T / 2) * normalY;
+      }
+      var norm = Math.hypot(nx, normalY, normalZ) || 1;
+      data.Nm[i] = nx / norm;
+      data.Nm[i + 1] = normalY / norm;
+      data.Nm[i + 2] = normalZ / norm;
+      var uv = i / 3 * 2;
+      data.U[uv] *= 0.9;
+      data.U[uv + 1] = Math.abs(y) - CARD5_H / 2;
+    }
+    mesh.geometry = k2Geo(data);
+    return mesh;
+  }
+
+  // Card holder Nr. 2: the flat piece (built by `leatherPiece`, z from 0 to
+  // FOLD_T, s along y) folded. Its triangles are first cut finer across the
+  // bend, edge by edge so neighbours stay joined, until no edge there spans
+  // over 0.3 mm along the piece (only that matters to the bend, and cutting
+  // them small every way made 300 000 triangles); then every point is
+  // wrapped round the bend's centre line and its
+  // normal turned with it. The grain face comes out as two groups: the front
+  // half (material 0, with the initials) and the back half (material 3).
+  function folded(src, caps) {
+    var P = Array.prototype.slice.call(src.attributes.position.array), Nm = Array.prototype.slice.call(src.attributes.normal.array);
+    var U = Array.prototype.slice.call(src.attributes.uv.array), Cl = Array.prototype.slice.call(src.attributes.color.array);
+    var ix = src.index.array, tris = [];
+    src.groups.forEach(function (g) {
+      for (var i = g.start; i < g.start + g.count; i += 3) { tris.push([ix[i], ix[i + 1], ix[i + 2], g.materialIndex]); }
+    });
+    // The two faces come from `leatherPiece` as long triangles between outline
+    // points: nothing inside them could bend or bulge. Each face is laid again
+    // on a grid, 4 mm cells, finer across the bend (0.25 mm) and where the
+    // bulge eases out beside the stitch lines (0.5 mm); the cells are cut to
+    // the face's own outline, so it still meets the edge exactly. The thumb
+    // hole is joined to the outline by a cut along a grid line (a keyhole), so
+    // each cell is clipped against one polygon.
+    function lines(lo, hi, fine) {
+      var out = [];
+      for (var v = lo; v < hi; v += 0.4) { out.push(v); }
+      fine.forEach(function (f) { for (var v = f[0]; v <= f[1] + 1e-9; v += f[2]) { out.push(v); } });
+      out.push(hi);
+      out.sort(function (a, b) { return a - b; });
+      return out.filter(function (v, i) { return !i || v - out[i - 1] > 1e-4; });
+    }
+    function clip(poly, ax, val, keepHi) {
+      var out = [];
+      poly.forEach(function (A, i) {
+        var B = poly[(i + 1) % poly.length], ina = keepHi ? A[ax] >= val : A[ax] <= val, inb = keepHi ? B[ax] >= val : B[ax] <= val;
+        if (ina) { out.push(A); }
+        if (ina !== inb) {
+          var t = (val - A[ax]) / (B[ax] - A[ax]), Q = { x: A.x + t * (B.x - A.x), y: A.y + t * (B.y - A.y) };
+          Q[ax] = val; out.push(Q);
+        }
+      });
+      return out;
+    }
+    [0, 2].forEach(function (gi) {
+      var mine = tris.filter(function (t) { return t[3] === gi; });
+      if (!mine.length) { return; }
+      tris = tris.filter(function (t) { return t[3] !== gi; });
+      // the face's outline and holes, exactly as `leatherPiece` set them in
+      var loops = caps[gi === 0 ? 0 : 1].map(function (l) { return l.map(function (p) { return { x: p.x, y: p.y }; }); });
+      function area(l) { var A = 0; l.forEach(function (p, i) { var q = l[(i + 1) % l.length]; A += p.x * q.y - q.x * p.y; }); return A / 2; }
+      loops.sort(function (a, b) { return Math.abs(area(b)) - Math.abs(area(a)); });
+      var outer = loops[0], zc = P[mine[0][0] * 3 + 2], c0 = mine[0][0], rim = loops[0], holes = loops.slice(1);
+      function inside(l, x, y) {
+        var c = false;
+        for (var i = 0, j = l.length - 1; i < l.length; j = i++) {
+          if ((l[i].y > y) !== (l[j].y > y) && x < (l[j].x - l[i].x) * (y - l[i].y) / (l[j].y - l[i].y) + l[i].x) { c = !c; }
+        }
+        return c;
+      }
+      var key = 0;   // the keyhole's cut runs up from the hole's top point
+      loops.slice(1).forEach(function (hole) {
+        var hi = 0;
+        hole.forEach(function (p, i) { if (p.y > hole[hi].y) { hi = i; } });
+        var H = hole[hi], best = null;
+        outer.forEach(function (p, i) {
+          var q = outer[(i + 1) % outer.length];
+          if ((p.x - H.x) * (q.x - H.x) > 0 || p.x === q.x) { return; }
+          var y = p.y + (H.x - p.x) / (q.x - p.x) * (q.y - p.y);
+          if (y > H.y && (!best || y < best.y)) { best = { y: y, i: i }; }
+        });
+        var Q = { x: H.x, y: best.y };
+        var ring = hole.slice(hi).concat(hole.slice(0, hi + 1));
+        outer = outer.slice(0, best.i + 1).concat([Q], ring, [Q], outer.slice(best.i + 1));
+        key = H.x;
+      });
+      // finer where the bulge eases out: beside the card's sides and below
+      // its foot, as flat s on both halves
+      var r1 = BANK_HW + 0.55, r0 = BANK_HW - 0.45, cb = FOLD_BOT + FOLD_CARD - FOLD_YC + FOLD_B;
+      var xs = lines(-FOLD_W / 2 - 0.01, FOLD_W / 2 + 0.01, [[-r1, -r0, 0.05], [r0, r1, 0.05], [key, key, 1]]);
+      var ss = lines(-FOLD_L - 0.01, FOLD_L + 0.01, [[-Z - 0.03, Z + 0.03, 0.025], [-FOLD_B - 2.05, FOLD_B + 2.05, state.product === 'card3' ? 0.05 : 9], [cb - 0.5, cb + 0.45, 0.04], [-cb - 0.45, -cb + 0.5, 0.04],
+                                                     [cb + BANK_LEN - 0.1, cb + BANK_LEN + 0.25, 0.03], [-cb - BANK_LEN - 0.25, -cb - BANK_LEN + 0.1, 0.03]]);   // and where the arch takes over above the card
+      var ids = {};
+      function vid(p) {
+        var k = Math.round(p.x * 1e5) + ',' + Math.round(p.y * 1e5);
+        if (ids[k] === undefined) {
+          ids[k] = P.length / 3;
+          P.push(p.x, p.y, zc); Nm.push(0, 0, gi === 0 ? 1 : -1); U.push(p.x, p.y);
+          Cl.push(Cl[c0 * 3], Cl[c0 * 3 + 1], Cl[c0 * 3 + 2]);
+        }
+        return ids[k];
+      }
+      for (var i = 0; i < xs.length - 1; i++) {
+        var col = clip(clip(outer, 'x', xs[i], true), 'x', xs[i + 1], false);
+        if (col.length < 3) { continue; }
+        for (var j = 0; j < ss.length - 1; j++) {
+          var cell = clip(clip(col, 'y', ss[j], true), 'y', ss[j + 1], false);
+          if (cell.length < 3) { continue; }
+          var V = cell.map(function (p) { return new THREE.Vector2(p.x, p.y); });
+          THREE.ShapeUtils.triangulateShape(V, []).forEach(function (t) {
+            var A = V[t[0]], B = V[t[1]], C = V[t[2]];
+            if (Math.abs((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) < 1e-10) { return; }
+            // a clipped cell can run along its own edge across the thumb hole:
+            // whatever lands in the hole, or outside the outline, is not leather
+            var mx = (A.x + B.x + C.x) / 3, my = (A.y + B.y + C.y) / 3;
+            if (!inside(rim, mx, my) || holes.some(function (h) { return inside(h, mx, my); })) { return; }
+            var ccw = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0, q = [vid(A), vid(B), vid(C)];
+            // wound to face out: up on the grain side (0), down on the flesh side (2)
+            tris.push(ccw === (gi === 0) ? [q[0], q[1], q[2], gi] : [q[0], q[2], q[1], gi]);
+          });
+        }
+      }
+    });
+    var Z = FOLD_B + 0.02, MAX = 0.03;
+    for (var round = 0; round < 20; round++) {
+      var mids = {}, any = false;
+      tris.forEach(function (t) {
+        for (var e = 0; e < 3; e++) {
+          var a = t[e], b = t[(e + 1) % 3], k = Math.min(a, b) + '_' + Math.max(a, b);
+          if (k in mids) { continue; }
+          var sa = P[a * 3 + 1], sb = P[b * 3 + 1];
+          if (Math.max(sa, sb) < -Z || Math.min(sa, sb) > Z || Math.abs(sa - sb) <= MAX) { continue; }
+          var v = P.length / 3, j;
+          for (j = 0; j < 3; j++) { P.push((P[a * 3 + j] + P[b * 3 + j]) / 2); Cl.push((Cl[a * 3 + j] + Cl[b * 3 + j]) / 2); }
+          var nx = Nm[a * 3] + Nm[b * 3], ny = Nm[a * 3 + 1] + Nm[b * 3 + 1], nz = Nm[a * 3 + 2] + Nm[b * 3 + 2], nl = Math.hypot(nx, ny, nz) || 1;
+          Nm.push(nx / nl, ny / nl, nz / nl);
+          U.push((U[a * 2] + U[b * 2]) / 2, (U[a * 2 + 1] + U[b * 2 + 1]) / 2);
+          mids[k] = v; any = true;
+        }
+      });
+      if (!any) { break; }
+      var next = [];
+      tris.forEach(function (t) {
+        var m = [0, 1, 2].map(function (e) { var a = t[e], b = t[(e + 1) % 3]; return mids[Math.min(a, b) + '_' + Math.max(a, b)]; });
+        var c = m.filter(function (q) { return q !== undefined; }).length, g = t[3];
+        if (!c) { next.push(t); return; }
+        // turned so the split edges come first: edge 0 is a-b, edge 1 b-c
+        var r = 0;
+        if (c === 1) { r = m[0] !== undefined ? 0 : m[1] !== undefined ? 1 : 2; }
+        if (c === 2) { r = m[2] === undefined ? 0 : m[0] === undefined ? 1 : 2; }
+        var A = t[r], B = t[(r + 1) % 3], C = t[(r + 2) % 3], mab = m[r], mbc = m[(r + 1) % 3], mca = m[(r + 2) % 3];
+        if (c === 1) { next.push([A, mab, C, g], [mab, B, C, g]); }
+        else if (c === 2) { next.push([mab, B, mbc, g], [A, mab, mbc, g], [A, mbc, C, g]); }
+        else { next.push([A, mab, mca, g], [mab, B, mbc, g], [mca, mbc, C, g], [mab, mbc, mca, g]); }
+      });
+      tris = next;
+    }
+    // folded: the front half stays where it is, the back is turned over
+    // under it, and the bend between them is a half-round; then the halves
+    // stand apart round the cards (foldLift), the bend opening with them
+    // Nr. 3: a fold in thick leather is not pressed flat, it stays round and
+    // full (the owner, 2026-11-09, from the photos): the bend goes round an
+    // inner radius PUFF_R instead of the flesh sides meeting, its axis raised
+    // so the outside of the fold stays where it was, and the halves come back
+    // together over the PUFF_H above it (smootherstep), before the seams start.
+    // Nr. 2 uses a smaller inside radius and blends into its straight faces sooner.
+    var card2Bend = state.product === 'card2';
+    var PUFF_R = state.product === 'card3' ? 0.1 : 0.045, PUFF_H = state.product === 'card3' ? 2.0 : 0.8;
+    function puff(sv) {   // 1 at the bend, easing to 0 PUFF_H up the half
+      var t = Math.min(1, Math.max(0, (Math.abs(sv) - FOLD_B) / PUFF_H));
+      return 1 - t * t * t * (t * (6 * t - 15) + 10);
+    }
+    // The sides are glued all the way down to the fold (the owner,
+    // 2026-11-09: no opening, no hole at the sides): the fullness is only
+    // between the stitch lines, and none in the glued margin outside them.
+    function puffX(x) {
+      var t = Math.min(1, Math.max(0, (FOLD_W / 2 - STITCH_INSET - 0.15 - Math.abs(x)) / 0.5));   // clear of the bent last stitch
+      return t * t * (3 - 2 * t);
+    }
+    // Keep the added opening away from the thumb-hole rim and blend it
+    // into the leather beyond the cut edge.
+    function bendWeight(x, s) {
+      if (!card2Bend) { return 1; }
+      var t = Math.min(1, Math.max(0, (Math.hypot(x, s) - FOLD_HOLE - 0.12) / 0.35));
+      return t * t * (3 - 2 * t);
+    }
+    function insideRadius(x, s) { return PUFF_R * puffX(x) * bendWeight(x, s); }
+    for (var v = 0; v < P.length / 3; v++) {
+      var px = P[v * 3], sv = P[v * 3 + 1], zz = P[v * 3 + 2], th = Math.max(-1, Math.min(1, sv / FOLD_B)) * Math.PI / 2, y, z, dpz = 0, dpx = 0;
+      var PR = insideRadius(px, sv);
+      if (Math.abs(sv) >= FOLD_B) {
+        var pf = puff(sv), sg2 = sv > 0 ? 1 : -1;
+        y = FOLD_YC + Math.abs(sv) - FOLD_B + PR * pf; z = sg2 * (zz + PR * pf);
+        if (PR) {   // the slope of the puff, to tip the normals
+                    var sa = sv + 0.004 * sg2, sb = sv - 0.004 * sg2;
+          dpz = sg2 * (card2Bend ? insideRadius(px, sa) * puff(sa) - insideRadius(px, sb) * puff(sb) : PR * (puff(sa) - puff(sb))) / 0.008;
+        }
+        if (PUFF_R) { dpx = sg2 * PUFF_R * pf * (puffX(px + 0.004) * bendWeight(px + 0.004, sv) - puffX(px - 0.004) * bendWeight(px - 0.004, sv)) / 0.008; }
+      }
+      else { y = FOLD_YC + PR - (zz + PR) * Math.cos(th); z = (zz + PR) * Math.sin(th); }
+      // the corner rounded off (foldRound): the last 9 mm of the width drawn
+      // in towards the middle, most at the edge, so the side meets the fold
+      // in an arc; the edge's normals turned with the arc
+      var innerRise = state.product === 'card2' ? PR * (Math.abs(sv) >= FOLD_B ? puff(sv) : 1 - Math.cos(th)) : 0;
+      var fr = foldRound(y - innerRise - FOLD_BOT), c0 = FOLD_W / 2 - FOLD_R - 0.3, ax = Math.abs(px);
+      if (fr[0] && ax > c0) {
+        var f = (ax - c0) / (FOLD_W / 2 - c0);
+        px = Math.sign(px) * (ax - fr[0] * f);
+        P[v * 3] = px;
+      }
+      var turnArc = fr[0] && ax > c0 && Math.abs(Nm[v * 3]) > 0.3 && (ax - c0) / (FOLD_W / 2 - c0) > 0.97;
+      var sn = Math.sin(th), roundWeight = card2Bend ? bendWeight(px, sv) : 0;
+      var onInsideBend = roundWeight > 0 && Math.abs(sv) < FOLD_B;
+      // Use the existing opening at the tangency as radial room for the
+      // bend. Both faces share its centre and keep their radial thickness.
+      var liftY = onInsideBend ? y + (FOLD_YC + PR - y) * roundWeight : y, lift = foldLift(px, liftY) * sn;
+      var dlx = (foldLift(px + 0.004, liftY) - foldLift(px - 0.004, liftY)) / 0.008 * sn + dpx,
+          dly = (foldLift(px, liftY + 0.004) - foldLift(px, liftY - 0.004)) / 0.008 * sn * (onInsideBend ? 1 - roundWeight : 1) + dpz;
+      if (card2Bend) {
+        // Round the U visible through the cutout in the height direction.
+        // The rim retains its existing width, and both faces rise together.
+        var shoulder = Math.min(1, Math.max(0, (Math.abs(sn) - 0.45) / 0.45));
+        shoulder *= shoulder * (3 - 2 * shoulder);
+        var bendRoom = foldLift(px, FOLD_YC + PR) * (roundWeight + 0.55 * (1 - roundWeight) * shoulder);
+        var cos = Math.cos(th);
+        // Slightly flatten the middle of the bend without changing the
+        // thickness or the tangent where it meets the straight faces.
+        var bendRise = 1 - cos - 0.12 * sn * sn * cos * cos;
+        y += bendRoom * (Math.abs(sv) < FOLD_B ? bendRise : puff(sv));
+      }
+      if (card2Bend && Math.abs(sv) >= FOLD_B) {
+        // Soften the horizontal shadow at the card foot and its corner turns.
+        var cornerX = Math.min(1, Math.max(0, (Math.abs(px) - (BANK_HW - 0.55)) / 0.55));
+        var footY = Math.min(1, Math.max(0, 1 - Math.abs(liftY - (FOLD_BOT + FOLD_CARD)) / 0.8));
+        var shade = (0.55 + 0.10 * cornerX * cornerX * (3 - 2 * cornerX)) * footY * footY * (3 - 2 * footY);
+        dly -= (dly - dpz) * shade;
+      }
+      P[v * 3 + 1] = y; P[v * 3 + 2] = z + lift;
+      var ny0 = Nm[v * 3 + 1], nz0 = Nm[v * 3 + 2];
+      Nm[v * 3 + 1] = ny0 * sn - nz0 * Math.cos(th); Nm[v * 3 + 2] = ny0 * Math.cos(th) + nz0 * sn;
+      if (turnArc) {   // folded, the edge's normal turned down with the arc
+        var al = fr[1] * Math.sign(Nm[v * 3]), nx1 = Nm[v * 3], ny1 = Nm[v * 3 + 1];
+        Nm[v * 3] = nx1 * Math.cos(al) - ny1 * Math.sin(al); Nm[v * 3 + 1] = nx1 * Math.sin(al) + ny1 * Math.cos(al);
+      }
+      // tipped by the slope of the lift
+      Nm[v * 3] -= Nm[v * 3 + 2] * dlx; Nm[v * 3 + 1] -= Nm[v * 3 + 2] * dly;
+      var nl2 = Math.hypot(Nm[v * 3], Nm[v * 3 + 1], Nm[v * 3 + 2]) || 1;
+      Nm[v * 3] /= nl2; Nm[v * 3 + 1] /= nl2; Nm[v * 3 + 2] /= nl2;
+      U[v * 2 + 1] = y;   // the texture by where it is once folded, so the initials land on the front
+    }
+    var byMat = [[], [], [], []];
+    tris.forEach(function (t) {
+      var g = t[3];
+      if (g === 0 && P[t[0] * 3 + 2] + P[t[1] * 3 + 2] + P[t[2] * 3 + 2] < 0) { g = 3; }   // the grain on the back half
+      byMat[g].push(t[0], t[1], t[2]);
+    });
+    var geo = new THREE.BufferGeometry(), idx = [];
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(Nm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
+    byMat.forEach(function (list, mi) { geo.addGroup(idx.length, list.length, mi); idx = idx.concat(list); });
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    return geo;
+  }
+
+  // Keyfob Nr. 2's strap is the back piece itself (the owner, 2026-11-01:
+  // the black piece narrows at the top, becomes the strap, wraps the ring and
+  // slides in between the leathers). Seen from the side (y up, z out of the
+  // front) the back piece's tongue, its full thickness, runs up out of the body, wraps the ring's wire in the tight loop and comes
+  // back down its own flesh face into the body, where its end lies in a
+  // recess skived into the top of the back layer (so it sits flush: no step
+  // where it goes in, no bump under the front), its own end skived to
+  // K2_SKIVE_T. A version that climbed over a skive taper outside the body
+  // showed a ledge on the front. Each point: the strip's centre (y, z), its
+  // thickness `th` and `s`, how far along it is from the free end. The line
+  // starts (at its far end) on the back face K2_STUB up, where the back piece,
+  // cut flat in one with its tongue, starts to bend (k2Bend). Building the
+  // strap as a strip of its own laid onto a cut-off tongue always left a
+  // line across the neck where the two met.
+  // K2_STUB must stay below where the loop starts (K2_TAB_FLAT up, less its
+  // 0.8 mm ease): at 2 mm up, once K2_TAB_FLAT went to 1 mm, the tongue ran
+  // up past the loop's start and folded back down onto itself, a Z that stuck
+  // out at the sides (the owner, 2026-11-08).
+  var K2_SPLIT_Y = K2_H / 2 + K2_TAB_FLAT - 0.08;   // where the two plies part (strapPath's yF)
+  var K2_BACK_OUT = -K2_T, K2_STUB = Math.min(K2_H / 2, K2_SPLIT_Y);
+  // The tongue's flesh face, which the returning end lies on: in the body it
+  // is the back layer's own (z 0, the glue line), so the end goes in between
+  // the two layers and the front is lifted over it (k2Lift); the tongue is
+  // not skived, so above K2_STUB it eases over 3 mm to K2_TAB_Z, a hair off
+  // it. The loop follows the same ease (both plies alike, so they stay flush):
+  // squeezed into the short run before the loop, the ease was a kink that
+  // showed as a line across the strap where the plies meet (the owner, 2026-11-08).
+  // (Sunk into a recess in the back, the end did not read as going in
+  // between the leathers: the owner, 2026-11-01.)
+  function k2Inner(y) {
+    var f = Math.min(1, Math.max(0, (y - K2_STUB) / 0.3));
+    return K2_TAB_Z * f * f * (3 - 2 * f);
+  }
+  function strapPath() {
+    var t = K2_T, rc = K2_LOOP_R + t / 2, C = { y: K2_LOOP_Y, z: 0 };
+    var A = { y: K2_H / 2 + K2_TAB_FLAT, z: t / 2 }, E = 0.08;
+    var dy = A.y - C.y, dz = A.z, d = Math.hypot(dy, dz), th = Math.atan2(dz, dy) - Math.acos(rc / d);
+    var Tp = { y: C.y + rc * Math.cos(th), z: rc * Math.sin(th) };
+    var ux = Tp.y - A.y, uz = Tp.z - A.z, ul = Math.hypot(ux, uz);
+    // the loop, in its own frame (the plies meet at z = 0), from where the
+    // front ply leaves the flat to the top of the loop
+    var loop = [];
+    function seg(n, f) { for (var k = 0; k < n; k++) { loop.push(f(k / n)); } }
+    var B = { y: A.y + ux / ul * E, z: A.z + uz / ul * E };
+    seg(16, function (f) { var g = 1 - f; return { y: g * g * (A.y - E) + 2 * g * f * A.y + f * f * B.y, z: g * g * A.z + 2 * g * f * A.z + f * f * B.z }; });
+    seg(40, function (f) { return { y: B.y + (Tp.y - B.y) * f, z: B.z + (Tp.z - B.z) * f }; });
+    seg(60, function (f) { var a = th * (1 - f); return { y: C.y + rc * Math.cos(a), z: rc * Math.sin(a) }; });
+    var yF = A.y - E, y0 = K2_H / 2 - K2_TAB_IN, yB = K2_STUB, pts = [], k;
+    // the free end: up from between the layers, on the tongue's flesh face,
+    // skived where it is under the front (k2EndT), full thickness above it
+    for (k = 0; k <= 80; k++) {
+      var y = y0 + (yF - y0) * k / 80, tf = k2EndT(y);
+      pts.push({ y: y, z: k2Inner(y) + tf / 2, th: tf });
+    }
+    loop.forEach(function (q) { pts.push({ y: q.y, z: q.z + k2Inner(q.y), th: t }); });
+    pts.push({ y: C.y + rc, z: K2_TAB_Z, th: t });
+    loop.slice().reverse().forEach(function (q) { pts.push({ y: q.y, z: -q.z + k2Inner(q.y), th: t }); });
+    // and down the back to where the back piece lies flat
+    for (k = 0; k <= 60; k++) {
+      var yb = yF + (yB - yF) * k / 60, tb = k2Inner(yb) - K2_BACK_OUT;
+      pts.push({ y: yb, z: K2_BACK_OUT + tb / 2, th: tb });
+    }
+    var acc = 0;
+    pts.forEach(function (q, i) { if (i) { acc += Math.hypot(q.y - pts[i - 1].y, q.z - pts[i - 1].z); } q.s = acc; });
+    return pts;
+  }
+  // The tongue for the pattern, from the free end, to the half millimetre:
+  // `len` its whole length above the front's top (y = K2_H / 2) on the back
+  // piece, `fold` where it folds over the ring and `ins` the line its end goes
+  // in to, both measured up from the front's top.
+  function strapLen() {
+    var pts = strapPath(), r = function (v) { return Math.round(v * 20) / 20; }, top = K2_H / 2, sIn = 0, sRoot = 0, sFold = 0;
+    pts.forEach(function (q, i) {
+      if (!i) { return; }
+      var a = pts[i - 1];
+      if (a.y < top && q.y >= top && !sIn) { sIn = q.s; }
+      if (q.y > pts[sFold].y) { sFold = i; }
+    });
+    var last = pts[pts.length - 1];
+    sRoot = last.s + (last.y - top);   // on down the back piece's tongue to the front's top
+    sFold = pts[sFold].s;
+    return { len: r(sRoot), fold: r(sRoot - sFold), ins: r(sRoot - sIn) };
+  }
+  // The back piece's outline, flat: the stadium, its top narrowing into the
+  // tongue K2_TAB_W wide through two rounded shoulders (K2_NECK_R), the tongue
+  // running up to `top`.
+  var K2_NECK_R = 0.5;   // 5 mm: wide enough that the narrowing shows above the front
+  function k2BackShape(top) {
+    var R = K2_W / 2, sc = K2_H / 2 - K2_W / 2, sw = K2_TAB_W / 2, rf = K2_NECK_R;
+    var fy = sc + Math.sqrt(Math.pow(R + rf, 2) - Math.pow(sw + rf, 2));   // the shoulder's centre (sw + rf, fy)
+    var ta = Math.atan2(fy - sc, sw + rf), sh = new THREE.Shape(), PI = Math.PI;
+    sh.moveTo(R, -sc); sh.lineTo(R, sc); sh.absarc(0, sc, R, 0, ta);
+    sh.absarc(sw + rf, fy, rf, PI + ta, PI, true);
+    sh.lineTo(sw, top); sh.lineTo(-sw, top); sh.lineTo(-sw, fy);
+    sh.absarc(-sw - rf, fy, rf, 0, -ta, true);
+    sh.absarc(0, sc, R, PI - ta, PI); sh.lineTo(-R, -sc); sh.absarc(0, -sc, R, PI, 2 * PI);
+    return sh;
+  }
+  // The back piece, built flat in one with its tongue by leatherPiece, then
+  // bent along strapPath: every point more than K2_STUB up is carried to
+  // the same distance along the line, its depth in the leather laid across
+  // the line's normal and scaled to the thickness there (the back's 1.8 mm,
+  // only its end skived, k2EndT), its normal turned with it. First its triangles are cut finer
+  // along the tongue, edge by edge so neighbours stay joined, until no edge
+  // there spans more than 0.2 mm up it, or the bend would show facets.
+  // Keyfob Nr. 2's pieces cut finer where they bend or rise: a leatherPiece
+  // geometry's triangles split edge by edge (so neighbours stay joined)
+  // wherever `need(ya, yb, xa, xb)` says an edge is too long, then rebuilt
+  // (k2Geo) with its three material groups.
+  // How far the front layer stands up off the back at (x, y): over the
+  // strap's end, which lies between them (the owner, 2026-11-01: the leather
+  // laid over it must show it is there, the thickness shows), by the end's
+  // own thickness (1.8 mm at the front's edge, the skived end below it),
+  // easing off over 2.5 mm past its sides, as the glued leather drapes over
+  // it. Up the piece it is one smooth curve (smootherstep) from 3.5 mm past
+  // the tip to the top edge, never under the end's own thickness (k2EndT):
+  // the skive's straight slope with an ease past the tip showed as hard
+  // horizontal lines across the front (the owner, 2026-11-02).
+  function k2Lift(x, y) {
+    var y0 = K2_H / 2 - K2_TAB_IN - 0.35, ss = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    var t = Math.min(1, Math.max(0, (y - y0) / (K2_H / 2 - y0)));
+    var wx = 1 - ss((Math.abs(x) - K2_TAB_W / 2 + 0.05) / 0.25);
+    return K2_T * t * t * t * (t * (6 * t - 15) + 10) * wx;
+  }
+  function k2Split(src, need) {
+    var P = Array.prototype.slice.call(src.attributes.position.array), Nm = Array.prototype.slice.call(src.attributes.normal.array);
+    var U = Array.prototype.slice.call(src.attributes.uv.array), Cl = Array.prototype.slice.call(src.attributes.color.array);
+    var ix = src.index.array, tris = [];
+    src.groups.forEach(function (g) {
+      for (var i = g.start; i < g.start + g.count; i += 3) { tris.push([ix[i], ix[i + 1], ix[i + 2], g.materialIndex]); }
+    });
+    for (var round = 0; need && round < 12; round++) {
+      // All endpoints in this pass predate its new midpoints. A fixed stride
+      // gives each undirected edge a numeric key, without allocating strings.
+      var stride = P.length / 3, mids = new Map(), any = false;
+      tris.forEach(function (t) {
+        for (var e = 0; e < 3; e++) {
+          var a = t[e], b = t[(e + 1) % 3];
+          var k = Math.min(a, b) * stride + Math.max(a, b);
+          if (mids.has(k)) { continue; }
+          mids.set(k, undefined);   // test shared edges only once, including uncut edges
+          if (!need(P[a * 3 + 1], P[b * 3 + 1], P[a * 3], P[b * 3])) { continue; }
+          var v = P.length / 3, j;
+          for (j = 0; j < 3; j++) { P.push((P[a * 3 + j] + P[b * 3 + j]) / 2); Cl.push((Cl[a * 3 + j] + Cl[b * 3 + j]) / 2); }
+          var nx = Nm[a * 3] + Nm[b * 3], ny = Nm[a * 3 + 1] + Nm[b * 3 + 1], nz = Nm[a * 3 + 2] + Nm[b * 3 + 2], nl = Math.hypot(nx, ny, nz) || 1;
+          Nm.push(nx / nl, ny / nl, nz / nl);
+          U.push((U[a * 2] + U[b * 2]) / 2, (U[a * 2 + 1] + U[b * 2 + 1]) / 2);
+          mids.set(k, v); any = true;
+        }
+      });
+      if (!any) { break; }
+      var next = [];
+      tris.forEach(function (t) {
+        var m = [0, 1, 2].map(function (e) { var a = t[e], b = t[(e + 1) % 3]; return mids.get(Math.min(a, b) * stride + Math.max(a, b)); });
+        var c = m.filter(function (q) { return q !== undefined; }).length, g = t[3];
+        if (!c) { next.push(t); return; }
+        var r = 0;
+        if (c === 1) { r = m[0] !== undefined ? 0 : m[1] !== undefined ? 1 : 2; }
+        if (c === 2) { r = m[2] === undefined ? 0 : m[0] === undefined ? 1 : 2; }
+        var A = t[r], B = t[(r + 1) % 3], C = t[(r + 2) % 3], mab = m[r], mbc = m[(r + 1) % 3], mca = m[(r + 2) % 3];
+        if (c === 1) { next.push([A, mab, C, g], [mab, B, C, g]); }
+        else if (c === 2) { next.push([mab, B, mbc, g], [A, mab, mbc, g], [A, mbc, C, g]); }
+        else { next.push([A, mab, mca, g], [mab, B, mbc, g], [mca, mbc, C, g], [mab, mbc, mca, g]); }
+      });
+      tris = next;
+    }
+    return { P: P, Nm: Nm, U: U, Cl: Cl, tris: tris };
+  }
+  function k2Geo(d) {
+    var P = d.P, Nm = d.Nm, U = d.U, Cl = d.Cl, tris = d.tris;
+    var byMat = [[], [], []];
+    tris.forEach(function (t) { byMat[t[3]].push(t[0], t[1], t[2]); });
+    var geo = new THREE.BufferGeometry(), idx = [];
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(Nm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
+    byMat.forEach(function (list, mi) { geo.addGroup(idx.length, list.length, mi); idx = idx.concat(list); });
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    return geo;
+  }
+  // Cut the triangles of `d` (k2Split's form) along the lines axis = c (0 x,
+  // 1 y), one per value in `lines`, so there is a vertex row on each. Wallet
+  // Nr. 2 only (the owner, 2026-11-14: switching to it took ~30 s): k2Split
+  // halves every edge, which turned its thin triangles into ~2 M; the bend and
+  // the pocket's rise only need rows of vertices across them, which this
+  // gives at a few percent of that.
+  // `lo`, `hi` (optional): cut only triangles that reach into lo..hi on the
+  // other axis; past it the piece is left as it was, so nothing moves there
+  // and a vertex added on a shared edge stays on its line
+  function sliceAt(d, axis, lines, lo, hi) {
+    var P = d.P, Nm = d.Nm, U = d.U, Cl = d.Cl, o = 1 - axis;
+    var L = lines.slice().sort(function (u, v) { return u - v; }), cuts = L.map(function () { return new Map(); });
+    var at = function (li, a, b) {   // the vertex where edge a-b crosses line li
+      var key = Math.min(a, b) * 1e7 + Math.max(a, b), cut = cuts[li], c = L[li];
+      var got = cut.get(key);
+      if (got !== undefined) { return got; }
+      var sa = P[a * 3 + axis] - c, sb = P[b * 3 + axis] - c, f = sa / (sa - sb), v = P.length / 3, j;
+      for (j = 0; j < 3; j++) { P.push(P[a * 3 + j] + (P[b * 3 + j] - P[a * 3 + j]) * f); Cl.push(Cl[a * 3 + j] + (Cl[b * 3 + j] - Cl[a * 3 + j]) * f); }
+      P[v * 3 + axis] = c;
+      var nx = Nm[a * 3] + (Nm[b * 3] - Nm[a * 3]) * f, ny = Nm[a * 3 + 1] + (Nm[b * 3 + 1] - Nm[a * 3 + 1]) * f, nz = Nm[a * 3 + 2] + (Nm[b * 3 + 2] - Nm[a * 3 + 2]) * f, nl = Math.hypot(nx, ny, nz) || 1;
+      Nm.push(nx / nl, ny / nl, nz / nl);
+      U.push(U[a * 2] + (U[b * 2] - U[a * 2]) * f, U[a * 2 + 1] + (U[b * 2 + 1] - U[a * 2 + 1]) * f);
+      cut.set(key, v);
+      return v;
+    };
+    var sd = function (v, c) { var s = P[v * 3 + axis] - c; return s > 1e-6 ? 1 : s < -1e-6 ? -1 : 0; };
+    var out = [];
+    // every triangle meets the lines in the same (sorted) order, so a shared
+    // edge is cut at the same new vertices from both sides
+    d.tris.forEach(function (t) {
+      var v0 = P[t[0] * 3 + axis], v1 = P[t[1] * 3 + axis], v2 = P[t[2] * 3 + axis];
+      var mn = Math.min(v0, v1, v2), mx = Math.max(v0, v1, v2);
+      if (lo !== undefined) {
+        var q0 = P[t[0] * 3 + o], q1 = P[t[1] * 3 + o], q2 = P[t[2] * 3 + o];
+        if (Math.max(q0, q1, q2) < lo || Math.min(q0, q1, q2) > hi) { out.push(t); return; }
+      }
+      var k = 0;
+      while (k < L.length && L[k] <= mn + 1e-6) { k++; }
+      if (k >= L.length || L[k] >= mx - 1e-6) { out.push(t); return; }
+      var pieces = [t];
+      for (; k < L.length && L[k] < mx - 1e-6; k++) {
+        var c = L[k], nextP = [];
+        pieces.forEach(function (q) {
+          var s0 = sd(q[0], c), s1 = sd(q[1], c), s2 = sd(q[2], c), g = q[3];
+          if ((s0 < 1 && s1 < 1 && s2 < 1) || (s0 > -1 && s1 > -1 && s2 > -1)) { nextP.push(q); return; }
+          var sv = [s0, s1, s2], r = sv.indexOf(0);
+          if (r >= 0) {   // one corner on the line: two triangles
+            var A0 = q[r], B0 = q[(r + 1) % 3], C0 = q[(r + 2) % 3], pm = at(k, B0, C0);
+            nextP.push([A0, B0, pm, g], [A0, pm, C0, g]);
+            return;
+          }
+          r = s0 === s1 ? 2 : s0 === s2 ? 1 : 0;   // the corner alone on its side
+          var A = q[r], B = q[(r + 1) % 3], C = q[(r + 2) % 3], pab = at(k, A, B), pca = at(k, C, A);
+          nextP.push([A, pab, pca, g], [pab, B, C, g], [pab, C, pca, g]);
+        });
+        pieces = nextP;
+      }
+      for (var i = 0; i < pieces.length; i++) { out.push(pieces[i]); }
+    });
+    return { P: P, Nm: Nm, U: U, Cl: Cl, tris: out };
+  }
+  // Wallet No. 2: clip each original triangle into parallel strips first,
+  // then triangulate each strip once. Repeatedly cutting the new diagonals
+  // creates thousands of interior vertices that do not improve the surface.
+  // Keep the same sample rows, outline, UVs, material groups and edge normals.
+  function w2SliceAt(d, axis, lines, lo, hi) {
+    var P = d.P, Nm = d.Nm, U = d.U, Cl = d.Cl, other = 1 - axis, eps = 1e-6;
+    var L = lines.slice().sort(function (a, b) { return a - b; }).filter(function (x, i, all) { return !i || x - all[i - 1] > eps; });
+    var cuts = L.map(function () { return new Map(); }), out = [];
+    function at(li, a, b) {
+      var key = Math.min(a, b) * 1e7 + Math.max(a, b), cached = cuts[li].get(key);
+      if (cached !== undefined) { return cached; }
+      var f = (L[li] - P[a * 3 + axis]) / (P[b * 3 + axis] - P[a * 3 + axis]), v = P.length / 3;
+      for (var j = 0; j < 3; j++) {
+        P.push(P[a * 3 + j] + (P[b * 3 + j] - P[a * 3 + j]) * f);
+        Cl.push(Cl[a * 3 + j] + (Cl[b * 3 + j] - Cl[a * 3 + j]) * f);
+      }
+      P[v * 3 + axis] = L[li];
+      var nx = Nm[a * 3] + (Nm[b * 3] - Nm[a * 3]) * f, ny = Nm[a * 3 + 1] + (Nm[b * 3 + 1] - Nm[a * 3 + 1]) * f, nz = Nm[a * 3 + 2] + (Nm[b * 3 + 2] - Nm[a * 3 + 2]) * f, n = Math.hypot(nx, ny, nz) || 1;
+      Nm.push(nx / n, ny / n, nz / n);
+      U.push(U[a * 2] + (U[b * 2] - U[a * 2]) * f, U[a * 2 + 1] + (U[b * 2 + 1] - U[a * 2 + 1]) * f);
+      cuts[li].set(key, v);
+      return v;
+    }
+    d.tris.forEach(function (t) {
+      var values = t.slice(0, 3).map(function (v) { return P[v * 3 + axis]; });
+      var mn = Math.min.apply(null, values), mx = Math.max.apply(null, values);
+      if (lo !== undefined) {
+        var others = t.slice(0, 3).map(function (v) { return P[v * 3 + other]; });
+        if (Math.max.apply(null, others) < lo || Math.min.apply(null, others) > hi) { out.push(t); return; }
+      }
+      var first = 0;
+      while (first < L.length && L[first] <= mn + eps) { first++; }
+      var end = first;
+      while (end < L.length && L[end] < mx - eps) { end++; }
+      if (first === end) { out.push(t); return; }
+      for (var band = first; band <= end; band++) {
+        var low = band === first ? -Infinity : L[band - 1], high = band === end ? Infinity : L[band], poly = [];
+        for (var e = 0; e < 3; e++) {
+          var a = t[e], b = t[(e + 1) % 3], va = values[e], vb = values[(e + 1) % 3];
+          if (va >= low - eps && va <= high + eps) { poly.push(a); }
+          var lower = low > Math.min(va, vb) + eps && low < Math.max(va, vb) - eps;
+          var upper = high > Math.min(va, vb) + eps && high < Math.max(va, vb) - eps;
+          if (vb > va) {
+            if (lower) { poly.push(at(band - 1, a, b)); }
+            if (upper) { poly.push(at(band, a, b)); }
+          } else {
+            if (upper) { poly.push(at(band, a, b)); }
+            if (lower) { poly.push(at(band - 1, a, b)); }
+          }
+        }
+        for (var k = 1; k < poly.length - 1; k++) { out.push([poly[0], poly[k], poly[k + 1], t[3]]); }
+      }
+    });
+    return { P: P, Nm: Nm, U: U, Cl: Cl, tris: out };
+  }
+  function k2Bend(src) {
+    var path = strapPath(), S = path[path.length - 1].s;
+    var line = path.slice().reverse().map(function (q) { return { y: q.y, z: q.z, th: q.th, u: S - q.s }; });
+    function at(u) {   // centre, tangent and grain-side normal at distance u up the tongue
+      var lo = 1, hi = line.length - 1;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (line[mid].u < u) { lo = mid + 1; } else { hi = mid; } }
+      var i = lo;
+      var a = line[i - 1], b = line[i], f = Math.min(1, Math.max(0, (u - a.u) / ((b.u - a.u) || 1)));
+      var ty = b.y - a.y, tz = b.z - a.z, tl = Math.hypot(ty, tz) || 1;
+      ty /= tl; tz /= tl;
+      return { y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, th: a.th + (b.th - a.th) * f, ty: ty, tz: tz, gy: tz, gz: -ty };
+    }
+    // Cut finer only where the line bends (the loop and the turns into it):
+    // a straight run is mapped exactly by its end points. Cutting the whole
+    // tongue into 0.2 mm rows made ~1.8 million triangles and switching to
+    // keyfob Nr. 2 lagged for seconds (the owner, 2026-11-02).
+    var bends = [];
+    for (var bi = 1; bi < line.length - 1; bi++) {
+      var p0 = line[bi - 1], p1 = line[bi], p2 = line[bi + 1];
+      var a1 = Math.atan2(p1.z - p0.z, p1.y - p0.y), a2 = Math.atan2(p2.z - p1.z, p2.y - p1.y), da = Math.abs(a2 - a1);
+      if (Math.min(da, 2 * Math.PI - da) > 0.004) { bends.push(p1.u); }
+    }
+    function bentIn(ua, ub) {
+      var lo = 0, hi = bends.length;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (bends[mid] < ua) { lo = mid + 1; } else { hi = mid; } }
+      return lo < bends.length && bends[lo] <= ub;
+    }
+    var d = k2Split(src, function (ya, yb) {
+      var ua = Math.min(ya, yb) - K2_STUB, ub = Math.max(ya, yb) - K2_STUB;
+      return ub >= -0.01 && ub - ua > 0.08 && bentIn(ua - 0.02, ub + 0.02);
+    }), P = d.P, Nm = d.Nm;
+    for (var v = 0; v < P.length / 3; v++) {
+      d.U[v * 2 + 1] -= K2_TEX_SHIFT;   // see K2_TEX_SHIFT
+      var u = P[v * 3 + 1] - K2_STUB;
+      if (u <= 0) { continue; }
+      var L = at(u);
+      var th = L.th;   // the line's: the back's 1.8 mm, thinner only at the end (k2EndT)
+      var gy = L.y + L.gy * L.th / 2, gz = L.z + L.gz * L.th / 2;   // the grain face on the line
+      var f = (P[v * 3 + 2] + K2_T) / K2_T;                          // 0 at the grain face, 1 at the flesh
+      P[v * 3 + 1] = gy - L.gy * f * th;
+      P[v * 3 + 2] = gz - L.gz * f * th;
+      var ny0 = Nm[v * 3 + 1], nz0 = Nm[v * 3 + 2];
+      Nm[v * 3 + 1] = ny0 * L.ty - nz0 * L.gy;
+      Nm[v * 3 + 2] = ny0 * L.tz - nz0 * L.gz;
+    }
+    return k2Geo(d);
+  }
+
+  // The wallet built flat, opened: every leather piece and bent stitch
+  // point by point (walBend), the stitches, holes and marks, which are all on
+  // the halves, each turned with its half as a whole.
+  // Wallet Nr. 2, open: the exterior and the lining are not glued (the note
+  // compartment is between them), only sewn at the ends and the foot, and the
+  // pockets are sewn to the lining alone. So the exterior keeps its smooth
+  // bend and the lining, with its pockets and their stitches, is pulled taut
+  // across the fold and stands off it (the owner, 2026-11-14): once bent, at
+  // each height one parabola, level in the middle, leaving the exterior at
+  // its own slope X1 either side, so it parts from it gently with no break;
+  // X1 grows evenly from the foot seam's ends (W2_GAP) at the foot to
+  // W2_TAUT at the top, so the gap slopes from a small opening between the
+  // last stitches (W2_HOLE there, eased off going up) to ~8 mm at the top.
+  // Everything but the exterior (userData.w2Ext) is moved by the same amount
+  // at its (x, y), flat, before walHinge bends it. Tried first: an outward bow
+  // of the exterior, a chord eased into a wave, a level run rounded into the
+  // bend (broke), the lining alone lifted, opening only above the pockets.
+  function w2Separate(a) {
+    var R = W2_S / a, H2 = W2_H / 2, zm = W2_T / 2, XE = W2_TAUT + 0.1;
+    var up = function (y) { return Math.min(1, Math.max(0, (y + H2) / W2_H)); };
+    var lift = function (ax, y) {
+      var d = 0, X1 = W2_GAP + (W2_TAUT - W2_GAP) * up(y);
+      if (ax < X1) {
+        var p1 = walBend(X1, zm, a), m1 = Math.tan(Math.min(X1 / R, a)), hc = p1.z - m1 * p1.x / 2;
+        var f = function (dd) { var q = walBend(ax, zm + dd, a); return q.z - (hc + m1 * q.x * q.x / (2 * p1.x)); };
+        if (f(0) < 0) {
+          var lo = 0, hi = 2;
+          for (var it = 0; it < 28; it++) { var mid = (lo + hi) / 2; if (f(mid) < 0) { lo = mid; } else { hi = mid; } }
+          d = (lo + hi) / 2;
+        }
+      }
+      if (ax < W2_GAP) { var u = ax / W2_GAP; d += W2_HOLE * (1 - u * u) * (1 - u * u) * (1 - up(y)); }
+      return d;
+    };
+    // on a grid, read back bilinearly: the search is too slow per vertex
+    var GX = 0.02, GY = 0.1, nx = Math.ceil(XE / GX) + 1, ny = Math.ceil(W2_H / GY) + 1, grid = new Float32Array(nx * ny);
+    for (var j = 0; j < ny; j++) { for (var i = 0; i < nx; i++) { grid[j * nx + i] = lift(i * GX, -H2 + j * GY); } }
+    var at = function (x, y) {
+      var fx = Math.min(nx - 1.001, Math.abs(x) / GX), fy = Math.min(ny - 1.001, Math.max(0, (y + H2) / GY)), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+      if (Math.abs(x) >= XE) { return 0; }
+      return (grid[j * nx + i] * (1 - u) + grid[j * nx + i + 1] * u) * (1 - v) + (grid[(j + 1) * nx + i] * (1 - u) + grid[(j + 1) * nx + i + 1] * u) * v;
+    };
+    // the turn of a face at (x, y) once bent, against the bend's own
+    var turn = function (x, y) {
+      var e = 0.01, pa = walBend(x - e, zm + at(x - e, y), a), pb = walBend(x + e, zm + at(x + e, y), a);
+      return Math.atan2(pb.z - pa.z, pb.x - pa.x) - walBend(x, zm + at(x, y), a).th;
+    };
+    // rows of vertices to carry the lift: the lining every 3 / 5 mm, the
+    // pockets every 6 / 10 mm (the field is smooth; finer made millions of
+    // triangles); the bend itself, |x| < W2_S, is cut every 0.6 mm already
+    var rows = function (nX, nY) {
+      var xs = [], ys = [];
+      for (var q = 1; q <= nX; q++) { var xq = W2_S + (XE - W2_S) * q / nX; xs.push(xq, -xq); }
+      for (q = 0; q <= nY; q++) { ys.push(-H2 + W2_H * q / nY); }
+      return [xs, ys];
+    };
+    var fine = rows(17, 18), coarse = rows(9, 9);
+    var m = new THREE.Matrix4(), p = new THREE.Vector3();
+    fob.children.slice().forEach(function (o) {
+      if (o.userData.w2Ext) { return; }
+      if (o.isInstancedMesh) {
+        for (var k = 0; k < o.count; k++) {
+          o.getMatrixAt(k, m); p.setFromMatrixPosition(m);
+          var dz = at(p.x, p.y);
+          if (dz) { m.elements[14] += dz; o.setMatrixAt(k, m); }
+        }
+        o.instanceMatrix.needsUpdate = true;
+        return;
+      }
+      if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) { return; }
+      var g = o.geometry;
+      if (g.index && g.groups.length && g.attributes.color && g.attributes.uv) {   // a leather piece: cut finer where it moves
+        var rw = o.userData.w2Lining ? fine : coarse;
+        var dd = w2SliceAt(w2SliceAt(k2Split(g, null), 0, rw[0], -H2 - 1, H2 + 1), 1, rw[1], -XE, XE);
+        for (var v = 0; v < dd.P.length / 3; v++) {
+          var x = dd.P[v * 3], y = dd.P[v * 3 + 1], dz2 = at(x, y);
+          if (!dz2) { continue; }
+          dd.P[v * 3 + 2] += dz2;
+          var r = turn(x, y), c = Math.cos(r), sn = Math.sin(r), n0 = dd.Nm[v * 3], n2 = dd.Nm[v * 3 + 2];
+          dd.Nm[v * 3] = c * n0 - sn * n2; dd.Nm[v * 3 + 2] = sn * n0 + c * n2;
+        }
+        o.geometry = k2Geo(dd);
+        g.dispose();
+        return;
+      }
+      var P = g.attributes.position, N = g.attributes.normal;   // a thread: moved as it is
+      for (var w = 0; w < P.count; w++) {
+        var dz3 = at(P.getX(w), P.getY(w));
+        if (!dz3) { continue; }
+        P.setZ(w, P.getZ(w) + dz3);
+        if (N) { var r2 = turn(P.getX(w), P.getY(w)), c2 = Math.cos(r2), s2 = Math.sin(r2), a0 = N.getX(w), a2 = N.getZ(w); N.setX(w, c2 * a0 - s2 * a2); N.setZ(w, s2 * a0 + c2 * a2); }
+      }
+      P.needsUpdate = true; if (N) { N.needsUpdate = true; }
+      if (g.computeBoundingSphere) { g.computeBoundingSphere(); }
+    });
+  }
+  function walHinge(a) {
+    if (a < 1e-6) { return; }
+    var S = hingeS(), z0 = -hingeT() / 2, R = S / a;
+    var M = [-1, 1].map(function (sg) {
+      return new THREE.Matrix4().makeTranslation(sg * R * Math.sin(a), 0, z0 + R - R * Math.cos(a))
+        .multiply(new THREE.Matrix4().makeRotationY(-sg * a))
+        .multiply(new THREE.Matrix4().makeTranslation(-sg * S, 0, -z0));
+    });
+    var m = new THREE.Matrix4(), p = new THREE.Vector3();
+    fob.children.forEach(function (o) {
+      if (o.isInstancedMesh) {
+        for (var i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+          if (state.product === 'wallet3' && Math.abs(p.x) < S) {
+            var bent = walBend(p.x, p.z, a);
+            o.setMatrixAt(i, m.setPosition(0, 0, 0).premultiply(new THREE.Matrix4().makeRotationY(-bent.th))
+              .setPosition(bent.x, p.y, bent.z));
+          } else {
+            o.setMatrixAt(i, m.premultiply(M[p.x < 0 ? 0 : 1]));
+          }
+        }
+        o.instanceMatrix.needsUpdate = true;
+        if (o.computeBoundingSphere) { o.computeBoundingSphere(); }
+        return;
+      }
+      if (!o.geometry) { return; }
+      var P = o.geometry.attributes.position, N = o.geometry.attributes.normal;
+      for (var k = 0; k < P.count; k++) {
+        var b = walBend(P.getX(k), P.getZ(k), a), c = Math.cos(b.th), s = Math.sin(b.th);
+        P.setX(k, b.x); P.setZ(k, b.z);
+        if (N) { var nx = N.getX(k), nz = N.getZ(k); N.setX(k, c * nx - s * nz); N.setZ(k, s * nx + c * nz); }
+      }
+      P.needsUpdate = true; if (N) { N.needsUpdate = true; }
+      o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+    });
+  }
+
+  // Keep completed geometry (including the PDF stitch layout), never user data
+  // on the server. Evict old variants instead of growing RAM without a bound.
+  var modelCache = new Map(), modelCacheBytes = 0, activeModel = null;
+  var MODEL_CACHE_LIMIT = 96 * 1024 * 1024;

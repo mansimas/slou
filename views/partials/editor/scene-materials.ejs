@@ -1,0 +1,620 @@
+  // ---------- scene ----------
+  var stage = document.getElementById('kfStage');
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  stage.insertBefore(renderer.domElement, stage.firstChild);
+  var labelRenderer = new CSS2DRenderer();
+  labelRenderer.domElement.className = 'kf__labels';
+  stage.appendChild(labelRenderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  camera.position.set(4, 2, 19);
+
+  var controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
+  controls.minDistance = 7;
+  controls.maxDistance = 30;
+  // Zoom towards the pointer, not the middle of the screen: the wheel carries
+  // the target in to whatever is under the cursor, so you can close in on the
+  // initials or the ring without having to rotate the fob back to centre first.
+  controls.zoomToCursor = true;
+  controls.target.set(0, centreY(), 0);
+  // Where the view is centred: the card holder sits a touch higher in the
+  // frame, clear of the hint text at the foot of the stage (the owner,
+  // 2026-10-20); the keyfob keeps its own.
+  function centreY() { return state.product === 'keyfob' ? 0.8 : state.product === 'keyfob2' ? 1.6 : state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? 0 : -0.3; }
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 1.2;
+  controls.addEventListener('start', function () { controls.autoRotate = false; });
+
+  var sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
+  sun.position.set(5, 8, 10);
+  var backLight = new THREE.DirectionalLight(0xfff3e0, 1.2);   // so the back isn't left in shadow
+  backLight.position.set(-4, 5, -10);
+  scene.add(sun, backLight, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
+
+  var fob = new THREE.Group();
+  scene.add(fob);
+
+  // ---------- leather texture ----------
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  // Grayscale grain: pebbles + fine creases, shared by colour and bump maps.
+  var grain = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = TEX_N;
+    var g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, TEX_N, TEX_N);
+    for (var k = 0; k < 70000; k++) {
+      var r = rnd(1, 2.6);
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.11)';
+      g.beginPath(); g.ellipse(rnd(0, TEX_N), rnd(0, TEX_N), r, r * rnd(0.6, 1.2), rnd(0, 3), 0, 7); g.fill();
+    }
+    g.lineCap = 'round';
+    for (k = 0; k < 160; k++) {
+      var x = rnd(0, TEX_N), y = rnd(0, TEX_N), a = rnd(0, 7);
+      g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = rnd(0.6, 1.6);
+      g.beginPath(); g.moveTo(x, y);
+      for (var j = 0; j < 8; j++) { a += rnd(-0.4, 0.4); x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); }
+      g.stroke();
+    }
+    var out = document.createElement('canvas'); out.width = out.height = TEX_N;
+    var o = out.getContext('2d');
+    o.filter = 'blur(0.7px)'; o.drawImage(c, 0, 0);
+    return out;
+  })();
+
+  function canvasTex(srgb) {
+    var c = document.createElement('canvas'); c.width = c.height = TEX_N;
+    var tex = new THREE.CanvasTexture(c);
+    tex.repeat.set(1 / TEX_SPAN, 1 / TEX_SPAN);
+    tex.offset.set(0.5, 0.5);
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (srgb) { tex.colorSpace = THREE.SRGBColorSpace; }
+    return tex;
+  }
+  var colorTex = canvasTex(true), bumpTex = canvasTex(false), backColorTex = canvasTex(true);
+
+  // Where the initials go, in shape coordinates (cm): centre, letter size,
+  // and whether they run along the length. Shared with the pattern PDF.
+  function textLayout() {
+    var txt = state.text.trim().toUpperCase();
+    if (!txt) { return null; }
+    // The card holders' initials are set as the owner stamps them: Helvetica
+    // Neue, 24 pt (the owner, 2026-10-29), so `size`, the em in cm, is 24 pt;
+    // smaller only if a long name would not fit inside the stitching. (The
+    // SLOU stamp is made separately and keeps its own size: `pressLogo`.)
+    var PT24 = 24 / 72 * 2.54;
+    if (state.product === 'card5') { return null; }
+    if (state.product === 'wallet3' || state.product === 'wallet2') { return null; }
+    if (state.product === 'card3') {
+      // Nr. 3: on the back, just above the thumb hole, as on Nr. 2
+      foldDims();
+      return { txt: txt, vertical: false, x: 0, y: FOLD_BOT + FOLD_T + FOLD_HOLE + 0.9,
+               size: Math.min(PT24, (FOLD_W - 2.2) / (txt.length * 0.72)), neue: true };
+    }
+    if (state.product === 'card2') {
+      foldDims();
+      // across the front, just above the thumb notch
+      return { txt: txt, vertical: false, x: 0, y: FOLD_BOT + FOLD_T + FOLD_HOLE + 0.9,
+               size: Math.min(PT24, (FOLD_W - 2.2) / (txt.length * 0.72)), neue: true };
+    }
+    if (state.product === 'card') {
+      // across the front pocket, just above the window (as on the owner's piece)
+      return { txt: txt, vertical: false, x: 0, y: WIN_Y + WIN_H + 0.75,
+               size: Math.min(PT24, (CARD_W - 2.2) / (txt.length * 0.72)), neue: true };
+    }
+    if (state.product === 'wallet') {
+      // the wallet: on the outside of the back cover, low and centred on its
+      // stitched panel, as the SLOU stamp is on the front cover; the outside
+      // is seen from behind, so it is drawn mirrored (`mirror`)
+      return { txt: txt, vertical: false, x: WAL_SPINE + WAL_PW / 2, y: -3.6, neue: true, mirror: true,
+               size: Math.min(PT24, (WAL_PW - 1.4) / (txt.length * 0.72)) };
+    }
+    if (state.product === 'keyfob2') {
+      // stamped like the card holders' (Helvetica Neue, 24 pt), low on the
+      // front; more than three letters run along the length
+      var v2 = txt.length > 3;
+      return { txt: txt, vertical: v2, x: 0, y: v2 ? -0.3 : -1.6, neue: true,
+               size: Math.min(PT24, (v2 ? K2_H - 2.4 : K2_W - 1) / (txt.length * 0.72)) };
+    }
+    var vertical = txt.length > 3;
+    var room = vertical ? H - 4.4 : W - 1;   // stays inside the stitching
+    return { txt: txt, vertical: vertical, x: 0, y: vertical ? -0.4 : -1.3,
+             size: Math.min(vertical ? 0.8 : 1.1, room / (txt.length * 0.72)) };
+  }
+
+  // Draws the initials, debossed, onto a texture canvas.
+  function drawText(g, style) {
+    var L = textLayout();
+    if (!L) { return; }
+    var px = TEX_N / TEX_SPAN, txt = L.txt, vertical = L.vertical, size = L.size * px;
+    g.save();
+    g.translate(g.canvas.width / 2 + L.x * px, TEX_N / 2 - L.y * px);   // a wide texture (the wallet's) is 2 × TEX_N across
+    if (L.mirror) { g.scale(-1, 1); }
+    if (vertical) { g.rotate(-Math.PI / 2); }
+    g.font = L.neue ? '500 ' + size + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'
+                    : '600 ' + size + 'px Helvetica, "Helvetica Neue", Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = style;
+    g.filter = 'blur(1px)';
+    g.fillText(txt, 0, 0);
+    g.restore();
+  }
+
+  function paintTextures() {
+    // colour: light grain (multiplied by material colour) + darker burnished letters
+    [colorTex, backColorTex].forEach(function (tex, i) {
+      var g = tex.image.getContext('2d');
+      g.filter = 'none';
+      g.drawImage(grain, 0, 0);
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, TEX_N, TEX_N);
+      if (i === 0) { drawText(g, 'rgba(28,13,2,.62)'); }
+      tex.needsUpdate = true;
+    });
+    // bump: grain + pressed-in letters
+    var b = bumpTex.image.getContext('2d');
+    b.filter = 'none';
+    b.drawImage(grain, 0, 0);
+    drawText(b, '#000');
+    bumpTex.needsUpdate = true;
+    // the natural leather with the initials: card holder Nr. 1's front
+    // pocket (`fold2Tex`), and Nr. 2's back (`fold2BackTex`), mirrored there
+    // as the back face is seen from behind
+    if (typeof fold2Tex !== 'undefined') {
+      [[fold2Tex, fold2BumpTex, false], [fold2BackTex, fold2BackBumpTex, true]].forEach(function (t) {
+        [[t[0], natural.col, 'rgba(28,13,2,.62)'], [t[1], natural.bump, '#000']].forEach(function (l) {
+          var g = l[0].image.getContext('2d');
+          g.filter = 'none'; g.drawImage(l[1], 0, 0);
+          g.save();
+          if (t[2]) { g.translate(TEX_N, 0); g.scale(-1, 1); }
+          drawText(g, l[2]);
+          g.restore();
+          l[0].needsUpdate = true;
+        });
+      });
+    }
+    if (typeof walOutTex !== 'undefined') { paintWallet(); }
+  }
+  paintTextures();
+  // grain without the letters, for the card holder's back face
+  var plainBumpTex = canvasTex(false);
+  plainBumpTex.image.getContext('2d').drawImage(grain, 0, 0);
+  plainBumpTex.needsUpdate = true;
+
+  // Card holder Nr. 2's leather, as natural as it can be made (the owner,
+  // 2026-10-29), after the brown pieces in the owner's screenshots of the
+  // real one: not an even pebble but a smooth veg-tan whose colour wanders,
+  // soft darker and lighter patches over the whole piece, the lighter
+  // "pull-up" scuffs and fibres that show where the oiled leather has been
+  // rubbed, and fine pores. `col` multiplies the leather colour (about 0.8 on
+  // average, up to 1 in the scuffs), `bump` is its relief: pores, fibres and
+  // a few soft creases, much flatter than the keyfob's grain.
+  var natural = (function () {
+    var N = TEX_N;
+    function canvas() { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
+    function noise(n) {   // n × n random greys, smoothed up to the full size: soft patches
+      var c = document.createElement('canvas'); c.width = c.height = n;
+      var g = c.getContext('2d'), img = g.createImageData(n, n);
+      for (var i = 0; i < n * n; i++) { var v = Math.random() * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+      g.putImageData(img, 0, 0);
+      return c;
+    }
+    function strokes(g, count, len, width, style) {
+      g.lineCap = 'round';
+      for (var k = 0; k < count; k++) {
+        var x = rnd(0, N), y = rnd(0, N), a = rnd(0, 7), L = rnd(len[0], len[1]);
+        g.strokeStyle = style(); g.lineWidth = rnd(width[0], width[1]);
+        g.beginPath(); g.moveTo(x, y);
+        for (var j = 0; j < 4; j++) { a += rnd(-0.25, 0.25); x += Math.cos(a) * L / 4; y += Math.sin(a) * L / 4; g.lineTo(x, y); }
+        g.stroke();
+      }
+    }
+    var col = canvas(), g = col.getContext('2d');
+    g.fillStyle = 'rgb(206,190,170)'; g.fillRect(0, 0, N, N);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    // the colour wandering: big soft patches, then smaller ones
+    g.globalCompositeOperation = 'overlay';
+    [[5, 0.55], [14, 0.4], [40, 0.22], [120, 0.12]].forEach(function (o) { g.globalAlpha = o[1]; g.drawImage(noise(o[0]), 0, 0, N, N); });
+    g.globalAlpha = 1;
+    // pull-up: lighter where it has been rubbed, in short wandering scuffs
+    g.globalCompositeOperation = 'screen';
+    strokes(g, 900, [20, 90], [0.6, 2.2], function () { return 'rgba(255,214,160,' + rnd(0.04, 0.12) + ')'; });
+    // fibres, light and dark, short and fine
+    g.globalCompositeOperation = 'source-over';
+    strokes(g, 9000, [2, 7], [0.4, 0.9], function () { return Math.random() < 0.5 ? 'rgba(255,230,195,.10)' : 'rgba(40,20,5,.10)'; });
+    // pores
+    for (var k = 0; k < 26000; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.08, 0.22) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.6, 1.4), rnd(0.6, 1.4)); }
+    var colOut = canvas(), go = colOut.getContext('2d');
+    go.filter = 'blur(0.5px)'; go.drawImage(col, 0, 0);
+    var bump = canvas(), b = bump.getContext('2d');
+    b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
+    b.globalAlpha = 0.25; b.globalCompositeOperation = 'overlay'; b.drawImage(noise(60), 0, 0, N, N);
+    b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+    strokes(b, 7000, [2, 7], [0.4, 1], function () { return Math.random() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; });
+    for (k = 0; k < 26000; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.15, 0.35) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.6, 1.4), rnd(0.6, 1.4)); }
+    strokes(b, 60, [30, 110], [0.8, 1.8], function () { return 'rgba(0,0,0,.10)'; });   // a few soft creases
+    var bumpOut = canvas(), bo = bumpOut.getContext('2d');
+    bo.filter = 'blur(0.7px)'; bo.drawImage(bump, 0, 0);
+    return { col: colOut, bump: bumpOut };
+  })();
+  // the front, with the initials: painted in `paintTextures` (card holder
+  // Nr. 1's front pocket wears it too), and the same leather plain
+  var fold2Tex = canvasTex(true), fold2BumpTex = canvasTex(false);
+  var fold2BackTex = canvasTex(true), fold2BackBumpTex = canvasTex(false);
+  paintTextures();   // now that it exists: the first call above ran before it
+  var naturalTex = canvasTex(true), naturalBumpTex = canvasTex(false);
+  naturalTex.image.getContext('2d').drawImage(natural.col, 0, 0); naturalTex.needsUpdate = true;
+  naturalBumpTex.image.getContext('2d').drawImage(natural.bump, 0, 0); naturalBumpTex.needsUpdate = true;
+  // The SLOU stamp, pressed into the leather the way the owner does it
+  // (2026-10-29): a metal stamp whose letters stand up off it, so where the
+  // letters press, the leather sinks, and the letters come out sunk into it
+  // while everything round them stays where it was. So in the relief (bump)
+  // each letter is a hollow: its floor flat and smooth, the grain pressed out
+  // of it, its walls sloping softly down, about 0.3 mm wide. The floor is a
+  // little darker and a touch glossier (`rough`: lower roughness there), as
+  // pressed veg-tan is, and the leather is darkened a little round the walls
+  // where it is drawn down into the letters. `y` is where the stamp sits;
+  // mirrored, because the back face carries the front's texture coordinates
+  // and is seen from behind. `side`: turned to read down the piece, top to
+  // bottom, rather than across it. `size`: the letters' scale (1 by default).
+  // `cx`: across, in cm (0 by default). A wide texture (the wallet's, two
+  // TEX_N across) gets the leather laid twice, the left one mirrored, so it
+  // runs on unbroken across the middle (`natTile`).
+  // the leather laid outward from the canvas's middle, mirrored at every
+  // seam, so a canvas wider than two tiles (wallet Nr. 2's 24 cm) is covered
+  // to its ends too (2 tiles wide it is as it always was)
+  function natTile(g, img) {
+    var W = g.canvas.width, c = W > TEX_N ? W / 2 : 0;
+    function put(x, flip) { g.save(); g.translate(flip ? x + TEX_N : x, 0); if (flip) { g.scale(-1, 1); } g.drawImage(img, 0, 0); g.restore(); }
+    put(c, false);
+    if (W > TEX_N) {
+      put(c - TEX_N, true);
+      if (c + TEX_N < W) { put(c + TEX_N, true); }
+      if (c - TEX_N > 0) { put(c - 2 * TEX_N, false); }
+    }
+  }
+  function pressLogo(col, bump, rough, y, front, side, size, cx, leather) {
+    leather = leather || natural;
+    var px = TEX_N / TEX_SPAN;
+    function letters(g, style, blur) {
+      if (y === null) { return; }
+      g.save();
+      g.translate(g.canvas.width / 2 + (cx || 0) * px, TEX_N / 2 - y * px);
+      if (!front) { g.scale(-1, 1); }   // a front face is not mirrored
+      if (side) { g.rotate(Math.PI / 2); }
+      g.font = '800 ' + (0.62 * (size || 1) * px) + 'px "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.filter = blur ? 'blur(' + blur + 'px)' : 'none';
+      g.fillStyle = style;
+      g.fillText('SLOU', 0, 0);
+      g.restore();
+    }
+    var c = col.image.getContext('2d'), b = bump.image.getContext('2d'), r = rough.image.getContext('2d');
+    // The depth is in the light and shade on the walls, not in the colour:
+    // darkened as much as it was at first, it read as printed (the owner's
+    // stamp is pressed, not inked), so the floor is only a shade darker.
+    natTile(c, leather.col);
+    letters(c, 'rgba(60,32,12,.08)', 3);     // drawn down round the walls
+    letters(c, 'rgba(48,24,8,.16)', 0.8);    // the pressed floor
+    // the relief runs 2.5 × as deep as the grain's (bumpScale 2 on these
+    // faces, the grain drawn at 40% so it reads as before)
+    b.fillStyle = '#808080'; b.fillRect(0, 0, b.canvas.width, TEX_N);
+    b.globalAlpha = 0.4; natTile(b, leather.bump); b.globalAlpha = 1;
+    letters(b, 'rgba(0,0,0,.30)', 3);        // the walls, sloping in
+    letters(b, 'rgba(0,0,0,.35)', 1.6);
+    letters(b, '#262626', 0.6);              // the floor, flat: no grain left in it
+    r.fillStyle = '#fff'; r.fillRect(0, 0, r.canvas.width, TEX_N);
+    letters(r, '#b8b8b8', 1);
+    [col, bump, rough].forEach(function (t) { t.needsUpdate = true; });
+  }
+  // Nr. 1's back pocket: at the foot, centred, as on the owner's piece
+  var logoTex = canvasTex(true), logoBumpTex = canvasTex(false), logoRoughTex = canvasTex(false);
+  pressLogo(logoTex, logoBumpTex, logoRoughTex, -(CARD_H / 2 - 0.85));
+  // Nr. 2's front, just above the thumb notch, the blue card's side: the back,
+  // where the red card is, never carries the logo (the owner, 2026-10-29), so
+  // the initials went there
+  var logo2Tex = canvasTex(true), logo2BumpTex = canvasTex(false), logo2RoughTex = canvasTex(false);
+  pressLogo(logo2Tex, logo2BumpTex, logo2RoughTex, FOLD_BOT + FOLD_T + FOLD_HOLE + 0.75, true);
+  // Nr. 3's front: centred just above the thumb hole, as on Nr. 2
+  // (its own sizes: the fold code holds Nr. 2's until it is switched)
+  var logo4Tex = canvasTex(true), logo4BumpTex = canvasTex(false), logo4RoughTex = canvasTex(false);
+  pressLogo(logo4Tex, logo4BumpTex, logo4RoughTex, (FOLD_B + FOLD_T - C3_L) / 2 + C3_HOLE + 0.75, true);
+
+  // ---------- materials ----------
+  var leatherMat = new THREE.MeshStandardMaterial({ map: colorTex, bumpMap: bumpTex, bumpScale: 1.5, roughness: 0.72 });
+  var backMat = new THREE.MeshStandardMaterial({ map: backColorTex, bumpMap: bumpTex, bumpScale: 1, roughness: 0.85 });
+  var edgeMat = new THREE.MeshStandardMaterial({ roughness: 0.45 });  // burnished edge
+  // The card holder in two colours: the bodies in `state.leather`, the
+  // pockets in `state.pocket`. The front pocket carries the initials, the
+  // back one the SLOU stamp; the bodies' grain is plain.
+  // Its grain faces are the natural leather of Nr. 2 (the owner, 2026-10-29:
+  // it looks more natural), as smooth and satin; the flesh sides stay as they were.
+  var pocketFrontMat = new THREE.MeshStandardMaterial({ map: fold2Tex, bumpMap: fold2BumpTex, bumpScale: 0.8, roughness: 0.6 });
+  var pocketBackMat = new THREE.MeshStandardMaterial({ map: logoTex, bumpMap: logoBumpTex, roughnessMap: logoRoughTex, bumpScale: 2, roughness: 0.6 });
+  var card5LogoMat;
+  var pocketFleshMat = new THREE.MeshStandardMaterial({ map: backColorTex, bumpMap: plainBumpTex, bumpScale: 1, roughness: 0.85 });
+  // Burnished edges: Tokonole and a slicker leave the edge smooth, a shade
+  // darker than the grain and with a soft natural sheen — not lacquer, so a
+  // light clearcoat over a satin base. The keyfob keeps its own `edgeMat`.
+  // The colour comes from the geometry (vertex colours, see `leatherPiece`):
+  // the glued stack is burnished to one shade, each piece's own edge to its own.
+  function burnished() { return new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.25, vertexColors: true }); }
+  var pocketEdgeMat = burnished(), bodyEdgeMat = burnished();
+  var bodyGrainMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 0.8, roughness: 0.6 });
+  var cardMat = new THREE.MeshStandardMaterial({ color: 0x24467d, roughness: 0.4 });   // the bank cards in card holder Nr. 2
+  var card2Mat = new THREE.MeshStandardMaterial({ color: 0xa8302e, roughness: 0.4 });   // the second, red
+  // Nr. 2's faces: the natural leather (`natural`), smoother and a touch more
+  // satin than the pebbled grain, as an oiled veg-tan is
+  var fold2FrontMat = new THREE.MeshStandardMaterial({ map: logo2Tex, bumpMap: logo2BumpTex, roughnessMap: logo2RoughTex, bumpScale: 2, roughness: 0.6 });   // with the stamp (bumpScale: see pressLogo)
+  var fold2BackMat = new THREE.MeshStandardMaterial({ map: fold2BackTex, bumpMap: fold2BackBumpTex, bumpScale: 0.8, roughness: 0.6 });   // with the initials
+  var fold3FrontMat = new THREE.MeshStandardMaterial({ map: logo4Tex, bumpMap: logo4BumpTex, roughnessMap: logo4RoughTex, bumpScale: 2, roughness: 0.6 });   // Nr. 3's front, with the stamp
+  // and its edges: natural, only worked with Tokonole (the owner, 2026-10-29:
+  // they read as painted one even colour). The same leather's fibres and
+  // wandering colour run along them, a shade darker (the vertex colour), with
+  // a soft satin sheen rather than a lacquer-like gloss.
+  var fold2EdgeTex = new THREE.CanvasTexture(natural.col), fold2EdgeBump = new THREE.CanvasTexture(natural.bump);
+  [fold2EdgeTex, fold2EdgeBump].forEach(function (t) { t.repeat.set(1 / TEX_SPAN, 1 / TEX_SPAN); t.offset.set(0.5, 0.5); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); });
+  fold2EdgeTex.colorSpace = THREE.SRGBColorSpace;
+  var fold2EdgeMat = new THREE.MeshPhysicalMaterial({ map: fold2EdgeTex, bumpMap: fold2EdgeBump, bumpScale: 1, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.5, vertexColors: true });
+  // Keyfob Nr. 2: the natural leather, the front with the initials (the
+  // same texture as card holder Nr. 1's front pocket), the back with the SLOU
+  // stamp low down, mirrored as the back is seen from behind (its tongue,
+  // the strap, wears the same); turned to run down the piece, top to bottom,
+  // not across it (the owner, 2026-11-02); 1.4 × the card holders' size
+  // (the owner, 2026-11-08: bigger), about 22 mm long and 8.7 mm em, its
+  // centre raised from 17 to 14.5 mm below the middle to stay clear of the seam
+  var logo3Tex = canvasTex(true), logo3BumpTex = canvasTex(false), logo3RoughTex = canvasTex(false);
+  pressLogo(logo3Tex, logo3BumpTex, logo3RoughTex, -1.45 - K2_TEX_SHIFT, false, true, 1.4);
+  var fob2FrontMat = new THREE.MeshStandardMaterial({ map: fold2Tex, bumpMap: fold2BumpTex, bumpScale: 0.8, roughness: 0.6 });
+  // and the back piece's flesh side, which shows inside the strap's loop:
+  // the second colour, as its flesh is dyed with it
+  // One-sided, both of them (the owner, 2026-11-08): bent round the ring,
+  // the needle-thin triangles along the strap's sides tilt every which way,
+  // and two-sided, those that turned their back to the eye were shaded from
+  // behind, dark specks in lines along both edges of the loop, like scratches.
+  var fob2FleshMat = new THREE.MeshStandardMaterial({ map: backColorTex, bumpMap: plainBumpTex, bumpScale: 1, roughness: 0.85 });
+  var fob2BackMat = new THREE.MeshStandardMaterial({ map: logo3Tex, bumpMap: logo3BumpTex, roughnessMap: logo3RoughTex, bumpScale: 2, roughness: 0.6 });   // the strap (its tongue) wears it too
+  // The wallet. Its exterior is 17 cm across, wider than the 10 cm leather
+  // texture, so its outside has a texture twice as wide (`wideTex`), the
+  // leather laid mirrored across the spine's middle, with the SLOU stamp on
+  // the front cover and the initials on the back cover, each low and centred
+  // on its stitched panel; mirrored, as the outside is seen from behind. The
+  // front cover is the left half seen from the inside (x < 0), as a book's.
+  function wideTex(srgb, span) {   // span: cm across (20 unless given)
+    span = span || 2 * TEX_SPAN;
+    var c = document.createElement('canvas'); c.width = Math.round(span / TEX_SPAN * TEX_N); c.height = TEX_N;
+    var tex = new THREE.CanvasTexture(c);
+    tex.repeat.set(1 / span, 1 / TEX_SPAN);
+    tex.offset.set(0.5, 0.5);
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (srgb) { tex.colorSpace = THREE.SRGBColorSpace; }
+    return tex;
+  }
+  var walOutTex = wideTex(true), walOutBump = wideTex(false), walOutRough = wideTex(false);
+  function paintWallet() {
+    pressLogo(walOutTex, walOutBump, walOutRough, null);
+    if (state.product === 'wallet') {
+      drawText(walOutTex.image.getContext('2d'), 'rgba(28,13,2,.62)');
+      drawText(walOutBump.image.getContext('2d'), '#000');
+    }
+  }
+  paintWallet();
+  var walInnerLogoTex = canvasTex(true), walInnerLogoBump = canvasTex(false), walInnerLogoRough = canvasTex(false);
+  pressLogo(walInnerLogoTex, walInnerLogoBump, walInnerLogoRough, -WAL_H / 2 + 1.2, true);
+  // Wallet Nr. 2: plain exterior and the stamp on the right front pocket.
+  // 24 cm across: the 20 cm one ran out short of the ends and smeared there
+  var w2OutTex = wideTex(true, 24), w2OutBump = wideTex(false, 24), w2OutRough = wideTex(false, 24);
+  var w2InnerTex = canvasTex(true), w2InnerBump = canvasTex(false), w2InnerRough = canvasTex(false);
+  [w2InnerTex, w2InnerBump, w2InnerRough].forEach(function (tex) { tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; });
+  var w2GrainTex = canvasTex(true), w2GrainBump = canvasTex(false);
+  [w2GrainTex, w2GrainBump].forEach(function (tex) { tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; });
+  var w2Grain = { col: w2GrainTex.image, bump: w2GrainBump.image };
+  var w2Colour = w2Grain.col.getContext('2d'), w2Relief = w2Grain.bump.getContext('2d');
+  w2Colour.drawImage(natural.col, 0, 0);
+  w2Relief.fillStyle = '#808080'; w2Relief.fillRect(0, 0, TEX_N, TEX_N);
+  w2Relief.globalAlpha = 0.85; w2Relief.drawImage(natural.bump, 0, 0); w2Relief.globalAlpha = 1;
+  function paintWallet2Stamp() {
+    pressLogo(w2OutTex, w2OutBump, w2OutRough, null, false, false, 1, 0, w2Grain);
+    pressLogo(w2InnerTex, w2InnerBump, w2InnerRough, -W2_H / 2 + 1.2, true, false, 1, 0, w2Grain);
+  }
+  paintWallet2Stamp();
+  var w2OutMat = new THREE.MeshStandardMaterial({ map: w2OutTex, bumpMap: w2OutBump, roughnessMap: w2OutRough, bumpScale: 2, roughness: 0.66 });
+  var walOutMat = new THREE.MeshStandardMaterial({ map: walOutTex, bumpMap: walOutBump, roughnessMap: walOutRough, bumpScale: 2, roughness: 0.6 });
+  // the inside: the natural leather (each piece's texture shifted onto it,
+  // see build), the flesh sides, and the edges as on keyfob Nr. 2 and card
+  // holder Nr. 2, their texture mirrored past the 10 cm rather than smeared
+  function mirrored(t) { var c = t.clone(); c.wrapS = c.wrapT = THREE.MirroredRepeatWrapping; c.needsUpdate = true; return c; }
+  var walBaseMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 0.8, roughness: 0.6 });
+  var walRightSlotMat = new THREE.MeshStandardMaterial({ map: walInnerLogoTex, bumpMap: walInnerLogoBump, roughnessMap: walInnerLogoRough, bumpScale: 2, roughness: 0.6 });
+  var walSlotMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 0.8, roughness: 0.6 });
+  var walFleshMat = new THREE.MeshStandardMaterial({ map: mirrored(backColorTex), bumpMap: mirrored(plainBumpTex), bumpScale: 1, roughness: 0.85 });
+  var walSlotFleshMat = new THREE.MeshStandardMaterial({ map: mirrored(backColorTex), bumpMap: mirrored(plainBumpTex), bumpScale: 1, roughness: 0.85 });
+  var w3LiningMat = walBaseMat.clone(), w3PocketMat = walSlotMat.clone();
+  w3LiningMat.map = w3PocketMat.map = mirrored(naturalTex);
+  w3LiningMat.bumpMap = w3PocketMat.bumpMap = mirrored(naturalBumpTex);
+  var w2LiningMat = new THREE.MeshStandardMaterial({ map: w2GrainTex, bumpMap: w2GrainBump, bumpScale: 0.8, roughness: 0.66 });
+  var w2SlotMat = w2LiningMat.clone();
+  var w2RightSlotMat = new THREE.MeshStandardMaterial({ map: w2InnerTex, bumpMap: w2InnerBump, roughnessMap: w2InnerRough, bumpScale: 2, roughness: 0.66 });
+  var w2ToneImage;
+  function loadWallet2Tone() {
+    if (w2ToneImage) { return; }
+    w2ToneImage = document.createElement('img');
+    w2ToneImage.onload = function () {
+      // Blend only broad tone from the Missouri reference into the procedural grain.
+      w2Colour.save();
+      w2Colour.globalAlpha = 0.68;
+      w2Colour.filter = 'grayscale(1) blur(10px)';
+      w2Colour.drawImage(w2ToneImage, -30, -30, TEX_N + 60, TEX_N + 60);
+      w2Colour.restore();
+      w2GrainTex.needsUpdate = true;
+      paintWallet2Stamp();
+    };
+    w2ToneImage.src = '/images/wallet-2-missouri-tone.jpg';
+  }
+  var walEdgeMat = new THREE.MeshPhysicalMaterial({ map: mirrored(fold2EdgeTex), bumpMap: mirrored(fold2EdgeBump), bumpScale: 1, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.5, vertexColors: true });
+  // Twisted waxed thread: diagonal plies wound round each stitch.
+  var plyTex = (function () {
+    // three plies round the thread; repeat set so they run at ~45 deg
+    var c = document.createElement('canvas'); c.width = 48; c.height = 48;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 48, 48);
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 5;
+    for (var k = -48; k < 96; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 48, 48); g.stroke(); }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1.2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  })();
+  // A waxed thread: the ply twist is there but shallow. At bumpScale 0.6 it read
+  // as a twisted rope rather than a smooth cord.
+  var threadMat = new THREE.MeshStandardMaterial({ roughness: 0.5, map: plyTex, bumpMap: plyTex, bumpScale: 0.25 });
+  // The leather pressed in around a hole: soft, because it is not a shape on
+  // the grain but the grain being pulled down towards the cut.
+  var slitAlpha = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'), grad = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    grad.addColorStop(0, '#fff'); grad.addColorStop(0.55, '#bbb'); grad.addColorStop(1, '#000');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  // The cut itself is solid, not a gradient: an iron cuts the leather rather
+  // than denting it, so the slit stays dark and sharp-edged at any zoom.
+  var holeMat = new THREE.MeshStandardMaterial({ color: 0x120b06, roughness: 0.9, side: THREE.DoubleSide });
+  // The metal is a flat band, so the room it reflects lands on one spot: at full
+  // metalness and mirror roughness the ring read as black plastic rather than
+  // nickel. Nine tenths metal with a satin roughness keeps the highlight but lets
+  // the band read as its finish.
+  var ringMat = new THREE.MeshStandardMaterial({ metalness: 0.9, roughness: 0.4 });
+  var RINGS = { silver: ['#d8d8dc', 0.40], brass: ['#c9a04a', 0.36], black: ['#1d1d1f', 0.48], gold: ['#e2c05a', 0.36] };
+
+  // The wire of a key ring: its flat section (a chamfered rectangle, `w` across
+  // and `t` thick) swept round the arc at radius `R` and capped at both ends.
+  // Built by hand: a lathe leaves those ends open, and a lathe's or a tube's
+  // section is round — the real ring is flat strip, its wide face outwards.
+  // `yAt(u)`, u running 0→1 over the sweep, is where the wire sits along the
+  // ring's axis as it winds: that one function is what makes the two turns a
+  // single spiral — both turns of the ring go through here, as one sweep.
+  //
+  // Each end is cut on the slant (`cut`: the outer face stops that much short
+  // of the inner one) and its corners rounded to `round`: the last few rings
+  // of the sweep close in on the section a quarter-circle at a time, the
+  // first of them set back by the slant, vertex by vertex. `wAt(u)` scales the
+  // wire's radial width `w` along the sweep (1 = full), and `oAt(u)` blends
+  // the section from its chamfered corners (0) to rounded ones (1), radius
+  // `ht * 0.75` — the oval the wire takes where it crosses the split.
+  function bandGeo(R, w, t, a0, span, yAt, cut, round, wAt, oAt) {
+    var hw = w / 2, ht = t / 2, ch = ht * 0.35, ro = ht * 0.75, M = 3;
+    // the section, CCW in (radial, axial): each corner M + 1 points, laid
+    // along the chamfer in `sec` and along the quarter-circle in `oval`
+    var sec = [], oval = [];
+    [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(function (c, ci) {
+      for (var k = 0; k <= M; k++) {
+        var f = k / M, a = (ci - 1 + f) * Math.PI / 2, a1 = ci * Math.PI / 2, a2 = (ci - 1) * Math.PI / 2,
+            cx = c[0] * (hw - ch), cy = c[1] * (ht - ch);
+        sec.push([cx + ch * ((1 - f) * Math.cos(a2) + f * Math.cos(a1)),
+                  cy + ch * ((1 - f) * Math.sin(a2) + f * Math.sin(a1))]);
+        oval.push([c[0] * (hw - ro) + ro * Math.cos(a), c[1] * (ht - ro) + ro * Math.sin(a)]);
+      }
+    });
+    var n = sec.length, v = [], idx = [], i, j, K = 4;
+    // one ring of the section: `back(j)` is how far vertex j sits in from the
+    // end of the sweep at `end` (0 or 1), `inset` how far it closes in
+    function ring(end, back, inset) {
+      for (var j = 0; j < n; j++) {
+        var d = back(j) / R, a = end ? a0 + span - d : a0 + d, u = (a - a0) / span,
+            sa = Math.sin(a), ca = Math.cos(a), y = yAt(u), o = oAt(u),
+            x = (sec[j][0] + (oval[j][0] - sec[j][0]) * o) * wAt(u),
+            z = sec[j][1] + (oval[j][1] - sec[j][1]) * o;
+        x = Math.sign(x) * (Math.abs(x) - inset);
+        z = Math.sign(z) * (Math.abs(z) - inset);
+        v.push((R + x) * sa, y + z, (R + x) * ca);
+      }
+    }
+    function slant(j) { return cut * (sec[j][0] + hw) / w; }   // 0 inside, `cut` outside
+    function tip(end, k) {                                      // the k-th ring of the rounding
+      var th = k / K * Math.PI / 2;
+      ring(end, function (j) { return slant(j) + round * (1 - Math.sin(th)); }, round * (1 - Math.cos(th)));
+    }
+    var body = (cut + round) / R, main = span - 2 * body,
+        steps = Math.max(8, Math.round(main * 128)), rings = 0;   // fine enough that the crossing reads as a curve, not facets
+    for (i = K; i >= 0; i--) { tip(0, i); rings++; }
+    for (i = 0; i <= steps; i++) {
+      var at = (body + main * i / steps) * R;
+      ring(0, function () { return at; }, 0);
+      rings++;
+    }
+    for (i = 0; i <= K; i++) { tip(1, i); rings++; }
+    steps = rings - 1;
+    for (i = 0; i < steps; i++) {
+      for (j = 0; j < n; j++) {
+        var k = (j + 1) % n, p = i * n + j, q = i * n + k,
+            r = (i + 1) * n + k, s = (i + 1) * n + j;
+        // wound so the surface faces outwards — and the section runs CCW in
+        // (radial, axial), which is what makes the end fans come out right
+        idx.push(p, r, q, p, s, r);
+      }
+    }
+    [0, steps].forEach(function (e, end) {
+      var mid = v.length / 3, c = [0, 0, 0];   // the fan's centre: the middle of the end ring
+      for (j = 0; j < n * 3; j++) { c[j % 3] += v[e * n * 3 + j] / n; }
+      v.push(c[0], c[1], c[2]);
+      for (j = 0; j < n; j++) {
+        var p = e * n + j, q = e * n + (j + 1) % n;
+        idx.push(mid, end === 0 ? p : q, end === 0 ? q : p);
+      }
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  function applyColors() {
+    var c = new THREE.Color(state.leather);
+    leatherMat.color.copy(c);
+    backMat.color.copy(c).multiplyScalar(0.9);
+    edgeMat.color.copy(c).multiplyScalar(0.55);
+    bodyGrainMat.color.copy(c).multiplyScalar(1.2);   // the natural map averages ~0.8
+    // the natural map is about 0.8 on average, so the colour is lifted to
+    // keep the chosen shade
+    fold2FrontMat.color.copy(c).multiplyScalar(1.2);
+    fold3FrontMat.color.copy(c).multiplyScalar(1.2);
+    fold2BackMat.color.copy(c).multiplyScalar(1.2);
+    var sc = new THREE.Color(state.second);
+    fob2FrontMat.color.copy(c).multiplyScalar(1.2);
+    fob2BackMat.color.copy(sc).multiplyScalar(1.2);
+    fob2FleshMat.color.copy(sc).multiplyScalar(0.9);
+    walOutMat.color.copy(c).multiplyScalar(1.2);
+    w2OutMat.color.copy(c).multiplyScalar(1.2);
+    walBaseMat.color.copy(c).multiplyScalar(1.2);
+    w2LiningMat.color.copy(c).multiplyScalar(1.2);
+    walFleshMat.color.copy(c).multiplyScalar(0.9);
+    walSlotMat.color.copy(new THREE.Color(state.pocket)).multiplyScalar(1.2);
+    walRightSlotMat.color.copy(walSlotMat.color);
+    w3LiningMat.color.copy(walBaseMat.color);
+    w3PocketMat.color.copy(walSlotMat.color);
+    w2SlotMat.color.copy(walSlotMat.color);
+    w2RightSlotMat.color.copy(w2SlotMat.color);
+    if (state.product === 'wallet2') { loadWallet2Tone(); }
+    walSlotFleshMat.color.copy(new THREE.Color(state.pocket)).multiplyScalar(0.9);
+    var pc = new THREE.Color(state.pocket);
+    pocketFrontMat.color.copy(pc).multiplyScalar(1.2);
+    pocketBackMat.color.copy(pc).multiplyScalar(1.2);
+    if (card5LogoMat) { card5LogoMat.color.copy(pocketFrontMat.color); }
+    pocketFleshMat.color.copy(pc).multiplyScalar(0.9);
+    threadMat.color.set(state.thread);
+    holeMat.color.copy(c).multiplyScalar(0.12);
+    dimpleMat.color.copy(c).multiplyScalar(0.3);
+    ringMat.color.set(RINGS[state.ring][0]);
+    ringMat.roughness = RINGS[state.ring][1];
+  }

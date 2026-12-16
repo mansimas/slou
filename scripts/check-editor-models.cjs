@@ -27,7 +27,7 @@ function geometryHash(children, skipColour) {
 async function check() {
   // The strip cutter must cover a flat piece exactly, with consistent winding
   // and shared vertices on internal edges, including duplicate/boundary cuts.
-  const view = fs.readFileSync(path.join(__dirname, '../views/pages/editor.ejs'), 'utf8');
+  const view = fs.readFileSync(path.join(__dirname, '../views/partials/editor/geometry-products.ejs'), 'utf8');
   const stripSource = view.slice(view.indexOf('  function w2SliceAt('), view.indexOf('  function k2Bend('));
   const cut = new Function('return (' + stripSource + ');')();
   let square = { P: [0,0,0, 3,0,0, 3,3,0, 0,3,0], Nm: [0,0,1, 0,0,1, 0,0,1, 0,0,1],

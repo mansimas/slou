@@ -1,0 +1,228 @@
+  // ---------- grid & measurements ----------
+  function mm(cm) { return +(cm * 10).toFixed(2) + ' mm'; }
+
+  var measures = new THREE.Group();
+  measures.visible = false;
+  scene.add(measures);
+
+  // Grid in the keyfob's plane, just behind it: 5 mm minor, 1 cm major lines.
+  var GRID = 40, gridZ = -THICK / 2 - 0.3;
+  [[GRID * 2, '#e2d6c2'], [GRID, '#bba88a']].forEach(function (g) {
+    var grid = new THREE.GridHelper(GRID, g[0], g[1], g[1]);
+    grid.rotation.x = Math.PI / 2;
+    grid.position.set(0, 1, gridZ);
+    measures.add(grid);
+  });
+
+  var dimMat = new THREE.LineBasicMaterial({ color: '#3b2f24' });
+  var labels = [];
+  var dims = new THREE.Group();   // the dimension lines, redrawn for each item
+  measures.add(dims);
+  function segs(list) {
+    var geo = new THREE.BufferGeometry().setFromPoints(list.map(function (p) { return new THREE.Vector3(p[0], p[1], 0); }));
+    dims.add(new THREE.LineSegments(geo, dimMat));
+  }
+  function label(text, x, y) {
+    var el = document.createElement('span');
+    el.className = 'kf__dim';
+    el.textContent = text;
+    var obj = new CSS2DObject(el);
+    obj.position.set(x, y, 0);
+    obj.visible = measures.visible;
+    labels.push(obj);
+    dims.add(obj);
+  }
+  function drawMeasures() {
+    // a CSS2DObject takes its label off the page when it is removed
+    dims.children.slice().forEach(function (c) { dims.remove(c); if (c.geometry) { c.geometry.dispose(); } });
+    labels.length = 0;
+    foldDims();
+    var card = state.product === 'card', fold = state.product === 'card2' || state.product === 'card3', fob2 = state.product === 'keyfob2', wallet = state.product === 'wallet', wal2 = state.product === 'wallet2';
+    var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
+    var W = wal3 ? W3_W : card5 ? CARD5_W : wal2 ? W2_L : wallet ? WAL_W : fob2 ? K2_W : fold ? FOLD_W : card ? CARD_W : KEY_W, H = wal3 ? W3_H : card5 ? CARD5_H : wal2 ? W2_H : wallet ? WAL_H : fob2 ? K2_H : fold ? FOLD_TOP - FOLD_BOT : card ? CARD_H : KEY_H;
+    var T = 0.12;  // end tick half-length
+    // width, under the piece
+    var wy = -H / 2 - 0.8;
+    segs([[-W / 2, wy], [W / 2, wy], [-W / 2, wy - T], [-W / 2, wy + T], [W / 2, wy - T], [W / 2, wy + T],
+          [-W / 2, -H / 2 - 0.15], [-W / 2, wy - 0.2], [W / 2, -H / 2 - 0.15], [W / 2, wy - 0.2]]);
+    label(mm(W), 0, wy);
+    // height, to the right
+    var hx = W / 2 + 0.8;
+    segs([[hx, -H / 2], [hx, H / 2], [hx - T, -H / 2], [hx + T, -H / 2], [hx - T, H / 2], [hx + T, H / 2],
+          [W / 2 + 0.15, -H / 2], [hx + 0.2, -H / 2], [W / 2 + 0.15, H / 2], [hx + 0.2, H / 2]]);
+    label(mm(H), hx, 0);
+    if (!card5 && !card && !fold && !fob2 && !wallet && !wal2 && !wal3) {
+      // hole, with a leader line out to the left
+      var c45 = Math.SQRT1_2 * HOLE_R;
+      segs([[-c45, HOLE_Y + c45], [-W / 2 - 0.5, HOLE_Y + 0.9], [-W / 2 - 0.5, HOLE_Y + 0.9], [-W / 2 - 1.1, HOLE_Y + 0.9]]);
+      label('\u00d8 ' + mm(HOLE_R * 2), -W / 2 - 1.6, HOLE_Y + 0.9);
+    }
+
+    var SPECS = { width: mm(W), height: mm(H), spacing: mm(STITCH_PITCH), inset: mm(STITCH_INSET),
+                  thickness: wal3 ? mm(W3_OUT + 3 * W3_IN) : card5 ? mm(2 * CARD5_T) + ' × 2' : wal2 ? mm(4 * W2_T) + ' (4 × ' + mm(W2_T) + ')' : wallet ? mm(WAL_EXT + 2 * WAL_IN) + ' (' + mm(WAL_EXT) + ' + 2 \u00d7 ' + mm(WAL_IN) + ')' : fob2 ? mm(2 * K2_T) + ' (2 \u00d7 ' + mm(K2_T) + ')' : fold ? mm(2 * FOLD_T) + ' (2 \u00d7 ' + mm(FOLD_T) + ')' : card ? mm(CARD_THICK) + ' (2 \u00d7 ' + mm(CARD_POCKET) + ' + 2 \u00d7 ' + mm(CARD_BODY) + ')' : mm(THICK),
+                  hole: wal3 || card5 || wallet || wal2 || fob2 ? '\u2014' : fold ? '\u00d8 ' + mm(2 * FOLD_HOLE) : card ? '\u2014' : '\u00d8 ' + mm(HOLE_R * 2) };
+    document.querySelectorAll('[data-spec]').forEach(function (dd) { dd.textContent = SPECS[dd.dataset.spec]; });
+  }
+  var KEY_W = W, KEY_H = H;
+  drawMeasures();
+
+  document.getElementById('kfMeasure').addEventListener('click', function (ev) {
+    var on = ev.currentTarget.getAttribute('aria-pressed') !== 'true';
+    ev.currentTarget.setAttribute('aria-pressed', String(on));
+    document.getElementById('kfSpecs').hidden = !on;
+    measures.visible = on;
+    if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { requestBuild(); }   // laid flat to be measured, opened again after
+    // CSS2D labels ignore their parent's visibility, so switch them one by one
+    labels.forEach(function (l) { l.visible = on; });
+    lockBtn.hidden = !on;
+    if (on) {
+      faceFront();
+    } else {
+      setLock(false);
+    }
+  });
+
+  // Face the keyfob straight on so the measurements read true.
+  function faceFront() {
+    controls.autoRotate = false;
+    camera.position.set(0, 0.3, state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? Math.max(22, fitDistance()) : 22);
+    controls.target.set(0, 0.3, 0);
+    camera.up.set(0, 1, 0);
+  }
+
+  // Locked top view: no rotating; a drag (one finger on touch) moves the
+  // image instead, and zoom goes in close enough to read the stitch spacing.
+  var lockBtn = document.getElementById('kfLock');
+  var hint = document.getElementById('kfHint');
+  function setLock(on) {
+    lockBtn.setAttribute('aria-pressed', String(on));
+    controls.enableRotate = !on;
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    controls.minDistance = on ? 2 : 7;
+    if (!on) { controls.target.set(0, centreY(), 0); }     // re-centre, panning is over
+    hint.textContent = on ? hint.dataset.pan : hint.dataset.rotate;
+    if (on) { faceFront(); }
+  }
+  lockBtn.addEventListener('click', function () {
+    setLock(lockBtn.getAttribute('aria-pressed') !== 'true');
+  });
+
+  document.getElementById('kfCenter').addEventListener('click', function () {
+    // Drain pending orbit/pan damping before restoring the initial view.
+    controls.autoRotate = false;
+    var damping = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    camera.up.set(0, 1, 0);
+    if (measures.visible) {
+      faceFront();
+    } else {
+      camera.position.set(4, 2, 19);
+      controls.target.set(0, centreY(), 0);
+      if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { fitView(); }
+    }
+    controls.update();
+    controls.enableDamping = damping;
+  });
+
+  // ---------- fullscreen ----------
+  var fullBtn = document.getElementById('kfFull');
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function setFull(on) {
+    stage.classList.toggle('is-full', on);
+    var label = on ? fullBtn.dataset.exit : fullBtn.dataset.enter;
+    fullBtn.setAttribute('aria-label', label);
+    fullBtn.title = label;
+  }
+  fullBtn.addEventListener('click', function () {
+    var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    if (fsElement()) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else if (stage.classList.contains('is-full')) {
+      setFull(false);                       // leaving the fallback
+    } else if (req) {
+      req.call(stage);
+    } else {
+      setFull(true);                        // no Fullscreen API: fixed overlay
+    }
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+    document.addEventListener(ev, function () { setFull(fsElement() === stage); });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && stage.classList.contains('is-full') && !fsElement()) { setFull(false); }
+  });
+
+  // ---------- ui ----------
+  var card3SlotStorage = 'slou-editor-card3-slot';
+  try {
+    var savedCard3Slot = window.localStorage.getItem(card3SlotStorage);
+    if (Object.prototype.hasOwnProperty.call(C3_OPENINGS, savedCard3Slot)) { state.card3Slot = savedCard3Slot; }
+  } catch (err) {}
+  document.querySelectorAll('#kfCard3SlotBox button').forEach(function (btn) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.value === state.card3Slot));
+  });
+  document.querySelectorAll('.kf__opts[data-group]').forEach(function (grp) {
+    grp.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) { return; }
+      if (state[grp.dataset.group] === btn.dataset.value) { return; }
+      grp.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
+      state[grp.dataset.group] = btn.dataset.value;
+      if (grp.dataset.group === 'card3Slot') {
+        try { window.localStorage.setItem(card3SlotStorage, state.card3Slot); } catch (err) {}
+      }
+      // the item and the shape are geometry; the rest is colour
+      if (grp.dataset.group === 'product') { setProduct(); } else if (['shape', 'slot', 'card3Slot'].includes(grp.dataset.group)) { requestBuild(); } else {
+        applyColors();
+        // the card holder's burnished edges carry their shades in the geometry
+        if (state.product !== 'keyfob' && (grp.dataset.group === 'leather' || grp.dataset.group === 'pocket' || grp.dataset.group === 'second')) { requestBuild(); }
+      }
+    });
+  });
+
+  // Keyfob or a card holder: the card holders have no shape choice and no
+  // ring, and only Nr. 1 has pockets of a second colour.
+  // The wallet is 17 cm across, far wider than the rest: on switching to it
+  // the camera steps back until all of it is in the window, whatever its
+  // shape (the owner, 2026-11-08: no zooming out by hand). Switching back, the
+  // others get the editor's usual distance again.
+  function fitDistance() {
+    var halfW = state.product === 'wallet2' ? 12.6 : 11, halfH = 7.2, t = Math.tan(camera.fov * Math.PI / 360);   // the open wallet and a margin, cm
+    return Math.max(halfH / t, halfW / (t * camera.aspect));
+  }
+  function fitView() {
+    var d = state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? fitDistance() : Math.hypot(4, 2, 19);
+    var dir = camera.position.clone().sub(controls.target).normalize();
+    controls.maxDistance = Math.max(30, d * 1.3);
+    camera.position.copy(controls.target).addScaledVector(dir, d);
+  }
+  function setProduct() {
+    foldDims();
+    var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
+    var card = wal3 || card5 || state.product === 'card' || state.product === 'card2' || state.product === 'card3' || state.product === 'wallet' || state.product === 'wallet2';   // no ring
+    document.getElementById('kfShapeBox').hidden = state.product !== 'keyfob';
+    document.getElementById('kfRingBox').hidden = card;
+    document.getElementById('kfTextBox').hidden = card5 || wal3;
+    document.getElementById('kfPocketBox').hidden = !wal3 && !card5 && state.product !== 'card' && state.product !== 'wallet' && state.product !== 'wallet2';   // the wallet's slots: the second colour
+    document.getElementById('kfCard3SlotBox').hidden = state.product !== 'card3';
+    document.getElementById('kfSlotBox').hidden = state.product !== 'wallet' && state.product !== 'wallet2';   // wallet Nr. 2's pockets take the same shapes
+    document.getElementById('kfSecondBox').hidden = state.product !== 'keyfob2';
+    ['kfTitle', 'kfLead'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.textContent = el.dataset[state.product];
+    });
+    if (state.text.trim()) { paintTextures(); }   // only initials move; blank grain is already painted
+    controls.target.y = centreY();
+    fitView();
+    requestBuild();
+    drawMeasures();
+  }
+
+  document.getElementById('kfText').addEventListener('input', function (ev) {
+    state.text = ev.target.value;
+    paintTextures();
+  });
