@@ -22,6 +22,7 @@
   "scripts": {
     "editor:warm": "node scripts/editor-models.cjs",
     "editor:check": "node scripts/check-editor-models.cjs",
+    "check:fast": "node scripts/check-editor-fast.cjs",
     "start": "NODE_ENV=production node app.js",
     "dev": "node app.js",
     "restart": "sails www --prod && pm2 reload slou",

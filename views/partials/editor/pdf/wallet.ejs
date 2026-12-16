@@ -1,0 +1,198 @@
+    function walletPattern() {
+      var holes = current.holes, chords = current.chords;
+      var CAP = 0.0353 * 0.37 / cfy;
+      function runOfK(k) { for (var r = 0; r < current.runs.length; r++) { if (k >= current.runs[r][0] && k <= current.runs[r][1]) { return r; } } return -1; }
+      function inner(k) { return current.frontRuns[runOfK(k)]; }
+      function slitAt(k, m) {
+        var dir = current.chordIn(k).clone().add(chords[k]).normalize(), sl = slit(dir, 1), p = holes[k];
+        var hx = m * sl.x * 0.8 * cfx, hy = sl.y * 0.8 * cfy;
+        doc.setLineWidth(0.45 * (cfx + cfy) / 2);
+        doc.line(X(m * p.x) - hx, Y(p.y) + hy, X(m * p.x) + hx, Y(p.y) - hy);
+      }
+      function outlineOf(shape, m) {
+        doc.setDrawColor(0); doc.setLineWidth(0.3);
+        poly(loopOf(shape).map(function (p) { return new THREE.Vector2(m * p.x, p.y); }));
+      }
+      // the holes on a piece: `mine(k)` says which; `light(k)` which are drawn lighter
+      function holesOn(mine, light, m) {
+        var ks = holes.map(function (p, k) { return k; }).filter(mine);
+        doc.setDrawColor(190); doc.setLineWidth(0.1);
+        for (var j = 1; j < ks.length; j++) {
+          if (ks[j] !== ks[j - 1] + 1 || runOfK(ks[j]) !== runOfK(ks[j - 1])) { continue; }
+          doc.line(X(m * holes[ks[j - 1]].x), Y(holes[ks[j - 1]].y), X(m * holes[ks[j]].x), Y(holes[ks[j]].y));
+        }
+        ks.forEach(function (k) {
+          var lt = light && light(k);
+          if (inner(k)) { doc.setDrawColor(lt ? 235 : 210, lt ? 150 : 40, lt ? 140 : 30); } else { doc.setDrawColor(lt ? 160 : 0); }
+          slitAt(k, m);
+        });
+        doc.setDrawColor(0);
+      }
+      // the number in a circle, the count, the thickness: down the middle
+      function marks(n, x, y, t) {
+        doc.setDrawColor(0); doc.setLineWidth(0.5);
+        doc.circle(X(x), Y(y) - 9, 3.3);
+        doc.setFontSize(14); doc.setTextColor(0);
+        doc.text(String(n), X(x), Y(y) - 9, { align: 'center', baseline: 'middle' });
+        doc.setFontSize(20); doc.text('× 1', X(x), Y(y), { align: 'center', baseline: 'middle' });
+        doc.setFontSize(12); doc.text('(' + mm(t) + ')', X(x), Y(y) + 8, { align: 'center', baseline: 'middle' });
+      }
+      var mid = WAL_SPINE + WAL_PW / 2, colW = WAL_PW * 10 * cfx, colGap = 10, left = (210 - 2 * colW - colGap) / 2;
+      var hB = WAL_H * 10 * cfy, hS = 0;
+      for (var t = 0; t <= WAL_PW; t += 0.05) { hS = Math.max(hS, walSlotTop(t) * 10 * cfy); }
+      var rowGap = 8, below = 297 - 40 - 12, top = headEnd + 6 + Math.max(0, (below - headEnd - 6 - hB - rowGap - hS) / 2);
+      var slotBot = top + hB + rowGap + hS;
+      [[-1, 1, 3], [1, 2, 4]].forEach(function (c) {
+        var sg = c[0], cx = sg < 0 ? left + colW / 2 : left + colW + colGap + colW / 2;
+        // the base
+        OX = cx - sg * mid * 10 * cfx; OY = top + WAL_H / 2 * 10 * cfy;
+        outlineOf(walShape('base', sg), 1);
+        holesOn(function (k) { return holes[k].x * sg > 0; }, function (k) { return walInSlot(holes[k].x, holes[k].y); }, 1);
+        // where the slot's top goes, for lining it up when gluing
+        doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+        var tp = [];
+        for (var t2 = 0; t2 <= WAL_PW + 1e-9; t2 += 0.1) { tp.push([sg * (WAL_W / 2 - t2), -WAL_H / 2 + walSlotTop(t2)]); }
+        tp.reduce(function (a, b) { doc.line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1])); return b; });
+        doc.setLineDashPattern([], 0);
+        marks(c[1], sg * mid, -1.2, WAL_IN);
+        // and the slot under it
+        OY = slotBot - WAL_H / 2 * 10 * cfy;
+        outlineOf(walShape(state.slot, sg), 1);
+        holesOn(function (k) { return holes[k].x * sg > 0 && walInSlot(holes[k].x, holes[k].y); }, null, 1);
+        marks(c[2], sg * mid, -2.6, WAL_IN);
+      });
+      // sizes: a base's width over it and height down its side, a slot's
+      // width under it and its outer and inner heights beside it
+      doc.setFontSize(7); doc.setTextColor(90); doc.setDrawColor(120); doc.setLineWidth(0.15);
+      dimH(left, left + colW, top - 4, mm(WAL_PW), -1);
+      dimV(left - 5, top, top + hB, mm(WAL_H), -1);
+      var R0 = left + colW + colGap, R1 = R0 + colW;
+      dimH(R0, R1, slotBot + 4, mm(WAL_PW), 1);
+      dimV(R1 + 5, slotBot - walSlotTop(0) * 10 * cfy, slotBot, mm(walSlotTop(0)), 1);
+      if (walSlotTop(WAL_PW) !== walSlotTop(0)) { dimV(R0 - 4, slotBot - walSlotTop(WAL_PW) * 10 * cfy, slotBot, mm(walSlotTop(WAL_PW)), -1); }
+      rulers();
+
+      // page 2: the exterior, seen from outside, with the legend and specs
+      doc.addPage();
+      doc.setFontSize(18); doc.setTextColor(40, 36, 31);
+      doc.text('SLOU - ' + WL.patternTitle, 105, 20, { align: 'center' });
+      var top2 = 34;
+      OX = 105; OY = top2 + WAL_H / 2 * 10 * cfy;
+      outlineOf(walShape('ext'), -1);
+      holesOn(function (k) { return !inner(k); }, null, -1);
+      // and the hole by each U end the wrap goes down through, against the inner pieces' end
+      (current.spine || []).forEach(function (h) {
+        doc.setDrawColor(190); doc.setLineWidth(0.1);
+        doc.line(X(-h.from.x), Y(h.from.y), X(-h.p.x), Y(h.p.y));
+        var sl = slit(h.dir, 1), hx = -sl.x * 0.8 * cfx, hy = sl.y * 0.8 * cfy;
+        doc.setDrawColor(0); doc.setLineWidth(0.45 * (cfx + cfy) / 2);
+        doc.line(X(-h.p.x) - hx, Y(h.p.y) + hy, X(-h.p.x) + hx, Y(h.p.y) - hy);
+      });
+      // the spine: where the bases' inner edges come
+      doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+      [-1, 1].forEach(function (sg) { doc.line(X(sg * WAL_SPINE), Y(WAL_H / 2), X(sg * WAL_SPINE), Y(-WAL_H / 2)); });
+      doc.setLineDashPattern([], 0);
+      marks(5, mid, 0.6, WAL_EXT);   // on the front cover: the right half, seen from outside
+      var L = textLayout();
+      if (L) {   // the initials, as a stamping guide, on the back cover
+        doc.setTextColor(150);
+        doc.setFontSize(L.size * 10 * cfy * 72 / 25.4);
+        doc.text(L.txt, X(-L.x), Y(L.y), { align: 'center', baseline: 'middle' });
+      }
+      doc.setFontSize(7); doc.setTextColor(90); doc.setDrawColor(120); doc.setLineWidth(0.15);
+      dimH(X(-WAL_W / 2), X(WAL_W / 2), top2 - 4, mm(WAL_W), -1);
+      dimV(X(-WAL_W / 2) - 5, Y(WAL_H / 2), Y(-WAL_H / 2), mm(WAL_H), -1);
+      dimH(X(-WAL_SPINE), X(WAL_SPINE), Y(-WAL_H / 2) + 4, mm(2 * WAL_SPINE), 1);
+      // the legend on the left, the specs on the right
+      var y0 = Y(-WAL_H / 2) + 16;
+      lx = 20; rx = 100; ly = y0;
+      doc.setFontSize(9); doc.setTextColor(40, 36, 31);
+      key(function (x, y) { doc.setDrawColor(0); doc.setLineWidth(0.3); doc.line(x, y, x + 8, y); }, P.cut);
+      key(function (x, y) { doc.setDrawColor(0); doc.setLineWidth(0.45); doc.line(x + 3.4, y - 0.6, x + 4.6, y + 0.6); }, C.holes);
+      key(function (x, y) { doc.setDrawColor(210, 40, 30); doc.setLineWidth(0.45); doc.line(x + 3.4, y - 0.6, x + 4.6, y + 0.6); }, WL.innerSeam);
+      key(function (x, y) {
+        doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+        doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0);
+      }, WL.slotLine + '; ' + WL.spine.charAt(0).toLowerCase() + WL.spine.slice(1));
+      lx = 118; rx = 195; ly = y0;
+      var sl = walSlotTop(0) === walSlotTop(WAL_PW) ? mm(walSlotTop(0)) : mm(walSlotTop(0)) + ' / ' + mm(walSlotTop(WAL_PW));
+      table([
+        ['1, 2 - ' + WL.base, mm(WAL_PW) + ' × ' + mm(WAL_H) + ', ' + mm(WAL_IN)],
+        ['3, 4 - ' + WL.slot, mm(WAL_PW) + ' × ' + sl + ', ' + mm(WAL_IN)],
+        ['5 - ' + WL.outer, mm(WAL_W) + ' × ' + mm(WAL_H) + ', ' + mm(WAL_EXT)],
+        [WL.slotShape, pressedLabel('slot')],
+        [M.spacing, mm(STITCH_PITCH)],
+        [M.inset, mm(STITCH_INSET)],
+        [P.leather, cap(C.vegtan)],
+        [P.thread, cap(C.threadSize)],
+      ].concat(L ? [[P.initials, L.txt]] : []));
+
+      // page 3: the finished wallet, as the card holders' page 2
+      legendPage = function () {
+        doc.setFontSize(18); doc.setTextColor(40, 36, 31);
+        doc.text('SLOU - ' + WL.patternTitle, 105, 20, { align: 'center' });
+        doc.setFontSize(13);
+        doc.text(C.recommend, 105, 28, { align: 'center' });
+        // a still of the 3D model, open as in the editor, no perspective,
+        // seen from in front, a little from the right and above
+        var keyL = new THREE.DirectionalLight(0xfff3e0, 1.6);
+        keyL.position.set(-4, 7, 9);
+        var IW = 1600, IH = 1100, PX = 6, PY = 34, PW = 126, PH = PW * IH / IW;
+        var was = { ratio: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()),
+          clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), measures: measures.visible };
+        var TURN = 22 * Math.PI / 180, RISE = 16 * Math.PI / 180, DIST = 57, FW = 21.5, FH = FW * IH / IW, FX = -0.2, FY = -0.3;
+        var view = new THREE.OrthographicCamera(FX - FW / 2, FX + FW / 2, FY + FH / 2, FY - FH / 2, DIST - 20, DIST + 20);
+        view.position.set(Math.sin(TURN) * Math.cos(RISE) * DIST, Math.sin(RISE) * DIST, Math.cos(TURN) * Math.cos(RISE) * DIST);
+        view.lookAt(0, 0, 0.6); view.updateMatrixWorld();
+        var flat = measures.visible;
+        if (flat) { measures.visible = false; build(); }   // open, as it is seen
+        scene.add(keyL);
+        renderer.setPixelRatio(1); renderer.setSize(IW, IH, false); renderer.setClearColor(0xffffff, 1);
+        renderer.render(scene, view);
+        var shot = renderer.domElement.toDataURL('image/jpeg', 0.92);
+        scene.remove(keyL); measures.visible = was.measures;
+        if (flat) { build(); }
+        renderer.setPixelRatio(was.ratio); renderer.setSize(was.size.x, was.size.y, false); renderer.setClearColor(was.clear, was.alpha);
+        renderer.render(scene, camera);
+        doc.addImage(shot, 'JPEG', PX, PY, PW, PH);
+        // a point of the flat wallet, where it lands on the page once opened
+        function proj(x, y, z) {
+          var b = walBend(x, z, WAL_OPEN), q = new THREE.Vector3(b.x, y, b.z).project(view);
+          return [PX + (q.x + 1) / 2 * PW, PY + (1 - q.y) / 2 * PH];
+        }
+        var E = WAL_W / 2, seamX = E - STITCH_INSET;
+        var notes = [
+          [WL.outer, mm(WAL_EXT), proj(E - 0.03, 1.0, -WAL_EXT / 2)],
+          [WL.base + ', ' + WL.slot.toLowerCase(), mm(WAL_IN), proj(E - 0.03, 4.3, WAL_IN / 2), proj(E - 0.03, 2.3, WAL_IN * 1.5)],   // one leader to each, above the exterior's
+          [M.spacing, mm(STITCH_PITCH), proj(seamX, -0.8, 2 * WAL_IN)],
+          [P.thread, cap(C.threadSize), proj(seamX, -2.4, 2 * WAL_IN)],
+          [M.inset, mm(STITCH_INSET), proj(E - STITCH_INSET / 2, -3.8, 2 * WAL_IN)],
+        ].sort(function (u, v) { return u[2][1] - v[2][1]; });
+        var cx = 142, cr = 200, y = 30;
+        doc.setFontSize(9);
+        notes.forEach(function (r) {
+          y = Math.max(y + 9, r[2][1] - 6);
+          doc.setTextColor(110, 100, 90); doc.text(r[0], cx, y);
+          doc.setTextColor(40, 36, 31); doc.text(r[1], cr, y, { align: 'right' });
+          r.slice(2).forEach(function (a) {   // white halo, then the leader and its dot
+            doc.setDrawColor(255); doc.setLineWidth(0.6); doc.line(cx - 2, y - 1, a[0], a[1]);
+            doc.setFillColor(255); doc.circle(a[0], a[1], 0.95, 'F');
+            doc.setDrawColor(120); doc.setLineWidth(0.15); doc.line(cx - 2, y - 1, a[0], a[1]);
+            doc.setFillColor(0); doc.circle(a[0], a[1], 0.5, 'F');
+          });
+        });
+        var rest = [[WL.openSize, mm(WAL_W) + ' × ' + mm(WAL_H)], [WL.slotShape, pressedLabel('slot')], [P.leather, cap(C.vegtan)]];
+        if (L) { rest.push([P.initials, L.txt]); }
+        y += 5;
+        doc.setDrawColor(170); doc.setLineWidth(0.2); doc.line(cx, y, cr, y);
+        rest.forEach(function (r) {
+          y += 6;
+          doc.setTextColor(110, 100, 90); doc.text(r[0], cx, y);
+          doc.setTextColor(40, 36, 31); doc.text(r[1], cr, y, { align: 'right' });
+        });
+        processPages(C.process, WL.steps.map(function (st) { return typeof st === 'number' ? C.process.steps[st] : st; }), Math.max(PY + PH, y) + 8);
+      };
+    }
+
+    // legend lines and the specs table, shared by both items
+    var lx = 118, rx = 195, ly = 70;

@@ -14,13 +14,15 @@ function getVersion() {
     ['views/pages/editor.ejs', 'assets/js/editor-model-codec.mjs', 'scripts/editor-models.cjs', 'api/services/EditorModelService.js', 'package.json'].forEach((name) => {
       hash.update(fs.readFileSync(path.join(root, name)));
     });
-    var partialsDir = path.join(root, 'views/partials/editor');
-    if (fs.existsSync(partialsDir)) {
-      fs.readdirSync(partialsDir).sort().forEach((name) => {
-        hash.update(name);
-        hash.update(fs.readFileSync(path.join(partialsDir, name)));
+    function hashDir(dir) {
+      if (!fs.existsSync(dir)) { return; }
+      fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).forEach((entry) => {
+        var full = path.join(dir, entry.name);
+        if (entry.isDirectory()) { hashDir(full); }
+        else { hash.update(path.relative(root, full)); hash.update(fs.readFileSync(full)); }
       });
     }
+    hashDir(path.join(root, 'views/partials/editor'));
     version = hash.digest('hex').slice(0, 16);
   }
   return version;
@@ -37,14 +39,14 @@ function variants() {
         product === 'wallet2' && slot === 'straight' ? 'wallet2-straight-lowered-lining-' + (flat ? 'flat' : 'open') :
         product === 'wallet2' && slot === 'slanted' ? 'wallet2-slanted-rounded-lining-' + (flat ? 'flat' : 'open') :
         product === 'wallet2' ? 'wallet2-draped-card-' + slot + '-' + (flat ? 'flat' : 'open') :
-        product + '-' + (product === 'keyfob' ? shape : product.indexOf('wallet') === 0 || product === 'card3' ? slot : 'default') + '-' + (flat ? 'flat' : 'open') });
+        product + '-' + (product === 'keyfob' ? shape : (product === 'wallet' || product === 'wallet2') ? slot : product === 'card3' ? slot : 'default') + '-' + (flat ? 'flat' : 'open') });
   }
   // The heaviest default first, then every shape and open/flat wallet variant.
   add('wallet2', null, 'curved');
-  ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'wallet', 'wallet2'].forEach((product) => {
+  ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2', 'wallet3'].forEach((product) => {
     if (product === 'keyfob') { ['arch', 'rect', 'point'].forEach((shape) => { add(product, shape); }); }
     else if (product === 'card3') { ['curved', 'straight', 'u', 'v', 'diagonal'].forEach((slot) => { add(product, null, slot); }); }
-    else if (product.indexOf('wallet') === 0) {
+    else if (product === 'wallet' || product === 'wallet2') {
       ['curved', 'straight', 'slanted', 'sloped'].forEach((slot) => {
         if (product !== 'wallet2' || slot !== 'curved') { add(product, null, slot); }
         add(product, null, slot, true);

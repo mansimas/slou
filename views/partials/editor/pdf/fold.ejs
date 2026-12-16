@@ -1,0 +1,153 @@
+    function foldPattern() {
+      var holes = current.holes, chords = current.chords;
+      // Nr. 3: the piece centred on the page, the legend and specs under it (the owner, 2026-11-09)
+      OX = fold3 ? 105 : 62; OY = headEnd + 9 + FOLD_L * 10 * cfy;   // y = 0 (the fold) on the page
+      doc.setDrawColor(0); doc.setLineWidth(0.3);
+      poly(loopOf(foldOutline(true)));
+      if (FOLD_HOLE) { doc.ellipse(X(0), Y(0), FOLD_HOLE * 10 * cfx, FOLD_HOLE * 10 * cfy); }
+      doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+      [-1, 1].forEach(function (m) { doc.line(X(m * FOLD_HOLE), Y(0), X(m * FOLD_GAP), Y(0)); });
+      doc.setLineDashPattern([], 0);
+      // folded y -> flat s on each half (m = 1 the front, -1 the back)
+      function flatS(y, m) { return m * (y - FOLD_YC + FOLD_B); }
+      [1, -1].forEach(function (m) {
+        current.runs.forEach(function (r) {
+          doc.setDrawColor(190); doc.setLineWidth(0.1);
+          for (var k = r[0]; k < r[1]; k++) { doc.line(X(holes[k].x), Y(flatS(holes[k].y, m)), X(holes[k + 1].x), Y(flatS(holes[k + 1].y, m))); }
+          doc.setDrawColor(0);
+          for (k = r[0]; k <= r[1]; k++) {
+            var dir = current.chordIn(k).clone().add(chords[k]).normalize(), sl = slit(dir, 1);
+            var hx = sl.x * 0.8 * cfx, hy = m * sl.y * 0.8 * cfy, px = X(holes[k].x), py = Y(flatS(holes[k].y, m));
+            doc.setLineWidth(0.45 * (cfx + cfy) / 2);
+            doc.line(px - hx, py + hy, px + hx, py - hy);   // drawn 1.6 mm, like the other patterns'
+          }
+        });
+      });
+      // how many, and the leather's thickness, inside the front half
+      doc.setTextColor(0); doc.setFontSize(20);
+      var cy0 = fold3 ? 3.6 : 5.6;   // Nr. 3: under the front's waist
+      doc.text('× 1', X(0), Y(cy0), { align: 'center', baseline: 'middle' });
+      doc.setFontSize(12);
+      doc.text('(' + mm(FOLD_T) + ')', X(0), Y(cy0) + 8, { align: 'center', baseline: 'middle' });
+      var L = textLayout();
+      if (L) {
+        doc.setTextColor(150);
+        doc.setFontSize(L.size * 10 * cfy * 72 / 25.4);
+        // on the back half (the owner, 2026-10-29), turned half round: folded
+        // over, it then reads the right way up seen from the back
+        // (jsPDF does not centre turned text, so it starts half its width right)
+        doc.text(L.txt, X(L.x) + doc.getTextWidth(L.txt) / 2, Y(flatS(L.y, -1)), { baseline: 'middle', angle: 180 });
+      }
+      // sizes: the width under it, the whole length on the left, one half and
+      // the thumb hole on the right
+      doc.setFontSize(7); doc.setTextColor(90); doc.setDrawColor(120); doc.setLineWidth(0.15);
+      dimH(X(-FOLD_W / 2), X(FOLD_W / 2), Y(-FOLD_L) + 4, mm(FOLD_W), 1);
+      dimV(X(-FOLD_W / 2) - 5, Y(FOLD_L), Y(-FOLD_L), mm(2 * FOLD_L), -1);
+      dimV(X(FOLD_W / 2) + 5, Y(FOLD_L), Y(0), mm(FOLD_L), 1);
+      if (FOLD_HOLE) dimH(X(-FOLD_HOLE), X(FOLD_HOLE), Y(-FOLD_HOLE) + 4, '\u00d8 ' + mm(2 * FOLD_HOLE), 1);
+      if (fold3) {
+        var opening = card3Opening();
+        dimV(X(opening.x) + 4, Y(FOLD_L), Y(FOLD_L - opening.depth), mm(opening.depth), 1);
+      }
+
+      // legend and specs on the right (Nr. 3, 100 mm wide: moved right, clear of the half's size)
+      if (fold3) { lx = 22; rx = 100; ly = Y(-FOLD_L) + 16; }   // the legend under the piece, on the left
+      var ly0 = ly;
+      doc.setFontSize(9); doc.setTextColor(40, 36, 31);
+      key(function (x, y) { doc.setDrawColor(0); doc.setLineWidth(0.3); doc.line(x, y, x + 8, y); }, P.cut);
+      key(function (x, y) { doc.setDrawColor(0); doc.setLineWidth(0.45); doc.line(x + 3.4, y - 0.6, x + 4.6, y + 0.6); }, C.holes);
+      key(function (x, y) {
+        doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+        doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0);
+      }, C2.fold);
+      if (fold3) { lx = 112; rx = 190; ly = ly0; } else { ly += 4; }   // Nr. 3: the specs beside the legend
+      var rows = [
+        [M.width + ' × ' + M.height, mm(FOLD_W) + ' × ' + mm(FOLD_L)],
+        [M.thickness, mm(FOLD_T)],
+        [M.spacing, mm(STITCH_PITCH)],
+        [M.inset, mm(STITCH_INSET)],
+        [P.leather, cap(C.vegtan)],
+        [P.thread, cap(C.threadSize)],
+      ];
+      if (L) { rows.push([P.initials, L.txt]); }
+      table(rows);
+
+      // Page 2, as Nr. 1's (the owner, 2026-10-29: made after it): the
+      // finished card holder, the specs with leaders to it, and the owner's
+      // work process, the steps Nr. 1 shares taken from Nr. 1's own
+      // (C2.steps: a number is one of Nr. 1's steps).
+      legendPage = function () {
+        doc.setFontSize(18); doc.setTextColor(40, 36, 31);
+        doc.text('SLOU - ' + C2.patternTitle, 105, 20, { align: 'center' });
+        doc.setFontSize(13);
+        doc.text(C.recommend, 105, 28, { align: 'center' });
+        // A still of the 3D model, with its two cards, seen as Nr. 1's is: no
+        // perspective, turned 15° so the right edge and its two layers show.
+        // With the SLOU stamp: the owner wants it kept here (2026-10-29).
+        var key = new THREE.DirectionalLight(0xfff3e0, 2.4);
+        key.position.set(-4, 7, 9);
+        var IW = 1000, IH = fold3 ? 1000 : 1600, PX = 8, PY = 30, PW = 118, PH = PW * IH / IW;
+        var was = { ratio: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()),
+          clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), measures: measures.visible };
+        var TURN = 15 * Math.PI / 180, RISE = 6 * Math.PI / 180, DIST = 57, FW = fold3 ? 11.6 : 8.2, FH = FW * IH / IW, FX = 0.07, FY = 0.03;
+        var view = new THREE.OrthographicCamera(FX - FW / 2, FX + FW / 2, FY + FH / 2, FY - FH / 2, DIST - 15, DIST + 15);
+        view.position.set(Math.sin(TURN) * Math.cos(RISE) * DIST, Math.sin(RISE) * DIST, Math.cos(TURN) * Math.cos(RISE) * DIST);
+        view.lookAt(0, 0, 0); view.updateMatrixWorld();
+        scene.add(key); measures.visible = false;
+        renderer.setPixelRatio(1); renderer.setSize(IW, IH, false); renderer.setClearColor(0xffffff, 1);
+        renderer.render(scene, view);
+        var shot = renderer.domElement.toDataURL('image/jpeg', 0.92);
+        scene.remove(key); measures.visible = was.measures;
+        renderer.setPixelRatio(was.ratio); renderer.setSize(was.size.x, was.size.y, false); renderer.setClearColor(was.clear, was.alpha);
+        renderer.render(scene, camera);
+        doc.addImage(shot, 'JPEG', PX, PY, PW, PH);
+        function proj(x, y, z) {
+          var q = new THREE.Vector3(x, y, z).project(view);
+          return [PX + (q.x + 1) / 2 * PW, PY + (1 - q.y) / 2 * PH];
+        }
+        // the specs beside it, as on Nr. 1: leaders to the part each is about,
+        // sorted so none cross, and the rest under a rule
+        var E = FOLD_W / 2, seamX = E - STITCH_INSET;
+        var notes = [
+          [C2.piece, mm(FOLD_T), proj(E - 0.02, 2.0, FOLD_T / 2), proj(E - 0.02, 1.8, -FOLD_T / 2)],   // a leader to each half
+          [M.spacing, mm(STITCH_PITCH), proj(seamX, -0.7, FOLD_T)],
+          [P.thread, cap(C.threadSize), proj(seamX, -1.2, FOLD_T)],
+          [M.inset, mm(STITCH_INSET), proj(E - STITCH_INSET / 2, -1.7, FOLD_T)],
+        ].sort(function (u, v) { return u[2][1] - v[2][1]; });
+        var cx = 142, cr = 200, y = 0;
+        doc.setFontSize(9);
+        notes.forEach(function (r) {
+          y = Math.max(y + 9, r[2][1] - 18);
+          doc.setTextColor(110, 100, 90); doc.text(r[0], cx, y);
+          doc.setTextColor(40, 36, 31); doc.text(r[1], cr, y, { align: 'right' });
+          r.slice(2).forEach(function (a) {   // white halo, then the leader and its dot
+            doc.setDrawColor(255); doc.setLineWidth(0.6); doc.line(cx - 2, y - 1, a[0], a[1]);
+            doc.setFillColor(255); doc.circle(a[0], a[1], 0.95, 'F');
+            doc.setDrawColor(120); doc.setLineWidth(0.15); doc.line(cx - 2, y - 1, a[0], a[1]);
+            doc.setFillColor(0); doc.circle(a[0], a[1], 0.5, 'F');
+          });
+        });
+        var rest = [[M.width + ' × ' + M.height, mm(FOLD_W) + ' × ' + mm(FOLD_L)], [C2.notch, '\u00d8 ' + mm(2 * FOLD_HOLE)], [P.leather, cap(C.vegtan)]];
+        if (L) { rest.push([P.initials, L.txt]); }
+        y += 5;
+        doc.setDrawColor(170); doc.setLineWidth(0.2); doc.line(cx, y, cr, y);
+        rest.forEach(function (r) {
+          y += 6;
+          doc.setTextColor(110, 100, 90); doc.text(r[0], cx, y);
+          doc.setTextColor(40, 36, 31); doc.text(r[1], cr, y, { align: 'right' });
+        });
+        // Nr. 3's steps: a number is Nr. 1's step, {c2: n} Nr. 2's own
+        var stepOf = function (st) { return typeof st === 'number' ? C.process.steps[st] : st.c2 !== undefined ? stepOf(I18N.card2.steps[st.c2]) : st; };
+        processPages(C.process, C2.steps.map(stepOf), Math.max(PY + PH, y) + 8);
+      };
+    }
+
+    // The wallet (the owner, 2026-11-08), laid out like card holder Nr. 1's:
+    // page 1 the two bases on top, each slot under its base, all seen from
+    // the grain side as they lie inside; page 2 the exterior, seen from its
+    // grain side (the outside, so mirrored), with the legend and the specs
+    // under it; page 3 the finished wallet and the work process. Each piece
+    // carries its number, the count and its thickness inside it, and the
+    // holes it is pricked with: the U through all the layers, and in red the
+    // inner seam that sews each slot to its base first. On a base the holes the
+    // slot covers are lighter: those are pricked through both.

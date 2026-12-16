@@ -1,0 +1,86 @@
+    if (card5) {
+      fob.add(card5Body());
+      yield 42;
+      var pocket5 = loopOf(card5Contour(true));
+      var pocket5Mesh = leatherPiece([pocket5], CARD5_T, 1.5 * CARD5_T, card5EdgeStack,
+        [pocketFrontMat, pocketEdgeMat, pocketFleshMat], withCore(state.pocket, 1.1), null, null, null, 2 * CARD5_T);
+      var pocketData = card5Across(pocket5Mesh.geometry, true);
+      pocket5Mesh.geometry.dispose();
+      for (var v = 0; v < pocketData.P.length; v += 3) {
+        var px5 = pocketData.P[v], py5 = pocketData.P[v + 1];
+        pocketData.P[v + 2] += card5PocketRadius(px5, py5) - CARD5_T / 2;
+        card5Normal(pocketData, v, px5, py5, card5PocketRadius);
+        var plen = Math.hypot(pocketData.Nm[v], pocketData.Nm[v + 1], pocketData.Nm[v + 2]) || 1;
+        pocketData.Nm[v] /= plen;
+        pocketData.Nm[v + 1] /= plen;
+        pocketData.Nm[v + 2] /= plen;
+        pocketData.U[v / 3 * 2] *= 0.9;
+        pocketData.U[v / 3 * 2 + 1] -= CARD5_POCKET_UV_Y;
+      }
+      pocket5Mesh.geometry = k2Geo(pocketData);
+      pocket5Mesh.position.y = -CARD5_BEND - CARD5_SHIFT;
+      var rear5 = pocket5Mesh.clone();
+      rear5.rotation.y = Math.PI;
+      if (!card5LogoMat) {
+        var stampCol = canvasTex(true), stampBump = canvasTex(false), stampRough = canvasTex(false);
+        var notchY = card5Contour(true).curves[3].getPoint(0.5).y;
+        pressLogo(stampCol, stampBump, stampRough, notchY + 0.65 - CARD5_POCKET_UV_Y, true);
+        card5LogoMat = new THREE.MeshStandardMaterial({
+          map: stampCol, bumpMap: stampBump, roughnessMap: stampRough, bumpScale: 2, roughness: 0.6
+        });
+      }
+      card5LogoMat.color.copy(pocketFrontMat.color);
+      rear5.material = [card5LogoMat, pocketEdgeMat, pocketFleshMat];
+      fob.add(pocket5Mesh, rear5);
+
+      var sides5 = card5Runs();
+      holesAt = sides5.flat().map(function (p) {
+        return new THREE.Vector2(p.x, p.y - CARD5_BEND - CARD5_SHIFT);
+      });
+      runs = [[0, sides5[0].length - 1], [sides5[0].length, holesAt.length - 1]];
+    } else if (fob2) {
+      // Keyfob Nr. 2: two layers glued all round, so the whole edge is one
+      // dome across both, each layer in its own colour with the glue line
+      // between, natural and worked with Tokonole as on card holder Nr. 2,
+      // the cut core lighter (withCore). The front carries the initials, the
+      // back the SLOU stamp; the back's tongue (k2Bend) runs on out of its
+      // top, round the ring and back down between the layers.
+      var body2 = loopOf(outline('stadium', 0)), all = function () { return 1; };
+      var flatFront = leatherPiece([body2], K2_T, K2_T / 2, all, [], withCore(state.leather, 1.27), null, null, null, K2_T);
+      // cut finer over the strap's end and its easing, then lifted over it
+      // any edge that passes over that box, not only one ending in it: a long
+      // edge crossing it from outside stayed flat under the lift and showed as
+      // a straight line across the front (the owner, 2026-11-02)
+      var rx = K2_TAB_W / 2 + 0.35, ry = K2_H / 2 - K2_TAB_IN - 0.45;
+      var fd = k2Split(flatFront.geometry, function (ya, yb, xa, xb) {
+        return Math.min(xa, xb) < rx && Math.max(xa, xb) > -rx && Math.max(ya, yb) > ry && Math.hypot(xa - xb, ya - yb) > 0.08;
+      });
+      for (var fv = 0; fv < fd.P.length / 3; fv++) {
+        var px = fd.P[fv * 3], py = fd.P[fv * 3 + 1], lz = k2Lift(px, py);
+        if (!lz) { continue; }
+        fd.P[fv * 3 + 2] += lz;
+        var gx = (k2Lift(px + 0.004, py) - k2Lift(px - 0.004, py)) / 0.008, gy = (k2Lift(px, py + 0.004) - k2Lift(px, py - 0.004)) / 0.008;
+        var nz = fd.Nm[fv * 3 + 2];
+        fd.Nm[fv * 3] -= nz * gx; fd.Nm[fv * 3 + 1] -= nz * gy;
+        var nl = Math.hypot(fd.Nm[fv * 3], fd.Nm[fv * 3 + 1], fd.Nm[fv * 3 + 2]) || 1;
+        fd.Nm[fv * 3] /= nl; fd.Nm[fv * 3 + 1] /= nl; fd.Nm[fv * 3 + 2] /= nl;
+      }
+      fob.add(new THREE.Mesh(k2Geo(fd), [fob2FrontMat, fold2EdgeMat, backMat]));
+      flatFront.geometry.dispose();
+      // The back: the same stadium narrowing at the top into its tongue
+      // through two rounded shoulders (k2BackShape), cut flat in one piece
+      // with the tongue, as on the pattern, and then bent round the ring and
+      // back down between the layers (k2Bend). Below the front's outline its
+      // edge is the glued stack's dome; the shoulders and the tongue's sides
+      // stand free, each with its own rounding.
+      var sc2 = K2_H / 2 - K2_W / 2, kp = strapPath();
+      var back2 = loopOf(k2BackShape(K2_STUB + kp[kp.length - 1].s));
+      var backStack = function (p) {
+        var yF = Math.abs(p.x) < K2_W / 2 ? sc2 + Math.sqrt(Math.pow(K2_W / 2, 2) - p.x * p.x) : sc2;
+        var f = Math.min(1, Math.max(0, (p.y - yF + 0.02) / 0.1));
+        return 1 - f * f * (3 - 2 * f);
+      };
+      var flatBack = leatherPiece([back2], K2_T, -K2_T / 2, backStack, [], withCore(state.second, 1.27), null, null, null, K2_T);
+      fob.add(new THREE.Mesh(k2Bend(flatBack.geometry), [fob2FleshMat, fold2EdgeMat, fob2BackMat]));
+      flatBack.geometry.dispose();
+      holesAt = stitchHoles(outline('stadium', STITCH_INSET));

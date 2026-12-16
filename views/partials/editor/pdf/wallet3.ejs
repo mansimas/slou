@@ -1,0 +1,123 @@
+    function wallet3Pattern() {
+      var labels = I18N.wallet3, seams = w3Seams();
+      var foldExtra = (W3_EXT - W3_W) / 2;
+      function outerX(x) {
+        return x + Math.sign(x) * foldExtra * Math.min(1, Math.abs(x) / 1.5);
+      }
+      function rotate(p) { return new THREE.Vector2(p.y, -p.x); }
+      function startPage() {
+        doc.addPage();
+        doc.setTextColor(40, 36, 31); doc.setFontSize(18);
+        doc.text('SLOU - ' + labels.title, 105, 20, { align: 'center' });
+      }
+      function label(value, x, y) {
+        doc.setTextColor(40, 36, 31); doc.setFontSize(10);
+        doc.text(value, x, y, { align: 'center' });
+      }
+      function cutLine(points) {
+        doc.setDrawColor(0); doc.setLineWidth(0.3);
+        poly(points);
+      }
+      function pocketGuides() {
+        doc.setDrawColor(105); doc.setLineWidth(0.18); doc.setLineDashPattern([1.4, 1], 0);
+        [-1, 1].forEach(function (side) {
+          [W3_FRONT, W3_BACK].forEach(function (edge) {
+            var mouth = w3Mouth(edge);
+            for (var i = 1; i < mouth.length; i++) {
+              var a = mouth[i - 1], b = mouth[i];
+              doc.line(X(a[1]), Y(-side * a[0]), X(b[1]), Y(-side * b[0]));
+            }
+          });
+        });
+        doc.setLineDashPattern([], 0);
+      }
+      function foldLine() {
+        doc.setDrawColor(105); doc.setLineWidth(0.18); doc.setLineDashPattern([1.4, 1], 0);
+        doc.line(X(-W3_H / 2), OY, X(W3_H / 2), OY);
+        doc.setLineDashPattern([], 0);
+      }
+      function punch(points, place, include, guideOnly, sharedCorner) {
+        doc.setDrawColor(guideOnly ? 170 : 0);
+        doc.setLineWidth((guideOnly ? 0.22 : 0.45) * (cfx + cfy) / 2);
+        points.forEach(function (p, i) {
+          if (i === sharedCorner) { return; }
+          if (include && !include(p)) { return; }
+          var a = points[Math.max(0, i - 1)], b = points[Math.min(i + 1, points.length - 1)];
+          var dir = p.clone().sub(a).normalize().add(b.clone().sub(p).normalize()).normalize();
+          var sl = slit(dir, 1), cut = new THREE.Vector2(sl.x, sl.y).multiplyScalar(0.08);
+          var from = place(p.clone().sub(cut)), to = place(p.clone().add(cut));
+          doc.line(X(from.x), Y(from.y), X(to.x), Y(to.y));
+        });
+      }
+      function sharedCorner(index) {
+        return index === 2 ? 0 : index === 3 ? seams[index].length - 1 : -1;
+      }
+      function panel(exterior) {
+        var width = exterior ? W3_EXT : W3_W, t = exterior ? W3_OUT : W3_IN;
+        OX = 105; OY = 145;
+        cutLine(w3Panel(width).map(rotate));
+        foldLine();
+        if (exterior) {
+          seams.slice(0, 2).forEach(function (run) {
+            punch(run, function (p) { return rotate(new THREE.Vector2(outerX(p.x), p.y)); }, null, true);
+          });
+        } else {
+          pocketGuides();
+          seams.forEach(function (run, i) { punch(run, rotate, null, false, sharedCorner(i)); });
+        }
+        label(numbered(exterior ? 1 : 2, exterior ? labels.outer : labels.lining) + ' ? ' + mm(t), OX, OY - 5);
+        dimension(-W3_H / 2, W3_H / 2, width / 2, width);
+      }
+      function numbered(number, name) { return number + ' ? ' + name; }
+      function dimension(left, right, top, height) {
+        doc.setTextColor(105); doc.setDrawColor(105); doc.setFontSize(8); doc.setLineWidth(0.15);
+        dimH(X(left), X(right), Y(top) - 3, mm(right - left), -1);
+        dimV(X(right) + 4, Y(top), Y(top - height), mm(height), 1);
+      }
+      function pockets(rear) {
+        [-1, 1].forEach(function (side, i) {
+          var contour = w3Pocket(rear, side);
+          var width = rear ? W3_REAR_DEPTH : W3_W / 2 - W3_FRONT;
+          var inner = rear ? W3_BACK : W3_FRONT, cx = side * (inner + width / 2);
+          function place(p) { return new THREE.Vector2(p.x - cx, p.y); }
+          OX = i ? 152 : 58; OY = 128;
+          cutLine(contour.map(place));
+          seams.forEach(function (run, index) {
+            punch(run, place, function (p) { return w2Inside(contour, p.x, p.y); }, false, sharedCorner(index));
+          });
+          label(numbered((rear ? 3 : 5) + i, rear ? labels.rear : labels.front), OX, OY);
+          dimension(-width / 2, width / 2, W3_H / 2, W3_H);
+        });
+      }
+
+      panel(true);
+      startPage(); panel(false);
+      startPage(); pockets(true);
+      startPage(); pockets(false);
+      startPage();
+      var aspect = 1.5;
+      var view = new THREE.OrthographicCamera(-8.7, 8.7, 8.7 / aspect, -8.7 / aspect, 0.1, 60);
+      view.position.set(3.2, 4.1, 23); view.lookAt(0, 0, 0);
+      var size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio();
+      var withMeasures = measures.visible;
+      measures.visible = false;
+      try {
+        renderer.setPixelRatio(1);
+        renderer.setSize(1200, 800, false);
+        renderer.render(scene, view);
+        doc.addImage(renderer.domElement.toDataURL('image/png'), 'PNG', 33, 33, 144, 96, undefined, 'FAST');
+      } finally {
+        measures.visible = withMeasures;
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(size.x, size.y, false);
+        renderer.render(scene, camera);
+      }
+      doc.setTextColor(40, 36, 31); doc.setFontSize(9);
+      var y = 135;
+      [P.cut + ' ? ' + P.holes, M.inset + ' ? ' + mm(STITCH_INSET) + '   |   ' + P.thread + ' ? ' + mm(2 * THREAD_R),
+        labels.guides, labels.assembly, I18N.card.ends, labels.source].forEach(function (value) {
+        var lines = doc.splitTextToSize(value, 174);
+        doc.text(lines, 19, y);
+        y += lines.length * 4 + 3;
+      });
+    }

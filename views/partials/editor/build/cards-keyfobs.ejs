@@ -1,0 +1,588 @@
+    } else if (card) {
+      // Front to back: pocket, body, body, pocket, touching, the middle of the
+      // stack at z = 0. The
+      // grain faces out on both sides: the front two show their front face,
+      // the back two their back face; the flesh sides face into the pockets.
+      // The front pocket has the thumb window cut up from its bottom edge; the
+      // back one is whole.
+      // One corner only (the owner, 2026-10-26: just the one in 11.png): the
+      // front (SLOU-side) pocket's high top corner, where the top meets the
+      // stitched side, rounded off in the 3D by POCKET_CORNER, as the sanded
+      // stack is on the owner's piece (pavyzdziai/korteline/20261019_162147.jpg).
+      // Square, it stood out past the inner piece's edge. Every other pocket
+      // corner stays square, and so does the pattern: that is how it is cut.
+      function sandedCorner(p) { return Math.abs(p.x - CARD_W / 2) < 1e-4 && Math.abs(p.y - POCKET_HI) < 1e-3; }
+      function sanded(pts) {
+        var out = [], m = pts.length, R = POCKET_CORNER;
+        var corners = pts.map(sandedCorner);
+        pts.forEach(function (p, i) {
+          var near = corners.some(function (c, k) { return c && k !== i && pts[k].distanceTo(p) < R + 1e-4; });
+          if (near) { return; }
+          if (!corners[i]) { out.push(p); return; }
+          var a = pts[(i + m - 1) % m], b = pts[(i + 1) % m];
+          var A = p.clone().add(a.clone().sub(p).setLength(R)), B = p.clone().add(b.clone().sub(p).setLength(R));
+          for (var j = 0; j <= 6; j++) {
+            var t = j / 6, u = 1 - t;
+            out.push(new THREE.Vector2(u * u * A.x + 2 * u * t * p.x + t * t * B.x, u * u * A.y + 2 * u * t * p.y + t * t * B.y));
+          }
+        });
+        return out;
+      }
+      var bodyLoop = loopOf(outline('card', 0)), pocketLoop = sanded(loopOf(outline('pocket', 0))), frontLoop = loopOf(outline('pocketWin', 0));
+      var zb = CARD_BODY / 2, zp = CARD_BODY + CARD_POCKET / 2;
+      function ease(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+      // A body is in the glued stack below the pocket edge; above it, it ends
+      // on its own. Eased from one to the other over the first 1.2 mm.
+      function bodyStack(p) { return 1 - ease((p.y - pocketTop(p.x)) / 0.12); }
+      // A pocket is in the stack along the stitched sides and bottom; its top
+      // and the window are its own edges.
+      // The side keeps the stack's dome right up to the square top corner, and
+      // the top keeps its own edge right to it: a clean switch at the corner.
+      // Easing between them along the top widened the glossy edge there into a
+      // bend (the owner, 2026-10-20).
+      function pocketStack(p, hole) { return !hole && (Math.abs(p.x) > CARD_W / 2 - 1e-3 || p.y < POCKET_LO - 0.3) ? 1 : 0; }
+      // the front pocket: round its one sanded corner the one eases into the other
+      function sandedStack(p, hole) {
+        if (!hole && p.x > CARD_W / 2 - POCKET_CORNER && p.y > POCKET_HI - POCKET_CORNER - 1e-3) {
+          return ease((p.x - (CARD_W / 2 - POCKET_CORNER)) / POCKET_CORNER);
+        }
+        return pocketStack(p, hole);
+      }
+      // the window's sides are the front pocket's own edge, not the stack
+      // In the window the bottom edge is three layers, not four: its dome runs
+      // from the back pocket up to the front body's face, and the brown body's
+      // edge there is rounded over into its face like every glued edge (the
+      // owner, 2026-10-20: it showed as a dark cut-off band).
+      function stackTop(p) { return Math.abs(p.x - WIN_CX) < WIN_HW && p.y < WIN_Y + 0.01 ? CARD_BODY : CARD_THICK / 2; }
+      function frontStack(p, hole) { return Math.abs(p.x - WIN_CX) < WIN_HW + 1e-3 && p.y > WIN_Y + 0.01 ? 0 : pocketStack(p, hole); }
+      // Burnished edge shades: each piece its own, a shade darker than its
+      // grain. Seen from the side, the glued stack shows all four: green, brown,
+      // brown, green, with a faint darker line at each glue joint (the owner,
+      // 2026-10-19: it has to show that it is glued).
+      var bodyCol = new THREE.Color(state.leather).multiplyScalar(0.75), pocketCol = new THREE.Color(state.pocket).multiplyScalar(0.75);   // one colour, no lighter core: Nr. 1 keeps its edges as they were (the owner, 2026-10-29)   // 0.62 until the owner found them too dark, 2026-10-29
+      // Where the reinforcing stitch wraps a pocket's edge it presses it in
+      // (POCKET_DENT): most at the pocket's outer face, nothing at its glued
+      // one, a thread's width across and fading out ~0.7 mm into the pocket.
+      // `crossings` (where the threads cross the edge) is filled in by `lay`
+      // as the stitches are laid, so the pockets are built after them.
+      function pocketDent(sg) {
+        return function (x, y, zz) {
+          var w = 0;
+          crossings.forEach(function (cr) {
+            if (cr.sg !== sg) { return; }
+            var dx = x - cr.E.x, dy = y - cr.E.y, a = dx * cr.u.x + dy * cr.u.y, b = dx * cr.u.y - dy * cr.u.x;
+            if (a > 0.02) { return; }
+            // a touch wider than the thread, so the little shoulder of leather beside
+            // it slopes off instead of standing up steep (the owner, 1.png)
+            w += Math.exp(-Math.pow(b / 0.1, 2)) * Math.exp(-Math.pow(Math.max(0, -a - 0.03) / 0.08, 2));
+          });
+          // over the pocket's rounded edge, under the thread: nothing at the
+          // glued face, deepest high on the dome, back to nothing right at the
+          // outer face so the edge stays joined to the flat face
+          var f = Math.min(1, Math.max(0, (Math.abs(zz) - CARD_BODY) / CARD_POCKET));
+          var t = Math.sin(Math.PI * Math.pow(f, 1.6));
+          return -Math.sign(zz) * POCKET_DENT * Math.min(1, w) * Math.max(0, t);
+        };
+      }
+      // Right under the threads the pocket's top edge is sloped off on its
+      // outer side (the owner's 1.png and 2.png, 2026-10-19), POCKET_RAMP back
+      // from the edge, only as wide as the threads (~1 mm), so they lie on
+      // leather all the way over and down, with no gap and no steep shoulder.
+      function pocketRamp(sg) {
+        return function (p) {
+          var w = 0;
+          crossings.forEach(function (cr) {
+            if (cr.sg !== sg) { return; }
+            w = Math.max(w, Math.exp(-Math.pow(Math.hypot(p.x - cr.E.x, p.y - cr.E.y) / 0.1, 2)));
+          });
+          return POCKET_RAMP * w;
+        };
+      }
+      // One 0.76 mm card in the middle slot. Each half rises by half its
+      // thickness, carrying the outer pocket with it. The faces stay level
+      // across the card and taper only between its sides and the glued seam.
+      var cardHalf = 0.076 / 2;
+      var cardHalfWidth = 5.398 / 2, xs0 = CARD_W / 2 - STITCH_INSET - 0.1, sideEase = xs0 - cardHalfWidth;
+      var yb0 = -CARD_H / 2 + STITCH_INSET + 0.1, bottomEase = 0.45;
+      function seatedCardFill(x, y) {
+        var cornerStart = cardHalfWidth - BANK_CR;
+        var bottom = yb0 + 0.15 * ease((Math.abs(x) - cornerStart) / BANK_CR);
+        return ease((xs0 - Math.abs(x)) / sideEase) * ease((y - bottom) / bottomEase);
+      }
+      function cardFill(x, y) {
+        // The middle slot opens across the unsewn area. The opening fades
+        // into the stitched area along the line between the upper end holes.
+        var aboveSeam = y - (pocketTop(x) + POCKET_END);
+        // Bring the gap in sooner beside the high reinforcement, blending
+        // back to the gradual opening across the rest of the wallet.
+        var highSide = ease(1 - (xs0 - x) / 1.2);
+        var gradual = ease(aboveSeam / 6);
+        var mouth = gradual + (ease(aboveSeam / 1.2) - gradual) * highSide;
+        var closedAtSeams = seatedCardFill(x, y);
+        return closedAtSeams + (0.0425 / cardHalf - closedAtSeams) * mouth;
+      }
+      function pocketFill(x, y) {
+        // Keep one card thickness through the pocket, tapering at the seams.
+        return cardFill(x, y) + 2 * seatedCardFill(x, y);
+      }
+      function fuller(mesh, amt, fill = cardFill) {
+        var d = k2Split(mesh.geometry, function (ya, yb, xa, xb) {
+          var insideSeams = Math.min(xa, xb) < xs0 && Math.max(xa, xb) > -xs0;
+          var reachesOpening = Math.max(ya, yb) > pocketTop(Math.min(xa, xb)) + POCKET_END;
+          return (insideSeams || reachesOpening) && Math.max(ya, yb) > yb0 && Math.hypot(xa - xb, ya - yb) > 0.15;
+        });
+        for (var v = 0; v < d.P.length / 3; v++) {
+          var x = d.P[v * 3], y = d.P[v * 3 + 1], f = fill(x, y);
+          if (!f) { continue; }
+          d.P[v * 3 + 2] += amt * f;
+          var gx = amt * (fill(x + 0.004, y) - fill(x - 0.004, y)) / 0.008, gy = 0.5 * amt * (fill(x, y + 0.004) - fill(x, y - 0.004)) / 0.008, nz = d.Nm[v * 3 + 2];   // half the slope's shading up and down
+          d.Nm[v * 3] -= nz * gx; d.Nm[v * 3 + 1] -= nz * gy;
+          var nl = Math.hypot(d.Nm[v * 3], d.Nm[v * 3 + 1], d.Nm[v * 3 + 2]) || 1;
+          d.Nm[v * 3] /= nl; d.Nm[v * 3 + 1] /= nl; d.Nm[v * 3 + 2] /= nl;
+        }
+        mesh.geometry.dispose();
+        return new THREE.Mesh(k2Geo(d), mesh.material);
+      }
+      addPockets = function () {
+        fob.add(fuller(leatherPiece([frontLoop], CARD_POCKET, zp, frontStack, [pocketFrontMat, pocketEdgeMat, pocketFleshMat], pocketCol), cardHalf, pocketFill));
+        fob.add(fuller(leatherPiece([pocketLoop], CARD_POCKET, -zp, sandedStack, [pocketFleshMat, pocketEdgeMat, pocketBackMat], pocketCol, null, null, stackTop), -cardHalf, pocketFill));
+      };
+      fob.add(fuller(leatherPiece([bodyLoop], CARD_BODY, zb, bodyStack, [bodyGrainMat, bodyEdgeMat, backMat], bodyCol, null, null, stackTop), cardHalf));
+      fob.add(fuller(leatherPiece([bodyLoop], CARD_BODY, -zb, bodyStack, [backMat, bodyEdgeMat, bodyGrainMat], bodyCol, null, null, stackTop), -cardHalf));
+      holesAt = seamHoles();
+    } else {
+      var shape = solidShape(state.shape, BEVEL);
+      var hole = new THREE.Path(); hole.absarc(0, HOLE_Y, HOLE_R + BEVEL, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+      fob.add(slab(shape, BEVEL, DEPTH, 0, [leatherMat, edgeMat, backMat]));
+      holesAt = stitchHoles(outline(state.shape, STITCH_INSET));
+    }
+    yield 80;
+    // An open seam (the card holder's U) has no stitch after its last hole.
+    var open = card || card5 || fold || wallet || wal2 || wal3;
+
+    // Saddle stitch on both faces. Holes are diamond-chisel slits on the
+    // stitch line, about 3.85 mm apart, cut at an angle to it. Each stitch runs
+    // from the far end of one slit to the near end of the next, so the stitches
+    // lie parallel along the line with the familiar slight lean. Every side and
+    // corner of the outline gets its own whole number of stitches, so a hole
+    // always lands on each corner and joint. The back is the mirror image.
+    var n = holesAt.length;
+    // each run of an open seam, first and last hole (Nr. 2 has two)
+    if (open && !runs) { runs = [[0, n - 1]]; }
+    function runOf(k) { return runs.filter(function (r) { return k >= r[0] && k <= r[1]; })[0]; }
+    // the open seam has two thread ends, each with its doubled stitches
+    var endStitches = OVERLAP * (wal3 ? 32 : 8);
+    var stitches = new THREE.InstancedMesh(stitchGeo, threadMat, n * 2 + endStitches + 32);   // + the pieces of stitches over a pocket edge
+    var extra = n * 2;   // next free instance: 2 threads x 2 faces per joint stitch
+    var holes = new THREE.InstancedMesh(holeGeo, holeMat, n * 2 + 8);     // + the wallet's holes by the spine
+    var dimples = new THREE.InstancedMesh(dimpleGeo, dimpleMat, n * 2 + 8);
+    holes.count = dimples.count = n * 2;
+    var m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), zAxis = new THREE.Vector3(0, 0, 1);
+    var from = new THREE.Vector3(), to = new THREE.Vector3(), dir = new THREE.Vector3();
+    var pos = new THREE.Vector3(), scl = new THREE.Vector3();
+    var zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    // One strand of thread from slit tip fa to slit tip tb, lying at level za at
+    // fa and zb at tb, into instance `slot`. On one level (every keyfob stitch)
+    // it is a single straight strand. Where the levels differ — the card
+    // holder's reinforcing stitch over the pocket edge, 1.2 mm high — the
+    // thread is pulled tight round the leather, as the owner sews it: no gap
+    // anywhere between thread and leather seen from the side (2026-10-19). So
+    // it is laid in pieces that follow the edge: flat on the pocket up to where
+    // the edge starts to round, over the rounding, straight down the edge face,
+    // flat on the body into the hole. Every piece sits a little deeper than a
+    // plain stitch, the leather pressed in under it.
+    function lay(fa, tb, za, zb, side, slot) {
+      var parts, lift = side * 0.005, lift0 = lift, dl0 = fa.distanceTo(tb);
+      if (fob2 && side > 0 && [0, 0.25, 0.5, 0.75, 1].some(function (f) { return k2Lift(fa.x + (tb.x - fa.x) * f, fa.y + (tb.y - fa.y) * f) > 1e-4; })) {
+        // keyfob Nr. 2, where the front rises over the strap's end: a straight
+        // strand cut into the rounded rise and the thread vanished there (the
+        // owner, 2026-11-02), so the plain stitch is bent to lie on the face,
+        // its height taken all along it (at the slit tips too, not at the
+        // hole centres)
+        var fu = tb.clone().sub(fa).setZ(0).normalize(), fpts = [];
+        for (var fi = 0; fi <= 12; fi++) {
+          var fp = fa.clone().lerp(tb, fi / 12).addScaledVector(fu, -0.035 + 0.07 * fi / 12);
+          fpts.push(new THREE.Vector3(fp.x, fp.y, face(fp.x, fp.y, 1) + lift));
+        }
+        var fc = new THREE.CatmullRomCurve3(fpts, false, 'centripetal');
+        var fax = new THREE.Vector3(fu.y, -fu.x, 0), fg = stitchGeo.clone(), fgp = fg.attributes.position;
+        var FT = new THREE.Vector3(), FN = new THREE.Vector3(), FP = new THREE.Vector3(), fz = new THREE.Vector3(0, 0, 1);
+        for (var fk = 0; fk < fgp.count; fk++) {
+          var fw = Math.min(1, Math.max(0, fgp.getY(fk) / stitchLen + 0.5));
+          fc.getPointAt(fw, FP); fc.getTangentAt(fw, FT);
+          FN.copy(fz).addScaledVector(FT, -FT.dot(fz)).normalize();
+          FP.addScaledVector(fax, fgp.getX(fk)).addScaledVector(FN, fgp.getZ(fk));
+          fgp.setXYZ(fk, FP.x, FP.y, FP.z);
+        }
+        fg.computeVertexNormals(); fg.computeBoundingBox(); fg.computeBoundingSphere();
+        var fuv = fg.attributes.uv, fl = fc.getLength() / (dl0 + 0.07);
+        for (var fq = 0; fq < fuv.count; fq++) { fuv.setY(fq, fuv.getY(fq) * fl); }
+        fob.add(new THREE.Mesh(fg, threadMat));
+        stitches.setMatrixAt(slot, zero);
+        return;
+      } else if (Math.abs(za - zb) < 1e-6 || fob2 || (wal3 && sameW3Layer(fa, tb))) {
+        parts = [[fa, za, tb, zb]];
+      } else {
+        lift = 0;   // pressed in: the thread is pulled hard over the edge
+        var hiFirst = Math.abs(za) > Math.abs(zb);
+        var H = hiFirst ? fa : tb, Lo = hiFirst ? tb : fa, zh = hiFirst ? za : zb, zl = hiFirst ? zb : za;
+        // where the stitch crosses the pocket edge (the pocket lies below it)
+        var t0 = 0, t1 = 1;
+        for (var it = 0; it < 30; it++) {
+          var tm = (t0 + t1) / 2, P = H.clone().lerp(Lo, tm);
+          if (inPk(P.x, P.y, side)) { t0 = tm; } else { t1 = tm; }
+        }
+        var u = Lo.clone().sub(H).setZ(0).normalize(), E = H.clone().lerp(Lo, t0), sg = Math.sign(zh);
+        // A plain stitch, as it is sewn: the thread pulled straight and tight
+        // from hole to hole, wrapped over the pocket's edge (the owner,
+        // 2026-10-19: straight, covering the edge, sunk softly into the
+        // leather). So two straight runs: along the pocket face to the top of
+        // its edge, and straight down from there into the body's hole. They
+        // meet in a short round bend where the thread presses the edge in
+        // (POCKET_DENT, see pocketDent). The thread lies about half sunk.
+        // It looks like every other stitch in the row (the owner's photos,
+        // pavyzdziai/korteline/20261019_2057*.jpg): the same thread, the same
+        // slant, in line with the rest. It runs straight from the pocket's hole
+        // to the pocket's edge, turns over it in one short bend that presses
+        // the edge in only just (POCKET_DENT), and runs straight down into the
+        // body's hole. Its ends sink into the holes as a plain stitch's do.
+        // Nothing more: grooves and wide bends round the edge read as a
+        // crumpled worm stuck to the leather, never as thread.
+        function at(p, along, zz) { return new THREE.Vector3(p.x + u.x * along, p.y + u.y * along, zz); }
+        // The strand itself is the plain stitch (stitchGeo: the same thickness,
+        // ends, dip into the holes and ply twist), only bent to follow the
+        // thread's line. A tube of its own came out faceted, blunt-ended and
+        // lumpier than the stitches beside it (the owner, 2026-10-20: the
+        // threads must look perfect).
+        // Pulled tight, as sewn: flat on the pocket face, sunk like a plain
+        // stitch, up to where the edge starts to round, over the edge, and
+        // straight from there into the body's hole 1 mm away. Laid flat on
+        // the body after the edge it crept along the leather before going in,
+        // which thread never does (the owner, 2026-10-20).
+        var S0 = at(H, -0.035, zh + lift0), F0 = at(Lo, 0.035, zl + lift0);
+        var pts = [S0, at(E, -CARD_ROUND, zh + lift0), at(E, 0, zh - side * 0.02), F0];
+        function mid(i) { return pts[i].clone().add(pts[i + 1]).multiplyScalar(0.5); }
+        var curve = new THREE.CurvePath();
+        curve.add(new THREE.LineCurve3(pts[0], mid(0)));
+        for (var ci = 1; ci < pts.length - 1; ci++) { curve.add(new THREE.QuadraticBezierCurve3(mid(ci - 1), pts[ci], mid(ci))); }
+        curve.add(new THREE.LineCurve3(mid(pts.length - 2), pts[pts.length - 1]));
+        crossings.push({ E: E, u: u, sg: sg });
+        // the plain stitch runs fa -> tb; its local frame: y along, x across, z
+        // up off the leather (turned over on the back, as flipBack does)
+        var fwd = hiFirst ? 1 : -1, ax = new THREE.Vector3(u.y, -u.x, 0).multiplyScalar(side * fwd), zw = new THREE.Vector3(0, 0, side);
+        var g = stitchGeo.clone(), gp = g.attributes.position, T = new THREE.Vector3(), N = new THREE.Vector3(), P = new THREE.Vector3();
+        for (var k = 0; k < gp.count; k++) {
+          var w = Math.min(1, Math.max(0, gp.getY(k) / stitchLen + 0.5)), ws = hiFirst ? w : 1 - w;   // 0 at the pocket end
+          curve.getPointAt(ws, P); curve.getTangentAt(ws, T);
+          N.copy(zw).addScaledVector(T, -T.dot(zw)).normalize();
+          P.addScaledVector(ax, gp.getX(k)).addScaledVector(N, gp.getZ(k));
+          gp.setXYZ(k, P.x, P.y, P.z);
+        }
+        g.computeVertexNormals();
+        // the clone kept the plain stitch's bounds, round the origin: zoomed in,
+        // that was off screen and the bent stitch was culled (it vanished)
+        g.computeBoundingBox(); g.computeBoundingSphere();
+        // the ply twist at the density of a plain stitch
+        var guv = g.attributes.uv, gl = curve.getLength() / (dl0 + 0.07);
+        for (var q2 = 0; q2 < guv.count; q2++) { guv.setY(q2, guv.getY(q2) * gl); }
+        fob.add(new THREE.Mesh(g, threadMat));
+        stitches.setMatrixAt(slot, zero);
+        return;
+      }
+      parts.forEach(function (p, j) {
+        // The thread rides in the grain about 40% of its thickness, not 77%:
+        // it was sunk to suit the old 0.8 mm cord, and at 0.55 mm that left a
+        // flat sliver showing instead of a rounded cord.
+        var p0 = new THREE.Vector3(p[0].x, p[0].y, p[1] + lift), p1 = new THREE.Vector3(p[2].x, p[2].y, p[3] + lift);
+        var dv = p1.clone().sub(p0), dl = dv.length();
+        dv.normalize();
+        var rq = new THREE.Quaternion().setFromUnitVectors(up, dv);
+        if (side < 0) { rq.multiply(flipBack); }
+        // the strand reaches 0.035 past each slit's inner end: just far enough
+        // that its end is inside the cut, no further, or two stitches overlap in
+        // the same hole. Where two pieces of one stitch meet, they only just
+        // overlap, so the joint stays tight to the leather.
+        var e0 = j === 0 ? 0.035 : 0.012, e1 = j === parts.length - 1 ? 0.035 : 0.012;
+        var c = p0.add(p1).multiplyScalar(0.5).addScaledVector(dv, (e1 - e0) / 2);
+        stitches.setMatrixAt(j ? extra++ : slot, new THREE.Matrix4().compose(
+          c, rq, new THREE.Vector3(1, (dl + e0 + e1) / stitchLen, 1)));
+      });
+    }
+    // One thread of the card holder's doubled stitch, from slit tip fa to slit
+    // tip tb. Both threads of a pair go into the same two holes (the owner,
+    // 2026-10-19: they must be seen to go into the hole, not beside it), so they
+    // meet at the slit tips and spread apart, just touching, only in between:
+    // offset t·JOINT_GAP across the line at the middle, a hair at the ends.
+    // Each end runs on into the cut and down, so it is seen to sink into the
+    // hole. Over the pocket edge the thread runs flat on the pocket to the
+    // edge, bends over it, pressing it in only just (POCKET_DENT), and goes
+    // down onto the body. One smooth curve, as thread lies.
+    // `bend`: every end of the seam (the owner, 2026-10-21; first tuned on the
+    // front's right edge, then carried to the other three ends): both doubled
+    // stitches dip a little deeper at each end and the upper one, coming
+    // down off the pocket, turns into its body hole at the mouth instead of
+    // running in straight, so they are seen to bend into the hole.
+    function layPair(fa, tb, za, zb, side, across, t, j, bend, topOut) {
+      var sink = bend ? 0.07 : 0.045;
+      var u = tb.clone().sub(fa).setZ(0), len = u.length(); u.normalize();
+      var lift = side * (0.005 + 0.003 * j), c = THREAD_R * 0.6;
+      // and there the pair sits 0.2 mm further to -x and 0.2 mm lower, and its
+      // thread on the +x side slides 0.2 mm back up: tuned on the front's
+      // right edge (the owner, 2026-10-21). The same shift in the piece's own
+      // x, y at every end, not mirrored left to right, because it follows the
+      // slits (the owner): on each face the slits lean the same way on both
+      // edges, so both ends get the same. The back is the front mirrored left
+      // to right as seen (the owner: the same x, y there came out backwards),
+      // so there x is turned round: +x, and the -x thread slides up.
+      if (bend) {
+        var sh = new THREE.Vector3(-0.02 * -side, across.x * t * -side > 0 ? 0 : -0.02, 0);
+        fa = fa.clone().add(sh); tb = tb.clone().add(sh);
+      }
+      // the front's top-left stitch (over the high pocket edge): its upper
+      // end, in the body hole, sits a hair further out, level with the hole
+      // (the owner, 2026-10-21)
+      if (topOut) { tb = tb.clone().addScaledVector(across, -topOut); }
+      function at(p, along, zz, spread) {
+        return new THREE.Vector3(p.x + u.x * along + across.x * spread, p.y + u.y * along + across.y * spread, zz);
+      }
+      function spreadAt(s) { return t * JOINT_GAP * (0.3 + 0.7 * Math.sin(Math.PI * Math.min(1, Math.max(0, s)))); }
+      var slope3 = wal3 && sameW3Layer(fa, tb);
+      var upA = !slope3 && Math.abs(za - zb) > 1e-6 && Math.abs(zb) > Math.abs(za);
+      var pts = [upA && !bend ? at(fa, -0.02, za - side * 0.02, spreadAt(0)) : at(fa, -0.035, za - side * sink, spreadAt(0))];
+      if (!upA) { pts.push(at(fa, 0.03, za + lift, spreadAt(0.08))); }
+      else if (bend) { pts.push(at(fa, 0.02, za + lift, spreadAt(0.02))); }
+      var card5Crossing = card5 && card5InPocket(fa.x, fa.y, side) !== card5InPocket(tb.x, tb.y, side);
+      if (Math.abs(za - zb) < 1e-6 || slope3) {
+        pts.push(at(fa, len / 2, (za + zb) / 2 + lift, spreadAt(0.5)));
+      } else {
+        // where the line crosses the pocket edge
+        var t0 = 0, t1 = 1, hiA = Math.abs(za) > Math.abs(zb);
+        var upperW3Layer = wal3 ? Math.max(w3Layer(fa.x, fa.y), w3Layer(tb.x, tb.y)) : null;
+        for (var it = 0; it < 30; it++) {
+          var tm = (t0 + t1) / 2, P = fa.clone().lerp(tb, tm);
+          var inP = wal3 ? w3Layer(P.x, P.y) === upperW3Layer
+            : card5Crossing ? card5InPocket(P.x, P.y, side) : inPk(P.x, P.y, side);
+          if (inP === hiA) { t0 = tm; } else { t1 = tm; }
+        }
+        var e = t0 * len, dir = hiA ? 1 : -1, zh = hiA ? za : zb, zl = hiA ? zb : za;
+        // On the pocket up to the edge, over it, then down to the body hole in
+        // one long easy slope, not a steep drop (the owner, 2026-10-19): it
+        // starts to lean down 1 mm before the edge, pressing the edge in, and
+        // runs straight on to the hole without levelling out on the body.
+        // Over the pocket's edge as it is everywhere else (its own rounding, R):
+        // the edge is never widened or reshaped under the thread (the owner,
+        // 2026-10-20). Half sunk, from the face R back from the edge straight
+        // down to the edge at mid-thickness, then on to the body's hole.
+        var R = CARD_ROUND, hh = (wal3 ? W3_IN : card5Crossing ? CARD5_T : CARD_POCKET) / 2, zc = zh - side * hh, reff = THREAD_R * 0.5;
+        var nl = Math.hypot(R, hh), nx = hh / nl, nz = R / nl;   // the slope's outward normal
+        var seq = [[e - dir * (R + 0.05), zh + side * reff],
+                   [e - dir * R + dir * reff * nx, zh + side * reff * nz],
+                   [e + dir * reff * nx, zc + side * reff * nz]];
+        if (!hiA) { seq.reverse(); }
+        seq.forEach(function (q) { pts.push(at(fa, q[0], q[1], spreadAt(q[0] / len))); });
+        crossings.push({ E: at(fa, e, 0, 0), u: u.clone().multiplyScalar(dir), sg: Math.sign(zh) });
+      }
+      // where the thread comes down off the pocket it goes straight on into the
+      // hole; elsewhere it lies flat on the face up to the slit
+      var steep = !slope3 && Math.abs(za - zb) > 1e-6;
+      if (steep && Math.abs(za) > Math.abs(zb) && !bend) { pts.push(at(tb, 0.02, zb - side * 0.02, spreadAt(1))); }
+      else if (steep && Math.abs(za) > Math.abs(zb)) { pts.push(at(tb, -0.02, zb + lift, spreadAt(0.98)), at(tb, 0.035, zb - side * sink, spreadAt(1))); }
+      else { pts.push(at(tb, -0.03, zb + lift, spreadAt(0.92)), at(tb, 0.035, zb - side * sink, spreadAt(1))); }
+      // Straight runs between the points, each corner rounded with a quadratic
+      // bend between the midpoints of its two runs. Unlike a Catmull-Rom curve
+      // this never swings out past its points, so where the thread comes down
+      // off the pocket it cannot bulge away from the leather.
+      var curve = new THREE.CurvePath();
+      function mid(i) { return pts[i].clone().add(pts[i + 1]).multiplyScalar(0.5); }
+      curve.add(new THREE.LineCurve3(pts[0], mid(0)));
+      for (var ci = 1; ci < pts.length - 1; ci++) { curve.add(new THREE.QuadraticBezierCurve3(mid(ci - 1), pts[ci], mid(ci))); }
+      curve.add(new THREE.LineCurve3(mid(pts.length - 2), pts[pts.length - 1]));
+      var tube = new THREE.TubeGeometry(curve, 160, THREAD_R, 12, false);
+      // the ply twist at the density of a plain stitch
+      var tuv = tube.attributes.uv, tl = curve.getLength();
+      for (var q2 = 0; q2 < tuv.count; q2++) { tuv.setXY(q2, tuv.getY(q2), tuv.getX(q2) * tl / stitchLen); }
+      fob.add(new THREE.Mesh(tube, threadMat));
+    }
+    var zTop = DEPTH / 2 + BEVEL;
+    // where the thread is on a pocket (card holder Nr. 1) or a slot (the wallet)
+    function card5InPocket(x, y, side) {
+      return w2Inside(pocket5, side * x, y + CARD5_BEND + CARD5_SHIFT);
+    }
+    function sameW3Layer(a, b) { return w3Layer(a.x, a.y) === w3Layer(b.x, b.y); }
+    function w3Layer(x, y) {
+      var index = x < 0 ? 0 : 1;
+      if (w2Inside(w3Front[index], x, y)) { return 2; }
+      return w2Inside(w3Rear[index], x, y) ? 1 : 0;
+    }
+    function inPk(x, y, side) { return wal3 ? side > 0 && w3Layer(x, y) > 0 : wal2 ? side > 0 && w2Inside(w2Loop('D', x < 0 ? -1 : 1), x, y) : wallet ? side > 0 && walInSlot(x, y) : inPocket(x, y, side); }
+    // The face the thread lies on at (x, y). The keyfob is one piece; on the
+    // card holder the pockets stand one piece proud of the bodies below their
+    // top, except in the front pocket's window.
+    function face(x, y, side) {
+      if (wal3) {
+        if (side < 0) { return W3_OUT; }
+        var layer = w3Layer(x, y);
+        if (layer === 0) { return W3_IN + liningLift3(x, y); }
+        return 2 * W3_IN + (layer === 2 ? frontLift3(x, y) : rearLift3(x, y));
+      }
+      if (card5) {
+        var flatY = y + CARD5_BEND + CARD5_SHIFT;
+        return card5InPocket(x, y, side) ? card5PocketRadius(x, flatY) + 1.5 * CARD5_T : card5Radius(x, flatY) + CARD5_T / 2;
+      }
+      if (wal2) {   // wallet Nr. 2: the lining, and the front pocket on it (lifted over the back pocket), or the back pocket alone
+        if (side < 0) { return W2_T; }
+        var sg = x < 0 ? -1 : 1;
+        if (w2Inside(w2Loop('D', sg), x, y)) { return 2 * W2_T + w2Lift(x, y); }
+        return w2Inside(w2Loop('B', sg), x, y) ? 2 * W2_T : W2_T;
+      }
+      return wallet ? (side > 0 ? (walInSlot(x, y) ? 2 * WAL_IN : WAL_IN) + walBaseLift(x, y) : WAL_EXT) : fob2 ? K2_T + (side > 0 ? k2Lift(x, y) : 0) : fold ? FOLD_T : card ? (inPocket(x, y, side) ? CARD_BODY + CARD_POCKET : CARD_BODY) : zTop; }
+    // stitch k runs from hole k to hole k + 1; both its slits lean off that
+    // chord, so every stitch has the same length and lean
+    var chords = holesAt.map(function (p, k) {
+      var q2 = holesAt[(k + 1) % n];
+      return new THREE.Vector2(q2.x - p.x, q2.y - p.y).normalize();
+    });
+    // an open seam's end holes have a stitch on one side only
+    if (open) { runs.forEach(function (r) { chords[r[1]] = chords[r[1] - 1]; }); }
+    function chordIn(k) { return open && runOf(k)[0] === k ? chords[k] : chords[(k + n - 1) % n]; }
+    // Thread ending: the closing round is sewn on over the first OVERLAP
+    // stitches, so there two threads share the same holes and lie side by
+    // side, the second one crossing slightly over the first. Then both ends
+    // come out on the back, are cut and melted flush. Placed as on the real
+    // keyfob: on the left straight side, about 37% down from the top.
+    var jW = fob2 ? K2_W : W, jH = fob2 ? K2_H : H;   // keyfob Nr. 2: the same place on its own size
+    var jx = -(jW / 2 - STITCH_INSET), jy = jH / 2 - 0.37 * jH, J = 0;
+    holesAt.forEach(function (p, k) {
+      if (Math.hypot(p.x - jx, p.y - jy) < Math.hypot(holesAt[J].x - jx, holesAt[J].y - jy)) { J = k; }
+    });
+    var E = (J - 1 + n) % n;   // the two doubled stitches meet at hole J
+    // which holes are corners: the pattern PDF marks those as pinned dots
+    var corner = holesAt.map(function (p, k) { return chordIn(k).dot(chords[k]) < Math.cos(Math.PI / 9); });
+    current = { holes: holesAt, chords: chords, chordIn: chordIn, E: E, corner: corner, open: open, runs: runs, frontRuns: frontRuns };
+    for (var k = 0; k < n; k++) {
+      if (k % 24 === 0) { yield 80 + 15 * k / n; }
+      var a = holesAt[k], b = holesAt[(k + 1) % n], d = chords[k];
+      var run = open ? runOf(k) : null, sewn = !(open && k === run[1]);
+      // the card holder's thread starts and ends at the opening, and at each
+      // end the last OVERLAP stitches are sewn back over, as on the keyfob joint
+      // The wallet's U: the wrap over the inner pieces' end is the last stitch
+      // and is sewn twice, so only one stitch in from it is doubled too: the
+      // reinforcement is the last two (the owner, 2026-11-09)
+      var ov = wallet && !frontRuns[runs.indexOf(run)] ? OVERLAP - 1 : OVERLAP;
+      var doubled = open ? k - run[0] < ov || k >= run[1] - ov : (k - E + n) % n < OVERLAP;
+      if (wal3) {
+        // Only the ends beside the fold are tied off. The corner joins are continuous.
+        var startsAtFold = run === runs[1] || run === runs[3];
+        doubled = startsAtFold ? k - run[0] < ov : k >= run[1] - ov;
+      }
+      // a slit sits between two stitches: lean it off their average direction
+      var dh = chordIn(k).clone().add(d).normalize();
+      var hidden = frontRuns && frontRuns[runs.indexOf(run)];   // the wallet's inner seam: not through the exterior
+      var sharedW3Corner = wal3 && (k === runs[2][0] || k === runs[3][1]);
+      var covered = wal2 && runs.indexOf(run) % 3 === 1;   // wallet Nr. 2's back pocket foot: under the front pocket, not seen
+      [1, -1].forEach(function (side, i) {
+        if ((side < 0 && hidden) || covered) {
+          stitches.setMatrixAt(k * 2 + i, zero); holes.setMatrixAt(k * 2 + i, zero); dimples.setMatrixAt(k * 2 + i, zero);
+          return;
+        }
+        // The levels the thread lies at, at each end. On the card holder the
+        // stitch over the pocket edge goes from the pocket's face to the body's;
+        // `lay` sets it over the edge rather than through it.
+        var za = side * face(a.x, a.y, side), zb = side * face(b.x, b.y, side), z;
+        var sl = slit(d, side), sh = slit(dh, side);
+        // The strand runs between the slit *tips*, which puts each end ~0.4 mm
+        // to the side of its hole — and that same offset is what tilts the
+        // stitch line ~13° off the row of holes, as measured on the owner's own
+        // piece. Running hole centre to hole centre instead lands the ends on
+        // the holes but straightens the run; the owner wants the slant, so the
+        // ends stay on the tips.
+        from.set(a.x + sl.x * SLIT_HALF, a.y + sl.y * SLIT_HALF, 0);
+        to.set(b.x - sl.x * SLIT_HALF, b.y - sl.y * SLIT_HALF, 0);
+        dir.subVectors(to, from);
+        stitches.setMatrixAt(k * 2 + i, zero);   // laid below, or not sewn
+        if (sewn && !doubled) {
+          lay(from, to, za, zb, side, k * 2 + i);
+        } else if (sewn) {
+          // Two threads through the same pair of slits: the first exactly
+          // where a single stitch would be, the second right beside it on the
+          // inner side (towards the centre), same start and end, so the pair
+          // lines up with the neighbouring stitches and both ends sit level.
+          // Kept almost flush in height, so perspective doesn't lift one end.
+          // Drawn like every other stitch.
+          var inward = new THREE.Vector3(-d.y, d.x, 0);   // outline runs CCW
+          if (open) {
+            // The card holder, as on the owner's piece (pavyzdziai/korteline/
+            // 20261019_162207.jpg and the rest): a doubled stitch sits exactly
+            // where a single one would, on the same line and into the same
+            // slit tips. The two threads lie close, overlapping a little, so
+            // together they read as one slightly fuller, plied stitch in the
+            // row, not as two separate cords. The holes are untouched.
+            [-0.5, 0.5].forEach(function (t, j) {
+              layPair(from, to, za, zb, side, inward, t, j, !wal3, card && side < 0 && k === n - 2 ? 0.015 : 0);
+            });
+          } else {
+          // the keyfob's joint, as approved
+          [[0, 0], [JOINT_GAP, side * 0.004]].forEach(function (t) {
+            // the second also slides a little along the line, nearly touching
+            // the next stitch: down the left side on the front; mirrored on
+            // the back, where the stitches lean the other way
+            var along = new THREE.Vector3(d.x, d.y, 0).multiplyScalar(t[0] ? JOINT_DROP * side : 0);
+            var fa = from.clone().addScaledVector(inward, t[0]).add(along);
+            var tb = to.clone().addScaledVector(inward, t[0]).add(along);
+            lay(fa, tb, za + t[1], zb + t[1], side, extra++);
+          });
+          }
+        }
+        // the slit itself, on the punch line like every other hole. It used to
+        // be nudged half a thread inward (`JOINT_GAP / 2`) to sit centred under
+        // the pair — but both joint threads *end* where an ordinary stitch's
+        // thread ends, on the line, so the cut stuck out past them on the inner
+        // side and read as a hole beside the second thread. On the line it is
+        // covered by the first thread, the second lies on the leather beside it,
+        // and the cut disappears — measured at 84 exposed pixels before, 10 now.
+        // The lower run already draws the shared corner holes.
+        if (sharedW3Corner) {
+          holes.setMatrixAt(k * 2 + i, zero); dimples.setMatrixAt(k * 2 + i, zero);
+          return;
+        }
+        z = side * face(a.x, a.y, side);
+        pos.set(a.x, a.y, z + side * 0.002);
+        q.setFromUnitVectors(up, dir.set(sh.x, sh.y, 0));
+        // Every hole is the same punch, the joint's included: two threads
+        // through one hole is the finishing and the tying-off, and nothing
+        // enlarges the hole for it
+        scl.set(1, 1, 1);
+        m.compose(pos, q, scl);
+        holes.setMatrixAt(k * 2 + i, m);
+        // the grain pressed in around the cut, which the thread pulls tight:
+        // kept small, or it reads as a smudge rather than a cut
+        pos.set(a.x, a.y, z + side * 0.001);
+        scl.set(0.5, 0.7, 1);
+        m.compose(pos, q, scl);
+        dimples.setMatrixAt(k * 2 + i, m);
+      });
+    }
+    // The wallet: at each end of the U by the spine the thread is wrapped
+    // round all the layers, horizontally, along the row (the owner,
+    // 2026-11-09, pavyzdziai/pinigine/1.png): out of the last hole on the
+    // inside, on along the row over the inner pieces' end, straight down
+    // through the exterior in a hole of its own tight against that end
+    // (its near tip right at the end), and back on the outside into the last hole. Two
+    // threads, as at every doubled end, so the end cannot lift. The same loop
+    // laid across, round the wallet's top or bottom edge, was not liked; a
+    // wrap that only went down onto the exterior's face never showed outside.
+    // a thread along pts: straight runs, each corner rounded between the
+    // midpoints of its two runs, textured like the stitches
+    function wrapTube(pts) {
+      var curve = new THREE.CurvePath();
+      var mid = function (i) { return pts[i].clone().add(pts[i + 1]).multiplyScalar(0.5); };
+      curve.add(new THREE.LineCurve3(pts[0], mid(0)));
+      for (var ci = 1; ci < pts.length - 1; ci++) { curve.add(new THREE.QuadraticBezierCurve3(mid(ci - 1), pts[ci], mid(ci))); }
+      curve.add(new THREE.LineCurve3(mid(pts.length - 2), pts[pts.length - 1]));
+      var tube = new THREE.TubeGeometry(curve, 160, THREAD_R, 12, false);
+      var tuv = tube.attributes.uv, tl = curve.getLength();
+      for (var q2 = 0; q2 < tuv.count; q2++) { tuv.setXY(q2, tuv.getY(q2), tuv.getX(q2) * tl / stitchLen); }
+      fob.add(new THREE.Mesh(tube, threadMat));
+    }
+    var spineHoles = [];

@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-16 10:42] - Split editor products and add fast check - Split build.ejs and pdf-pattern.ejs into per-product partials, add wallet3 and card5 to EditorModelService prebuilt cache, add 3s check:fast script, and remove stray root log files.
 [2026-12-16 10:36] - Split editor.ejs into modular partials - Break the 6400-line editor template into 9 focused partials under views/partials/editor and update model cache hashing so AI edits are faster and safer with identical rendered output.
 [2026-12-16 10:30] - Sync Claude memory into GEMINI.md - Import learned owner preferences and design rules from Claude memory and recent Codex history into GEMINI.md so Agy loads them automatically in every session.
 [2026-12-15 08:35] - Soften Wallet 3 pocket relief - Lower the visible card relief and spread the curve across the card edge like the first wallet so the leather drapes gradually while retaining the rear pocket thickness.

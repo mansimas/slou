@@ -1,0 +1,144 @@
+    } else if (wal2) {
+      // Wallet Nr. 2 (see w2Loop): flat and open, the inside towards +z. The
+      // exterior (z -T..0), the lining on it, the back pockets on the lining
+      // and the front pockets over them. Where the pieces are glued and
+      // stitched (the U: round the ends and along the foot) the edge is one
+      // dome across the stack, as on every item; the open tops (the note
+      // compartment's, the pockets') and the front pocket's spine side are
+      // each piece's own edge.
+      var T2 = W2_T, H2 = W2_H / 2, PI2 = Math.PI;
+      var dPolys = [w2Loop('D', -1), w2Loop('D', 1)];
+      var inD = function (x, y) { return w2Inside(dPolys[x < 0 ? 0 : 1], x, y); };
+      var e2 = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+      // the stack: free along the top except at the corners
+      var topFree = function (p, below) { return p.y > H2 - below ? e2((10.6 - Math.abs(p.x)) / 0.3) : 0; };
+      // The exterior and the lining keep their own two-layer rounding, as in the
+      // middle, W2_TUCK on in under the front pocket's spine end before the
+      // three-layer dome starts: from the pocket's very end it was finished too
+      // early and stood up as a steep corner under the pocket's rounded end (the
+      // owner, 2026-11-14)
+      var stackTop = function (p) { var tx = p.x - Math.sign(p.x) * W2_TUCK; return T2 + (inD(tx * 0.999, p.y * 0.999) || inD(tx, p.y + 0.01) ? T2 : 0); };
+      var leatherCol2 = withCore(state.leather, 1.27), pocketCol2 = withCore(state.pocket, 1.27);
+      var hingeSplit = function (g) {
+        // a row of vertices every 0.6 mm across the bend (walBend is straight past it)
+        var xs = [];
+        for (var hi2 = -15; hi2 <= 15; hi2++) { xs.push(hi2 * W2_S / 15); }
+        return w2SliceAt(k2Split(g, null), 0, xs);
+      };
+      var ext2 = leatherPiece([w2Ext()], T2, -T2 / 2, function (p) { return 1 - topFree(p, 0.3); }, [], leatherCol2, null, null, stackTop, T2);
+      var ext2m = new THREE.Mesh(k2Geo(hingeSplit(ext2.geometry)), [walFleshMat, walEdgeMat, w2OutMat]);
+      ext2m.userData.w2Ext = true;   // stays as it is when the rest stands off it (w2Separate)
+      fob.add(ext2m);
+      ext2.geometry.dispose();
+      yield 20;
+      // The exterior is 5 mm longer than the lining (on the pattern: it goes
+      // round the outside of the fold); open, the lining stands off it at the
+      // fold, see w2Separate
+      var lin2 = leatherPiece([w2Loop('A')], T2, T2 / 2, function (p) { return 1 - topFree(p, 1.45); }, [], leatherCol2, null, null, stackTop, T2);
+      var lin2m = new THREE.Mesh(k2Geo(hingeSplit(lin2.geometry)), [w2LiningMat, walEdgeMat, walFleshMat]);
+      lin2m.userData.w2Lining = true;   // cut finer than the pockets when it stands off (w2Separate)
+      fob.add(lin2m);
+      lin2.geometry.dispose();
+      yield 35;
+      var shift2 = function (mesh, c) {
+        var uv = mesh.geometry.attributes.uv;
+        for (var i = 0; i < uv.count; i++) { uv.setX(i, uv.getX(i) - c); }
+        return mesh;
+      };
+      for (var sg of [-1, 1]) {
+        // Include the exact tangent stations and both sides of the relief ramp.
+        var cardXs = [], cardYs = [];
+        for (var row = 0; row <= 22; row++) {
+          var offset = -W2_CARD_SPREAD + (W2_CARD_SPREAD + W2_CARD_EASE + BANK_CR) * row / 22;
+          cardXs.push(sg * (W2_CARD_X - W2_CARD_HW + offset), sg * (W2_CARD_X + W2_CARD_HW - offset));
+          cardYs.push(W2_CARD_FOOT + W2_CARD_BOTTOM_EASE * row / 22);
+        }
+        [W2_CARD_EASE, BANK_CR].forEach(function (offset) {
+          cardXs.push(sg * (W2_CARD_X - W2_CARD_HW + offset), sg * (W2_CARD_X + W2_CARD_HW - offset));
+          cardYs.push(W2_CARD_FOOT + offset);
+        });
+        [0.05, 0.125, 0.2].forEach(function (offset) {
+          cardXs.push(sg * (W2_CARD_X - W2_CARD_HW - offset), sg * (W2_CARD_X + W2_CARD_HW + offset));
+        });
+        // the back pocket: every edge its own
+        fob.add(shift2(leatherPiece([w2Loop('B', sg)], T2, T2 * 1.5, function () { return 0; }, [w2SlotMat, walEdgeMat, walSlotFleshMat], pocketCol2), sg * (W2_BX + W2_BW / 2)));
+        yield sg < 0 ? 42 : 62;
+        // the front pocket: in the stack along the foot and the end, lifted over the back pocket
+        var dStack = function (p) { return p.y < -H2 + 0.01 || Math.abs(p.x) > W2_L / 2 - 0.01 || (Math.abs(p.x) > W2_L / 2 - W2_R - 0.01 && p.y < -H2 + W2_R) ? 1 : 0; };
+        var fp = leatherPiece([w2Loop('D', sg)], T2, T2 * 1.5, dStack, [], pocketCol2, null, null, function () { return 2 * T2; }, T2);
+        // a row of vertices every 0.3 mm across the 3 mm where w2Lift eases (its
+        // two sides and its foot); elsewhere it is level and needs none
+        var xs2 = [], ys2 = [];
+        for (var li = 0; li <= 10; li++) {
+          xs2.push(sg * (W2_BX - 0.28 + li * 0.03), sg * (W2_BX + W2_BW - 0.02 + li * 0.03));
+          ys2.push(-H2 + W2_BY - 0.28 + li * 0.03);
+        }
+        var bx0 = W2_BX - 0.4, bx1 = W2_BX + W2_BW + 0.4;   // the foot's rows only across the back pocket
+        var fd2 = w2SliceAt(w2SliceAt(k2Split(fp.geometry, null), 0, xs2), 1, ys2, sg > 0 ? bx0 : -bx1, sg > 0 ? bx1 : -bx0);
+        fd2 = w2SliceAt(w2SliceAt(fd2, 0, cardXs), 1, cardYs);
+        for (var fv = 0; fv < fd2.P.length; fv += 3) {
+          var qx = fd2.P[fv], qy = fd2.P[fv + 1], d = 0.004;
+          fd2.P[fv + 2] += w2FrontSupport(qx, qy) + w2CardLift(qx, qy);
+          // Shade the card relief while keeping the original overlap shading.
+          var dx = (w2CardLift(qx + d, qy) - w2CardLift(qx - d, qy)) / (2 * d);
+          var dy = (w2CardLift(qx, qy + d) - w2CardLift(qx, qy - d)) / (2 * d);
+          if (!dx && !dy) { continue; }
+          var nz = fd2.Nm[fv + 2], nx = fd2.Nm[fv] - nz * dx, ny = fd2.Nm[fv + 1] - nz * dy;
+          var len = Math.hypot(nx, ny, nz) || 1;
+          fd2.Nm[fv] = nx / len; fd2.Nm[fv + 1] = ny / len; fd2.Nm[fv + 2] = nz / len;
+        }
+        for (var fu = 0; fu < fd2.U.length; fu += 2) { fd2.U[fu] -= sg * (W2_DX + W2_DW / 2); }
+        fob.add(new THREE.Mesh(k2Geo(fd2), [sg > 0 ? w2RightSlotMat : w2SlotMat, walEdgeMat, walSlotFleshMat]));
+        fp.geometry.dispose();
+        yield sg < 0 ? 55 : 75;
+      }
+      // The seams, the owner's stitch: on each half the U through every layer
+      // (from the top corner, down the end, round the foot to near the
+      // middle), its hole POCKET_END above the front pocket's top where the
+      // end crosses it, so that stitch climbs over the edge; and two seams sewn
+      // first, through the pockets and the lining only (frontRuns): the back
+      // pocket's foot (covered by the front pocket, so not drawn) and the
+      // front pocket's spine side.
+      var I2 = STITCH_INSET, xo2 = W2_L / 2 - I2, wr2 = W2_R - I2, yB2 = -H2 + I2, yT2 = H2 - I2;
+      var dTopEnd = (function () {   // the front pocket's top where the end's stitch line crosses it
+        var dp = dPolys[1], best = -H2;
+        dp.forEach(function (q, i) {
+          var r = dp[(i + 1) % dp.length];
+          if ((q.x - xo2) * (r.x - xo2) <= 0 && q.x !== r.x) { best = Math.max(best, q.y + (xo2 - q.x) / (r.x - q.x) * (r.y - q.y)); }
+        });
+        return best;
+      })();
+      var yX2 = dTopEnd + POCKET_END;
+      var sample2 = function (path) {
+        var poly = [];
+        path.curves.filter(function (c) { return c.getLength() > 1e-4; }).forEach(function (c) {
+          var k = Math.max(8, Math.ceil(c.getLength() / 0.005));
+          for (var j = 0; j < k; j++) { poly.push(c.getPointAt(j / k)); }
+        });
+        poly.push(path.curves[path.curves.length - 1].getPointAt(1));
+        return poly;
+      };
+      var uRun2 = function (sg) {
+        var a = new THREE.Path(), b = new THREE.Path();
+        if (sg > 0) {
+          a.moveTo(W2_GAP, yB2); a.lineTo(xo2 - wr2, yB2); a.absarc(xo2 - wr2, yB2 + wr2, wr2, -PI2 / 2, 0); a.lineTo(xo2, yX2);
+          b.moveTo(xo2, yX2); b.lineTo(xo2, yT2 - wr2); b.absarc(xo2 - wr2, yT2 - wr2, wr2, 0, PI2 / 2);
+        } else {
+          a.moveTo(-xo2 + wr2, yT2); a.absarc(-xo2 + wr2, yT2 - wr2, wr2, PI2 / 2, PI2); a.lineTo(-xo2, yX2);
+          b.moveTo(-xo2, yX2); b.lineTo(-xo2, yB2 + wr2); b.absarc(-xo2 + wr2, yB2 + wr2, wr2, PI2, PI2 * 1.5); b.lineTo(-W2_GAP, yB2);
+        }
+        var pb = sample2(b);
+        return divide(sample2(a)).concat(divide(pb), [pb[pb.length - 1]]);
+      };
+      var line2 = function (x0, y0, x1, y1) {
+        var poly = [];
+        for (var k = 0; k <= 400; k++) { poly.push(new THREE.Vector2(x0 + (x1 - x0) * k / 400, y0 + (y1 - y0) * k / 400)); }
+        return divide(poly).concat([poly[400]]);
+      };
+      var backFoot = function (sg) { var y = -H2 + W2_BY + I2; return line2(sg * (W2_BX + I2), y, sg * (W2_BX + W2_BW - I2), y); };
+      var frontSide = function (sg) { var x = sg * (W2_DX + I2); return line2(x, -H2 + w2RawTop('D', W2_DX) - W2_PR - I2, x, yB2 + WAL_END_IN); };
+      holesAt = []; runs = []; frontRuns = [];
+      [uRun2(-1), backFoot(-1), frontSide(-1), uRun2(1), backFoot(1), frontSide(1)].forEach(function (h, i) {
+        runs.push([holesAt.length, holesAt.length + h.length - 1]); frontRuns.push(i % 3 !== 0);
+        holesAt = holesAt.concat(h);
+      });

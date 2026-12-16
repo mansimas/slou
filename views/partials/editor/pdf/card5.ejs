@@ -1,0 +1,76 @@
+    function card5Pattern() {
+      var specs = I18N.card5;
+      var body = loopOf(card5Contour(false)), pocket = loopOf(card5Contour(true));
+      // Rotate the two templates so the long body fits across the A4 sheet.
+      function place(p) { return { x: p.y, y: -p.x }; }
+      function guide(points) {
+        doc.setDrawColor(115); doc.setLineWidth(0.18); doc.setLineDashPattern([1.4, 1], 0);
+        for (var i = 1; i < points.length; i++) {
+          var a = place(points[i - 1]), b = place(points[i]);
+          doc.line(X(a.x), Y(a.y), X(b.x), Y(b.y));
+        }
+        doc.setLineDashPattern([], 0);
+      }
+      function punch(points, mirror) {
+        doc.setDrawColor(0); doc.setLineWidth(0.45 * (cfx + cfy) / 2);
+        points.forEach(function (p, i) {
+          var before = points[i - 1], after = points[i + 1];
+          var incoming = before ? p.clone().sub(before).normalize() : after.clone().sub(p).normalize();
+          var outgoing = after ? after.clone().sub(p).normalize() : incoming;
+          var cut = slit(incoming.add(outgoing).normalize(), 1);
+          var centre = place(new THREE.Vector2(p.x, p.y * mirror));
+          var half = place(new THREE.Vector2(cut.x * 0.08, cut.y * 0.08 * mirror));
+          doc.line(X(centre.x - half.x), Y(centre.y - half.y), X(centre.x + half.x), Y(centre.y + half.y));
+        });
+      }
+      var runs = card5Runs();
+      OX = 109; OY = 123;
+      doc.setDrawColor(0); doc.setLineWidth(0.3);
+      poly(body.map(place));
+      guide([card5Point(623.3, CARD5_Y), card5Point(809.4, CARD5_Y)]);
+      var pocketPath = card5Contour(true);
+      var mouth = pocketPath.curves[pocketPath.curves.length - 1].getPoints(48);
+      var notch = pocketPath.curves[3].getPoints(48);
+      [mouth, notch].forEach(function (edge) {
+        guide(edge);
+        guide(edge.map(function (p) { return new THREE.Vector2(p.x, -p.y); }));
+      });
+      runs.forEach(function (run) { punch(run, 1); punch(run, -1); });
+      doc.setTextColor(40, 36, 31); doc.setFontSize(10);
+      doc.text(specs.body + ' × 1', X(3.7), OY, { align: 'center' });
+
+      legendPage = function () {
+        OX = 28; OY = 105;
+        doc.setTextColor(40, 36, 31); doc.setFontSize(18);
+        doc.text('SLOU - ' + specs.title, 105, 22, { align: 'center' });
+        doc.setDrawColor(0); doc.setLineWidth(0.3);
+        poly(pocket.map(place));
+        runs.forEach(function (run) { punch(run.filter(function (p) { return w2Inside(pocket, p.x, p.y); }), 1); });
+        doc.setFontSize(10);
+        doc.text(specs.pocket + ' × 2', X(2.5), OY, { align: 'center' });
+        var view = new THREE.OrthographicCamera(-6.2, 6.2, 4.2, -4.2, 0.1, 50);
+        view.position.set(5, 3, 19);
+        view.lookAt(0, 0, 0);
+        var size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio();
+        var withMeasures = measures.visible;
+        measures.visible = false;
+        try {
+          renderer.setPixelRatio(1);
+          renderer.setSize(930, 630, false);
+          renderer.render(scene, view);
+          doc.addImage(renderer.domElement.toDataURL('image/png'), 'PNG', 108, 72, 90, 61, undefined, 'FAST');
+        } finally {
+          measures.visible = withMeasures;
+          renderer.setPixelRatio(ratio);
+          renderer.setSize(size.x, size.y, false);
+          renderer.render(scene, camera);
+        }
+        var y = Math.max(171, OY + CARD5_W * 5 * cfy + 8);
+        [P.cut, P.holes, specs.guides, specs.assembly, M.thickness + ' · ' + mm(CARD5_T),
+          M.inset + ' · ' + mm(STITCH_INSET), specs.source].forEach(function (label) {
+          var lines = doc.splitTextToSize(label, 170);
+          doc.text(lines, 20, y);
+          y += lines.length * 4 + 3;
+        });
+      };
+    }

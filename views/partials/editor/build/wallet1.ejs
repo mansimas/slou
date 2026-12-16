@@ -1,0 +1,220 @@
+    } else if (wallet) {
+      // The wallet, built flat and open, the inside towards +z: the exterior
+      // (z from -WAL_EXT to 0), on each half a base on it and a slot on the
+      // base; then bent open round the spine (walHinge, at the end of build).
+      // Edges as on keyfob Nr. 2 and card holder Nr. 2: natural, worked with
+      // Tokonole, the cut core lighter (withCore). Where the pieces are glued
+      // and stitched (the U round each half: its top, outer side and bottom)
+      // the edge is one dome across the stack, two layers above the slot and
+      // three where the slot is; the rest is each piece's own edge: the
+      // exterior over the spine, the bases' inner edges above the slots (below
+      // them base and slot are one dome, see stackBot), the slots' tops.
+      var WE = WAL_W / 2, S = WAL_SPINE, wease = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+      var slotTopAt = function (p) { return Math.abs(p.x) >= S - 1e-3 && p.y < -WAL_H / 2 + walSlotTop(WE - Math.abs(p.x)) - 1e-3 ? 2 * WAL_IN : WAL_IN; };
+      // The exterior over the spine keeps the same edge as the halves either
+      // side, as if the stack ran on across it (two layers at the top, three at
+      // the bottom), so the edge is one unbroken line (the owner, 2026-11-08:
+      // with its own rounding the spine stood out past the halves).
+      var extStack = function () { return 1; };
+      var extTop = function (p) { return Math.abs(p.x) < S && p.y < 0 ? 2 * WAL_IN : slotTopAt(p); };
+      // By the spine the edge follows the outer edges' rule (the owner,
+      // 2026-11-09): one oval across what is glued there, as one piece, not
+      // each piece rounded on its own. The pieces stand on the exterior there,
+      // so the oval is full width at the bottom and rounds up to the top grain
+      // (lowCrown): over base and slot where the slot is, over the base alone
+      // above it. The brown stays out in full where the green lies on it: a
+      // dome centred on the pair tucked the brown in under the green and it
+      // vanished (the owner: it must show where they are glued).
+      // (the bottom corner belongs to the bottom edge, all three layers glued)
+      var atSpine = function (p) { return Math.abs(Math.abs(p.x) - S) < 1e-3 && p.y > -WAL_H / 2 + 1e-3; };
+      var stackBot = function (p) { return atSpine(p) ? 0 : WAL_EXT; };
+      var baseStack = function () { return 1; };
+      var slotStack = function (p) {
+        var ax = Math.abs(p.x);
+        if (Math.abs(ax - S) < 1e-3) { return 1; }   // glued to its base by the spine: one dome with it
+        return (ax > WE - 1e-3 && p.y < -WAL_H / 2 + walSlotTop(0) - 1e-3) || p.y < -WAL_H / 2 + 1e-3 || (ax > WE - WAL_R - 1e-3 && p.y < -WAL_H / 2 + WAL_R) ? 1 : 0;
+      };
+      var leatherCol = withCore(state.leather, 1.27), slotCol = withCore(state.pocket, 1.27);
+      // the exterior, cut finer across the spine so it can bend there
+      var ext = leatherPiece([loopOf(walShape('ext'))], WAL_EXT, -WAL_EXT / 2, extStack, [], leatherCol, null, null, extTop, WAL_EXT);
+      // a row of vertices every 0.6 mm across the spine (walBend is straight past
+      // it): as wallet Nr. 2, halving every edge took ~4 s (the owner, 2026-11-14)
+      var spineXs = [];
+      for (var si = -22; si <= 22; si++) { spineXs.push(si * S / 22); }
+      var ed = sliceAt(k2Split(ext.geometry, function () { return false; }), 0, spineXs);
+      ext.geometry.dispose();
+      fob.add(new THREE.Mesh(k2Geo(ed), [walFleshMat, walEdgeMat, walOutMat]));
+      // each piece's texture shifted onto the 10 cm of leather, its middle on
+      // the texture's middle, so none of it runs off the edge
+      var shifted = function (mesh, sg) {
+        var uv = mesh.geometry.attributes.uv;
+        for (var i = 0; i < uv.count; i++) { uv.setX(i, uv.getX(i) - sg * (S + WAL_PW / 2)); }
+        return mesh;
+      };
+      var raisePanel = function (panel, lift) {
+        for (var i = 0; i < panel.P.length; i += 3) {
+          var px = panel.P[i], py = panel.P[i + 1], d = 0.004;
+          panel.P[i + 2] += lift(px, py);
+          var dx = (lift(px + d, py) - lift(px - d, py)) / (2 * d);
+          var dy = (lift(px, py + d) - lift(px, py - d)) / (2 * d);
+          var nz = panel.Nm[i + 2], nx = panel.Nm[i] - nz * dx, ny = panel.Nm[i + 1] - nz * dy;
+          var length = Math.hypot(nx, ny, nz) || 1;
+          panel.Nm[i] = nx / length; panel.Nm[i + 1] = ny / length; panel.Nm[i + 2] = nz / length;
+        }
+        return k2Geo(panel);
+      };
+      [-1, 1].forEach(function (sg) {
+        var base = leatherPiece([loopOf(walShape('base', sg))], WAL_IN, WAL_IN / 2, baseStack, [], leatherCol, null, null, slotTopAt, stackBot, atSpine);
+        var sideXs = [], sideYs = [];
+        for (var row = 1; row <= 10; row++) {
+          var margin = row * 0.1;
+          sideXs.push(sg * (WE - margin));
+          sideYs.push(-WAL_H / 2 + margin, WAL_H / 2 - margin);
+        }
+        var side = sliceAt(sliceAt(k2Split(base.geometry, null), 0, sideXs), 1, sideYs);
+        base.geometry.dispose();
+        fob.add(shifted(new THREE.Mesh(raisePanel(side, walBaseLift), [walBaseMat, walEdgeMat, walFleshMat]), sg));
+        var pocket = leatherPiece([loopOf(walShape(state.slot, sg))], WAL_IN, WAL_IN * 1.5, slotStack, [], slotCol, null, null, function () { return 2 * WAL_IN; }, stackBot, atSpine);
+        // Place vertex rows where the leather bends over the card sides and foot.
+        var xs = sideXs.slice(), ys = sideYs.slice();
+        for (var row = 0; row <= 10; row++) {
+          var offset = -WAL_CARD_EASE + (WAL_CARD_EASE + BANK_CR) * row / 10;
+          xs.push(sg * (WAL_CARD_X - WAL_CARD_HW + offset), sg * (WAL_CARD_X + WAL_CARD_HW - offset));
+          ys.push(WAL_CARD_FOOT + offset);
+        }
+        var panel = sliceAt(sliceAt(k2Split(pocket.geometry, null), 0, xs), 1, ys);
+        pocket.geometry.dispose();
+        fob.add(shifted(new THREE.Mesh(raisePanel(panel, function (x, y) {
+          return walBaseLift(x, y) + walPocketLift(x, y);
+        }), [sg > 0 ? walRightSlotMat : walSlotMat, walEdgeMat, walSlotFleshMat]), sg));
+      });
+      // The seams, each an open run of the owner's stitch, the last two
+      // stitches at each end doubled. On each half the U through all the
+      // layers (from the spine end of the top, round the outer corners, to the
+      // spine end of the bottom), and the inner seam that sews the slot to its
+      // base along the spine side, sewn first, through those two only, so it
+      // is not seen from outside (frontRuns). Its top hole is in the base,
+      // POCKET_END above the slot's edge, so its last stitch climbs over the
+      // edge as on card holder Nr. 1; and the U has a hole there too, on the
+      // outer side, so its stitch crosses the slot's edge the same way.
+      var I = STITCH_INSET, xo = WE - I, xi = S + I, xe = S + WAL_END, yT = WAL_H / 2 - I, yB = -WAL_H / 2 + I, wr = WAL_R - I, PI = Math.PI;
+      var yCross = -WAL_H / 2 + walSlotTop(I) + POCKET_END;
+      var sample = function (path) {
+        var poly = [];
+        path.curves.filter(function (c) { return c.getLength() > 1e-4; }).forEach(function (c) {
+          var k = Math.max(8, Math.ceil(c.getLength() / 0.005));
+          for (var j = 0; j < k; j++) { poly.push(c.getPointAt(j / k)); }
+        });
+        poly.push(path.curves[path.curves.length - 1].getPointAt(1));
+        return poly;
+      };
+      // Every seam runs to the very end of the pieces, its last stitches doubled,
+      // so the ends cannot peel open with use (the owner, 2026-11-08, from a photo
+      // of a finished one, pavyzdziai/pinigine/): the U's top and bottom rows to
+      // WAL_END from the spine edge (they stopped at the stitch line, 2.8 mm in),
+      // and the inner seam down to just above the U's bottom row, which crosses
+      // under it (it stopped 5 mm above).
+      // Every stitch exactly STITCH_PITCH (the owner, 2026-11-09: all of it
+      // worked out, none shorter): each row is walked from the hole over the
+      // slot's edge out towards the spine, and ends at the last hole at least
+      // WAL_END from the spine edge.
+      var walkOut = function (poly) {
+        var pts = [poly[0]], cur = poly[0], j = 0, step = STITCH_PITCH;
+        for (;;) {
+          while (j < poly.length - 1 && cur.distanceTo(poly[j + 1]) < step) { j++; }
+          if (j >= poly.length - 1) { break; }
+          var d0 = cur.distanceTo(poly[j]), d1 = cur.distanceTo(poly[j + 1]);
+          var nx = poly[j].clone().lerp(poly[j + 1], d1 > d0 ? (step - d0) / (d1 - d0) : 0);
+          if (Math.abs(nx.x) < S + WAL_END) { break; }
+          pts.push(nx); cur = nx;
+        }
+        return pts;
+      };
+      xe = S;   // the rows are drawn to the spine edge; walkOut picks where they end
+      var uRun = function (sg) {   // CCW like the outlines: the right half from the bottom, the left from the top
+        var a = new THREE.Path(), b = new THREE.Path();
+        if (sg > 0) {
+          a.moveTo(xe, yB); a.lineTo(xo - wr, yB); a.absarc(xo - wr, yB + wr, wr, -PI / 2, 0); a.lineTo(xo, yCross);
+          b.moveTo(xo, yCross); b.lineTo(xo, yT - wr); b.absarc(xo - wr, yT - wr, wr, 0, PI / 2); b.lineTo(xe, yT);
+        } else {
+          a.moveTo(-xe, yT); a.lineTo(-xo + wr, yT); a.absarc(-xo + wr, yT - wr, wr, PI / 2, PI); a.lineTo(-xo, yCross);
+          b.moveTo(-xo, yCross); b.lineTo(-xo, yB + wr); b.absarc(-xo + wr, yB + wr, wr, PI, PI * 1.5); b.lineTo(-xe, yB);
+        }
+        return walkOut(sample(a).reverse()).reverse().concat(walkOut(sample(b)).slice(1));
+      };
+      var innerRun = function (sg) {   // down the right half's spine side, up the left's
+        var yTop = -WAL_H / 2 + walSlotTop(WAL_PW - I) + POCKET_END, yEnd = yB + WAL_END_IN, poly = [];
+        for (var k = 0; k <= 400; k++) { poly.push(new THREE.Vector2(sg * xi, sg > 0 ? yTop + (yEnd - yTop) * k / 400 : yEnd + (yTop - yEnd) * k / 400)); }
+        return divide(poly).concat([poly[400]]);
+      };
+      holesAt = []; runs = []; frontRuns = [];
+      [uRun(-1), innerRun(-1), uRun(1), innerRun(1)].forEach(function (h, i) {
+        runs.push([holesAt.length, holesAt.length + h.length - 1]); frontRuns.push(i % 2 === 1);
+        holesAt = holesAt.concat(h);
+      });
+    } else if (fold) {
+      // Card holder Nr. 2: the one piece, cut flat and folded (`folded`). Its
+      // edges as on Nr. 1: up the glued sides and round the corners one dome
+      // across both halves (stackT), the two open tops each
+      // its own edge, easing from one to the other round the top corners.
+      var fe = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+      // The thumb hole is worked with the edge beveler too, like the outer
+      // edges (the owner, 2026-10-29): it takes the same dome, each half's
+      // edge rounded off on its grain side.
+      var foldStack = function (p, hole) {
+        // Nr. 3: the front's cut-out open edge is its own edge, as the open tops are
+        if (fold3 && !hole) {
+          var opening = card3Opening();
+          if (opening === C3_OPENINGS.u && p.y > FOLD_L - opening.depth - 0.01) {
+            // Keep the bevel uniform around the cut and ease into the mouth.
+            var mouth = 1 - fe((p.y - (FOLD_L - FOLD_R)) / FOLD_R);
+            return mouth * fe((Math.abs(p.x) - opening.width) / 0.35);
+          }
+          if (p.y > FOLD_L - opening.depth - 0.01 && Math.abs(p.x) < opening.width + 0.05) { return 0; }
+        }
+        return hole ? (fold3 ? 1 : 0) : 1 - fe((Math.abs(p.y) - (FOLD_L - FOLD_R)) / FOLD_R);
+      };
+      var thumb = new THREE.Path(); thumb.absarc(0, 0, FOLD_HOLE, 0, Math.PI * 2, true);
+      var flat = leatherPiece([loopOf(foldOutline()), loopOf(thumb)], FOLD_T, FOLD_T / 2, foldStack, [], withCore(state.leather, 1.27), null, null, null, FOLD_T);   // × the map's ~0.8: as light as Nr. 1's edges (the owner, 2026-10-29; 0.78 read darker)
+      fob.add(new THREE.Mesh(folded(flat.geometry, flat.userData.caps), [fold3 ? fold3FrontMat : fold2FrontMat, fold2EdgeMat, backMat, fold2BackMat]));
+      flat.geometry.dispose();
+      // a bank card inside (ISO ID-1, 85.6 × 54 × 0.76 mm, 3.18 mm corners),
+      // FOLD_CARD above the fold, as in the owner's screenshots: it shows in
+      // the thumb notch and stops about 3 mm under the open top
+      var bw = BANK_HW, bh = BANK_LEN, br = BANK_CR, bs = new THREE.Shape();
+      bs.moveTo(-bw + br, 0); bs.lineTo(bw - br, 0); bs.quadraticCurveTo(bw, 0, bw, br);
+      bs.lineTo(bw, bh - br); bs.quadraticCurveTo(bw, bh, bw - br, bh);
+      bs.lineTo(-bw + br, bh); bs.quadraticCurveTo(-bw, bh, -bw, bh - br);
+      bs.lineTo(-bw, br); bs.quadraticCurveTo(-bw, 0, -bw + br, 0);
+      var bank = new THREE.Mesh(new THREE.ExtrudeGeometry(bs, { depth: 0.076, bevelEnabled: false, curveSegments: 8 }), cardMat);
+      bank.position.set(0, FOLD_BOT + FOLD_CARD, 0.002);
+      // the cards are not shown, only the fullness they give it (the owner: Nr. 3 2026-11-09, Nr. 2 2026-11-10)
+      // and a second card of another colour behind it, standing on the same
+      // level (the owner, 2026-10-29)
+      var bank2 = new THREE.Mesh(bank.geometry.clone(), card2Mat);
+      bank2.position.set(0, FOLD_BOT + FOLD_CARD, -0.078);
+
+      // two open seams, down the left side and up the right (CCW, like the
+      // outlines), each its own run of equal stitches
+      var hx = FOLD_W / 2 - STITCH_INSET, yT = foldY(FOLD_L - FOLD_END), yB = foldY(FOLD_END);
+      var seam = function (x, y0, y1) {
+        var poly = [];
+        for (var k = 0; k <= 400; k++) { poly.push(new THREE.Vector2(x, y0 + (y1 - y0) * k / 400)); }
+        return divide(poly).concat([poly[400]]);
+      };
+      var leftSeam = seam(-hx, yT, yB), rightSeam = seam(hx, yB, yT);
+      // Continue each seam one pitch around the lower corner, following
+      // the same inward curve as the folded leather.
+      var c0 = FOLD_W / 2 - FOLD_R - 0.3, fh = (hx - c0) / (FOLD_W / 2 - c0);
+      var lineAt = function (y) { return hx - foldRound(y - FOLD_BOT)[0] * fh; };
+      var last = function (sg) {
+        var lo = FOLD_BOT + 0.02, hi = yB, P0 = new THREE.Vector2(sg * hx, yB);
+        for (var it = 0; it < 40; it++) {
+          var m = (lo + hi) / 2, d = P0.distanceTo(new THREE.Vector2(sg * lineAt(m), m));
+          if (d > STITCH_PITCH) { lo = m; } else { hi = m; }
+        }
+        return new THREE.Vector2(sg * (lineAt(lo) - (fold3 ? C3_TUCK : 0)), lo);
+      };
+      leftSeam.push(last(-1)); rightSeam.unshift(last(1));
+      holesAt = leftSeam.concat(rightSeam);
+      runs = [[0, leftSeam.length - 1], [leftSeam.length, holesAt.length - 1]];
