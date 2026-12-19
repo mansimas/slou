@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 20:11] - Face all gallery cards forward - Flip Card Holder Nr. 1 and Card Holder Nr. 5 gallery 3D previews by 180 degrees so every template in the /editor gallery displays its front SLOU side by default.
 [2026-12-19 20:08] - Allow rotating 3D gallery cards - Add pointer drag-to-rotate inside each /editor gallery 3D preview box with shortest-angle spring back on leave, while keeping a quick click to open that template's dedicated editor.
 [2026-12-19 20:06] - Sharpen 3D gallery card renders - Render /editor gallery 3D preview cards at HiDPI resolution (up to 960x720) with exact main-editor lighting and tone mapping so stitches and leather grain stay razor-sharp.
 [2026-12-19 19:55] - Revert editor photo cards - Restore the clean /editor layout with categorized top product buttons, measurements and print calibration below the 3D stage, and remove the temporary photo card picker and thumbnail images.

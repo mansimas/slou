@@ -310,6 +310,7 @@
 
     var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
     var REST_Y = 0.22, REST_X = 0.08;
+    var GALLERY_FLIP = { card: true, card5: true };
     var hoveredItem = null, draggingItem = null;
 
     function renderCard(item) {
@@ -339,10 +340,11 @@
       var ctx = cv.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+      var restY = (GALLERY_FLIP[card.dataset.product] ? Math.PI : 0) + REST_Y;
       var item = {
         id: card.dataset.product, card: card, stage: stg, cv: cv, ctx: ctx,
-        idx: idx, pivot: null, dist: 18, ry: REST_Y, rx: REST_X, hoverStart: 0,
-        dragStartX: 0, dragStartY: 0, dragBaseY: REST_Y, dragBaseX: REST_X,
+        idx: idx, pivot: null, dist: 18, restY: restY, ry: restY, rx: REST_X, hoverStart: 0,
+        dragStartX: 0, dragStartY: 0, dragBaseY: restY, dragBaseX: REST_X,
         userTurned: false, justDragged: false
       };
       galleryState.items.push(item);
@@ -480,17 +482,17 @@
           continue;
         } else if (item === hoveredItem) {
           var dt = (now - item.hoverStart) * 0.001;
-          var targetY = REST_Y + Math.sin(dt * 1.4) * 0.34;
+          var targetY = item.restY + Math.sin(dt * 1.4) * 0.34;
           var targetX = REST_X + Math.sin(dt * 0.9) * 0.06;
           item.ry += (targetY - item.ry) * 0.18;
           item.rx += (targetX - item.rx) * 0.18;
           renderCard(item);
           keepGoing = true;
-        } else if (Math.abs(item.ry - REST_Y) > 0.002 || Math.abs(item.rx - REST_X) > 0.002) {
-          var diffY = Math.atan2(Math.sin(REST_Y - item.ry), Math.cos(REST_Y - item.ry));
+        } else if (Math.abs(Math.atan2(Math.sin(item.restY - item.ry), Math.cos(item.restY - item.ry))) > 0.002 || Math.abs(item.rx - REST_X) > 0.002) {
+          var diffY = Math.atan2(Math.sin(item.restY - item.ry), Math.cos(item.restY - item.ry));
           item.ry += diffY * 0.14;
           item.rx += (REST_X - item.rx) * 0.14;
-          if (Math.abs(diffY) <= 0.002) { item.ry = REST_Y; }
+          if (Math.abs(diffY) <= 0.002) { item.ry = item.restY; }
           if (Math.abs(item.rx - REST_X) <= 0.002) { item.rx = REST_X; }
           renderCard(item);
           keepGoing = true;
@@ -500,7 +502,7 @@
     }
     galleryState.resume = function () {
       galleryState.items.forEach(function (item) {
-        if (item.pivot) { item.ry = REST_Y; item.rx = REST_X; renderCard(item); }
+        if (item.pivot) { item.ry = item.restY; item.rx = REST_X; renderCard(item); }
       });
     };
   }
