@@ -125,7 +125,7 @@
       faceFront();
     } else {
       var s = frontSign();
-      camera.position.set(4 * s, 2, 19 * s);
+      camera.position.set(4 * s, -1.4, 19 * s);
       controls.target.set(0, centreY(), 0);
       if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { fitView(); }
     }
@@ -237,7 +237,7 @@
     if (state.text.trim()) { paintTextures(); }   // only initials move; blank grain is already painted
     var s = frontSign();
     controls.target.set(0, centreY(), 0);
-    camera.position.set(4 * s, 2, 19 * s);
+    camera.position.set(4 * s, -1.4, 19 * s);
     fitView();
     controls.update();
     requestBuild();
@@ -351,7 +351,7 @@
     }
 
     var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
-    var REST_Y = 0.22, REST_X = 0.08;
+    var REST_Y = 0.22, REST_X = -0.08;
     var GALLERY_FLIP = { card: true, card5: true };
     var hoveredItem = null, draggingItem = null;
 
