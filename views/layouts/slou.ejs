@@ -420,12 +420,6 @@
         <% } %>
       </div>
 
-      <% if (isHome) { %>
-        <div class="headbar__mid">
-          <h1><%= t.hero.title %></h1>
-        </div>
-      <% } %>
-
       <div class="headbar__right">
         <% if (isEditor) { %>
           <%- include('../partials/auth', { part: 'buttons' }) %>
