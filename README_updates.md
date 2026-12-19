@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-19 20:24] - Brighten homepage demo and add logo - Fix the dark 50%-grey colour map on the homepage 3D card holder preview to match /editor's bright natural leather, add the debossed SLOU stamp, and start facing the stamped front.
+[2026-12-19 20:25] - Brighten homepage demo and add logo - Fix the dark 50%-grey colour map on the homepage 3D card holder preview with a clean uniform natural leather base, add the debossed SLOU stamp, and start facing the stamped front.
 [2026-12-19 20:20] - Extend grid across homepage demo card - Move the cutting-mat grid background onto the entire homepage editor-demo card (behind title, spinning 3D model, and CTA button) and remove the inner stage box border.
 [2026-12-19 20:15] - Add grid and dimensions to gallery - Place a 5 mm / 10 mm cutting-mat grid behind every /editor gallery 3D template card and display each template's exact millimeter dimensions in a corner badge.
 [2026-12-19 20:13] - Remove labels from gallery cards - Hide visible product name labels under /editor gallery 3D cards for a cleaner visual-first overview while keeping accessible title and aria-label attributes.
