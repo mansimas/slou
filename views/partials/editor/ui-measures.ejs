@@ -290,18 +290,23 @@
     if (galleryState.started || !galleryGrid || typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') { return; }
     galleryState.started = true;
     var version = stage.dataset.modelVersion;
-    var prevRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var firstStage = galleryGrid.querySelector('.kf__tcard-stage');
+    var cssW = (firstStage && firstStage.clientWidth) ? firstStage.clientWidth : 360;
+    var pW = Math.min(960, Math.max(640, Math.round(cssW * Math.max(dpr, 1.75))));
+    var pH = Math.round(pW * 3 / 4);
+    var prevRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     prevRenderer.setPixelRatio(1);
-    prevRenderer.setSize(360, 270, false);
+    prevRenderer.setSize(pW, pH, false);
     prevRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    prevRenderer.toneMappingExposure = 1.05;
+    prevRenderer.toneMappingExposure = 1.0;
 
     var prevScene = new THREE.Scene();
     prevScene.environment = new THREE.PMREMGenerator(prevRenderer).fromScene(new RoomEnvironment(), 0.04).texture;
     var pSun = new THREE.DirectionalLight(0xfff3e0, 2.2); pSun.position.set(5, 8, 10);
-    var pBack = new THREE.DirectionalLight(0xfff3e0, 1.3); pBack.position.set(-4, 5, -10);
+    var pBack = new THREE.DirectionalLight(0xfff3e0, 1.2); pBack.position.set(-4, 5, -10);
     prevScene.add(pSun, pBack, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
-    var prevCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 120);
+    var prevCam = new THREE.PerspectiveCamera(35, 4 / 3, 0.1, 120);
 
     var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
     var REST_Y = 0.22, REST_X = 0.08;
@@ -329,8 +334,12 @@
     cards.forEach(function (card, idx) {
       var cv = card.querySelector('.kf__tcard-cv');
       if (!cv) { return; }
+      cv.width = pW; cv.height = pH;
+      var ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       var item = {
-        id: card.dataset.product, card: card, cv: cv, ctx: cv.getContext('2d'),
+        id: card.dataset.product, card: card, cv: cv, ctx: ctx,
         idx: idx, pivot: null, dist: 18, ry: REST_Y, rx: REST_X, hoverStart: 0
       };
       galleryState.items.push(item);
