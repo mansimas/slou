@@ -380,7 +380,7 @@ function known_path(url, conventional) {
 // a visit, and none counts toward the rate limit — someone playing five
 // clips in ten seconds is engaged, not a crawler, and must not be refused for
 // it.
-var ASSETS = /^\/(videos|images|styles|fonts|js|dependencies)\/|^\/favicon\.ico|^\/vplay|^\/vtime|^\/conversation$/;
+var ASSETS = /^\/(videos|images|styles|fonts|js|dependencies)\/|^\/favicon\.ico|^\/vplay|^\/vtime|^\/edemo-click|^\/conversation$/;
 
 var RATE_WINDOW_MS = 10000;   // sliding window
 var RATE_MAX = 12;            // page requests allowed per address per window
@@ -420,6 +420,7 @@ function rate_limited(req) {
   // counting those would block people rather than bots.
   var url = req.originalUrl || req.url || '';
   if (ASSETS.test(url)) { return false; }
+  if (req.method === 'GET' && /^\/(editor\/chat|editor-models\/)(\?|$|[^?]*)/.test(url)) { return false; }
 
   var cutoff = now - RATE_WINDOW_MS;
 

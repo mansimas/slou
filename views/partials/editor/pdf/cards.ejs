@@ -357,7 +357,7 @@
         gr.forEach(function (gg, i) {
           var part = i === 2 ? tris : Array.prototype.slice.call(gi, gg.start, gg.start + gg.count);
           groups.push([idx.length, part.length, gg.materialIndex]);
-          idx.push.apply(idx, part);
+          for (var pi = 0; pi < part.length; pi++) { idx.push(part[pi]); }
         });
         var g = new THREE.BufferGeometry();
         g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

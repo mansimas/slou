@@ -133,6 +133,32 @@
     </div>
   <% } %>
 
+  <h2 class="stat-h">3D peržiūros paspaudimai</h2>
+  <% if (typeof demoClicks !== 'undefined' && demoClicks.length) { %>
+    <div class="orders-scroll">
+      <table class="orders stats">
+        <thead>
+          <tr>
+            <th>Vieta</th>
+            <th>Šiandien</th>
+            <th>7 dienos</th>
+            <th>Viso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% demoClicks.forEach(function (c) { %>
+            <tr>
+              <td><%= c.name %></td>
+              <td><%= c.today ? c.today : '—' %></td>
+              <td><%= c.week ? c.week : '—' %></td>
+              <td><%= c.clicks ? c.clicks : '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
   <% table('Pagal dieną', stats.days, 'Kol kas nėra duomenų.') %>
   <% table('Pagal savaitę', stats.weeks, 'Kol kas nėra duomenų.') %>
   <% table('Pagal mėnesį', stats.months, 'Kol kas nėra duomenų.') %>

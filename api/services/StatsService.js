@@ -51,6 +51,11 @@ module.exports = {
     return video_plays();
   },
 
+  // Clicks on the homepage 3D preview (button + 3D model): [{ key, name, clicks, today, week }]
+  editorDemoClicks: function () {
+    return editor_demo_clicks();
+  },
+
   // The most recent VISITORS, newest first, at most `limit`. One row per
   // person, not per request: a visitor who opened five pages is one row,
   // stamped with the newest of them and carrying `hits: 5`. Without that the
@@ -283,7 +288,7 @@ function counts_as_visit(url) {
   if (!path) { return false; }
 
   if (path.indexOf('/language/') === 0) { return false; }
-  if (path === '/vplay' || path === '/vtime') { return false; }
+  if (path === '/vplay' || path === '/vtime' || path === '/edemo-click') { return false; }
   // Background calls from the homepage's conversation box, not page views.
   if (path.indexOf('/conversation') === 0) { return false; }
   if (admin_paths().indexOf(path) >= 0) { return false; }
@@ -780,6 +785,35 @@ function source_tally() {
 // logs/videos.log holds one line per play: `slug | country | device | ip=…`.
 // Counted for all time, for today, and for the last 7 days — a total alone
 // cannot tell you whether a clip is still being watched or was popular once.
+function editor_demo_clicks() {
+  var counts = {
+    button: { key: 'button', name: 'Mygtukas (PREVIEW)', clicks: 0, today: 0, week: 0 },
+    model:  { key: 'model',  name: '3D modelis',         clicks: 0, today: 0, week: 0 },
+  };
+  var total = { key: 'total', name: 'Viso', clicks: 0, today: 0, week: 0 };
+  var now = Date.now();
+  var today = day_start(now);
+  var week = today - 6 * 86400000;
+
+  var entries = [];
+  read_log_lines('clicks.log').forEach(function (line) {
+    var parsed = parse_line(line);
+    if (parsed) { entries.push(parsed); }
+  });
+  assign_years(entries);
+
+  entries.forEach(function (entry) {
+    var key = String(entry.payload).split(' | ')[0].trim();
+    var row = counts[key];
+    if (!row) { return; }
+    row.clicks++; total.clicks++;
+    if (entry.ts >= today) { row.today++; total.today++; }
+    if (entry.ts >= week)  { row.week++;  total.week++;  }
+  });
+
+  return [counts.button, counts.model, total];
+}
+
 function video_plays() {
   var counts = {};
   var now = Date.now();

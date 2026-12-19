@@ -34,6 +34,7 @@ module.exports.routes = {
   'POST /order':           'PagesController.createOrder',
   'POST /vplay':           'PagesController.videoPlay',
   'POST /vtime':           'PagesController.visitTime',
+  'POST /edemo-click':     'PagesController.editorDemoClick',
 
   'POST /auth/register':        'AuthController.register',
   'POST /auth/login':           'AuthController.login',

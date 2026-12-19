@@ -431,6 +431,16 @@ module.exports = {
     return res.status(204).send();
   },
 
+  editorDemoClick: function (req, res) {
+    var target = String(req.param('target') || '').trim();
+    if (target !== 'button' && target !== 'model') {
+      return res.status(400).json({ error: 'unknown_target' });
+    }
+    var c = VisitService.context(req);
+    Log.click(target + ' | ' + c.country + ' | ' + c.device + ' | ip=' + c.ip);
+    return res.status(204).send();
+  },
+
   // The unlisted order list. Renders straight from logs/orders.log, newest
   // first. Its route is declared in config/local.js. Unlisted, not protected:
   // nothing on the site links to it and `noindex` keeps it out of search
@@ -460,6 +470,7 @@ module.exports = {
       noindex: true,
       stats: StatsService.dashboard(),
       videos: StatsService.videoPlays(),
+      demoClicks: StatsService.editorDemoClicks(),
     });
   },
 

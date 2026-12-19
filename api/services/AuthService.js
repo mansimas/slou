@@ -156,12 +156,16 @@ module.exports = {
   },
 
   googleConfig: function (req) {
+    var fileCfg = {};
+    try {
+      fileCfg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../config/secrets.json'), 'utf8')).google || {};
+    } catch (_e) {}
     var cfg = (typeof sails !== 'undefined' && sails.config && sails.config.custom && sails.config.custom.google) || {};
-    var clientId = cfg.clientId || process.env.GOOGLE_CLIENT_ID || '';
-    var clientSecret = cfg.clientSecret || process.env.GOOGLE_CLIENT_SECRET || '';
+    var clientId = fileCfg.clientId || cfg.clientId || process.env.GOOGLE_CLIENT_ID || '';
+    var clientSecret = fileCfg.clientSecret || cfg.clientSecret || process.env.GOOGLE_CLIENT_SECRET || '';
     var proto = (req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
     var host = req.headers['x-forwarded-host'] || req.get('host');
-    var callbackUrl = cfg.callbackUrl || process.env.GOOGLE_CALLBACK_URL || (proto + '://' + host + '/auth/google/callback');
+    var callbackUrl = fileCfg.callbackUrl || cfg.callbackUrl || process.env.GOOGLE_CALLBACK_URL || (proto + '://' + host + '/auth/google/callback');
     return { clientId: clientId, clientSecret: clientSecret, callbackUrl: callbackUrl };
   },
 
