@@ -106,25 +106,52 @@
     backLight.position.set(-4, 5, -10);
     scene.add(sun, backLight, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
 
-    // Bright natural leather colour map (~0.85 average, matching /editor) + separate bump map + SLOU stamp.
-    var TEX_N = 512, TEX_SPAN = 10;
+    // Exact oiled veg-tan leather texture from /editor (scene-materials.ejs) + SLOU stamp.
+    var TEX_N = 1024, TEX_SPAN = 10;
     function rnd(a, b) { return a + Math.random() * (b - a); }
     var natural = (function () {
-      var col = document.createElement('canvas'); col.width = col.height = TEX_N;
-      var cg = col.getContext('2d');
-      cg.fillStyle = '#dcd8d2'; cg.fillRect(0, 0, TEX_N, TEX_N);
-      var bump = document.createElement('canvas'); bump.width = bump.height = TEX_N;
-      var bg = bump.getContext('2d');
-      bg.fillStyle = '#808080'; bg.fillRect(0, 0, TEX_N, TEX_N);
-      for (var k = 0; k < 18000; k++) {
-        var r = rnd(0.7, 1.8);
-        bg.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.11)';
-        bg.beginPath(); bg.ellipse(rnd(0, TEX_N), rnd(0, TEX_N), r, r * rnd(0.6, 1.2), rnd(0, 3), 0, 7); bg.fill();
+      var N = TEX_N;
+      function canvas() { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
+      function noise(n) {
+        var c = document.createElement('canvas'); c.width = c.height = n;
+        var g = c.getContext('2d'), img = g.createImageData(n, n);
+        for (var i = 0; i < n * n; i++) { var v = Math.random() * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+        g.putImageData(img, 0, 0);
+        return c;
       }
-      var bumpOut = document.createElement('canvas'); bumpOut.width = bumpOut.height = TEX_N;
-      var bo = bumpOut.getContext('2d');
-      bo.filter = 'blur(0.6px)'; bo.drawImage(bump, 0, 0);
-      return { col: col, bump: bumpOut };
+      function strokes(g, count, len, width, style) {
+        g.lineCap = 'round';
+        for (var k = 0; k < count; k++) {
+          var x = rnd(0, N), y = rnd(0, N), a = rnd(0, 7), L = rnd(len[0], len[1]);
+          g.strokeStyle = style(); g.lineWidth = rnd(width[0], width[1]);
+          g.beginPath(); g.moveTo(x, y);
+          for (var j = 0; j < 4; j++) { a += rnd(-0.25, 0.25); x += Math.cos(a) * L / 4; y += Math.sin(a) * L / 4; g.lineTo(x, y); }
+          g.stroke();
+        }
+      }
+      var col = canvas(), g = col.getContext('2d');
+      g.fillStyle = 'rgb(206,190,170)'; g.fillRect(0, 0, N, N);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.globalCompositeOperation = 'overlay';
+      [[5, 0.55], [14, 0.4], [40, 0.22], [120, 0.12]].forEach(function (o) { g.globalAlpha = o[1]; g.drawImage(noise(o[0]), 0, 0, N, N); });
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'screen';
+      strokes(g, 900, [20, 90], [0.6, 2.2], function () { return 'rgba(255,214,160,' + rnd(0.04, 0.12) + ')'; });
+      g.globalCompositeOperation = 'source-over';
+      strokes(g, 9000, [2, 7], [0.4, 0.9], function () { return Math.random() < 0.5 ? 'rgba(255,230,195,.10)' : 'rgba(40,20,5,.10)'; });
+      for (var k = 0; k < 26000; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.08, 0.22) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.6, 1.4), rnd(0.6, 1.4)); }
+      var colOut = canvas(), go = colOut.getContext('2d');
+      go.filter = 'blur(0.5px)'; go.drawImage(col, 0, 0);
+      var bump = canvas(), b = bump.getContext('2d');
+      b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
+      b.globalAlpha = 0.25; b.globalCompositeOperation = 'overlay'; b.drawImage(noise(60), 0, 0, N, N);
+      b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+      strokes(b, 7000, [2, 7], [0.4, 1], function () { return Math.random() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; });
+      for (k = 0; k < 26000; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.15, 0.35) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.6, 1.4), rnd(0.6, 1.4)); }
+      strokes(b, 60, [30, 110], [0.8, 1.8], function () { return 'rgba(0,0,0,.10)'; });
+      var bumpOut = canvas(), bo = bumpOut.getContext('2d');
+      bo.filter = 'blur(0.7px)'; bo.drawImage(bump, 0, 0);
+      return { col: colOut, bump: bumpOut };
     })();
 
     function makeTex(src, srgb) {
@@ -155,15 +182,15 @@
         g.restore();
       }
       var c = logoColor.image.getContext('2d'), b = logoBump.image.getContext('2d'), r = logoRough.image.getContext('2d');
-      letters(c, 'rgba(60,32,12,.09)', 2);
-      letters(c, 'rgba(48,24,8,.18)', 0.6);
+      letters(c, 'rgba(60,32,12,.08)', 3);
+      letters(c, 'rgba(48,24,8,.16)', 0.8);
       b.fillStyle = '#808080'; b.fillRect(0, 0, TEX_N, TEX_N);
       b.globalAlpha = 0.4; b.drawImage(natural.bump, 0, 0); b.globalAlpha = 1;
-      letters(b, 'rgba(0,0,0,.30)', 2);
-      letters(b, 'rgba(0,0,0,.35)', 1.2);
-      letters(b, '#262626', 0.5);
+      letters(b, 'rgba(0,0,0,.30)', 3);
+      letters(b, 'rgba(0,0,0,.35)', 1.6);
+      letters(b, '#262626', 0.6);
       r.fillStyle = '#fff'; r.fillRect(0, 0, TEX_N, TEX_N);
-      letters(r, '#b8b8b8', 0.8);
+      letters(r, '#b8b8b8', 1);
       logoColor.needsUpdate = logoBump.needsUpdate = logoRough.needsUpdate = true;
     })();
 
@@ -174,9 +201,9 @@
     function burnished() {
       return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.05 });
     }
-    var bodyGrainMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(1.22), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
-    var pocketFrontMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.22), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
-    var pocketBackMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.22), map: logoColor, bumpMap: logoBump, roughnessMap: logoRough, bumpScale: 2, roughness: 0.6 });
+    var bodyGrainMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(1.2), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
+    var pocketFrontMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.2), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
+    var pocketBackMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.2), map: logoColor, bumpMap: logoBump, roughnessMap: logoRough, bumpScale: 2, roughness: 0.6 });
     var pocketFleshMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(0.85), bumpMap: grainBump, bumpScale: 0.8, roughness: 0.85 });
     var bodyEdgeMat = burnished(), pocketEdgeMat = burnished(), edgeMat = burnished();
     var threadMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(state.thread), roughness: 0.5 });
