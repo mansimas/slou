@@ -265,7 +265,7 @@
               <div class="kf__opts" data-group="cardSlot">
                 <% ['slanted', 'wave', 'swoop', 'diag', 'ocean'].forEach(function (k, i) { %>
                   <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.card.slots[k] %>" aria-label="<%= e.card.slots[k] %>" aria-pressed="<%= i === 0 %>">
-                    <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfCardSlotSvg[k] %></svg>
+                    <svg viewBox="0 0 40 28" aria-hidden="true"><g transform="translate(40 0) scale(-1 1)"><%- kfCardSlotSvg[k] %></g></svg>
                   </button>
                 <% }); %>
               </div>
@@ -278,7 +278,7 @@
               <div class="kf__opts" data-group="card3Slot">
                 <% ['curved', 'straight', 'u', 'v', 'diagonal'].forEach(function (k, i) { %>
                   <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.card3.slots[k] %>" aria-label="<%= e.card3.slots[k] %>" aria-pressed="<%= i === 0 %>">
-                    <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfCard3SlotSvg[k] %></svg>
+                    <svg viewBox="0 0 40 28" aria-hidden="true"><g transform="translate(40 0) scale(-1 1)"><%- kfCard3SlotSvg[k] %></g></svg>
                   </button>
                 <% }); %>
               </div>
@@ -290,7 +290,7 @@
             <div class="kf__opts" data-group="slot">
               <% ['straight', 'curved', 'slanted', 'sloped'].forEach(function (k, i) { %>
                 <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.wallet.slots[k] %>" aria-label="<%= e.wallet.slots[k] %>" aria-pressed="<%= i === 1 %>">
-                  <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfWalSlotSvg[k] %></svg>
+                  <svg viewBox="0 0 40 28" aria-hidden="true"><g transform="translate(40 0) scale(-1 1)"><%- kfWalSlotSvg[k] %></g></svg>
                 </button>
               <% }); %>
             </div>
