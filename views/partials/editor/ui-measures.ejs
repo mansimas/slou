@@ -175,14 +175,19 @@
   });
   // Category tabs above the product photo gallery
   var catTabs = document.getElementById('kfCatTabs');
+  var catSoon = document.getElementById('kfCatSoon');
   function showCategory(cat) {
     if (!catTabs || !cat) { return; }
     catTabs.querySelectorAll('button[data-cat]').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.dataset.cat === cat));
     });
-    document.querySelectorAll('.kf__gallery-group[data-cat]').forEach(function (g) {
-      g.hidden = g.dataset.cat !== cat;
+    var shown = 0;
+    document.querySelectorAll('[data-group="product"] button[data-cat]').forEach(function (btn) {
+      var vis = cat === 'all' || btn.dataset.cat === cat;
+      btn.hidden = !vis;
+      if (vis) { shown++; }
     });
+    if (catSoon) { catSoon.hidden = shown > 0; }
   }
   if (catTabs) {
     catTabs.addEventListener('click', function (ev) {

@@ -7,19 +7,18 @@
   /* Categorized top product picker with photo cards */
   .kf__bar { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px 18px; margin-bottom: 20px; display: grid; gap: 14px; }
   .kf__tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .kf__tab { font: inherit; font-size: 13.5px; font-weight: 500; padding: 7px 15px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background .15s, border-color .15s, color .15s; }
+  .kf__tab { font: inherit; font-size: 13.5px; font-weight: 500; padding: 7px 15px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; transition: background .15s, border-color .15s, color .15s; }
   .kf__tab:hover { border-color: var(--ink); }
   .kf__tab[aria-selected="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
-  .kf__tab-n { font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; }
-  .kf__gallery { display: block; }
-  .kf__gallery-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 180px)); gap: 12px; }
-  .kf__gallery-group[hidden] { display: none; }
-  .kf__pcard { font: inherit; text-align: left; padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; display: grid; gap: 6px; transition: transform .14s, border-color .14s, box-shadow .14s; }
+  .kf__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 160px)); gap: 10px; }
+  .kf__pcard { font: inherit; padding: 5px; border-radius: 14px; border: 1px solid var(--line); background: #fff; cursor: pointer; display: block; transition: transform .14s, border-color .14s, box-shadow .14s; }
+  .kf__pcard[hidden] { display: none; }
   .kf__pcard:hover { transform: translateY(-2px); border-color: var(--leather-dark); box-shadow: 0 6px 16px -8px rgba(41, 36, 31, .28); }
   .kf__pcard[aria-pressed="true"] { border-color: var(--leather-dark); box-shadow: 0 0 0 2px var(--leather-dark); background: #fbf6ee; }
   .kf__pcard-img { display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fbf6ee, #e6dac5); }
   .kf__pcard-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .kf__pcard-name { font-size: 13px; font-weight: 500; line-height: 1.25; padding: 0 4px 2px; }
+  .kf__soon { grid-column: 1 / -1; margin: 0; padding: 22px 12px; text-align: center; font-size: 14px; color: var(--muted); }
+  .kf__soon[hidden] { display: none; }
 
   /* Main two-column studio layout */
   .kf__grid { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 22px; align-items: start; }
@@ -89,16 +88,23 @@
   }
   @media (max-width: 640px) {
     .kf__below { grid-template-columns: minmax(0, 1fr); }
-    .kf__gallery-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kf__gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 
 <%
-  var kfCats = [
-    { key: 'keyfobs', items: [{ id: 'keyfob', short: 'Nr. 1' }, { id: 'keyfob2', short: 'Nr. 2' }] },
-    { key: 'cards', items: [{ id: 'card', short: 'Nr. 1' }, { id: 'card2', short: 'Nr. 2' }, { id: 'card3', short: 'Nr. 3' }, { id: 'card5', short: 'Nr. 5', show: !!e.card5 }] },
-    { key: 'wallets', items: [{ id: 'wallet', short: 'Nr. 1' }, { id: 'wallet2', short: 'Nr. 2' }, { id: 'wallet3', short: 'Nr. 3', show: !!wallet3 }] }
-  ];
+  var kfTabs = ['keyfobs', 'cards', 'wallets', 'bags', 'all'];
+  var kfItems = [
+    { id: 'keyfob', cat: 'keyfobs' },
+    { id: 'keyfob2', cat: 'keyfobs' },
+    { id: 'card', cat: 'cards' },
+    { id: 'card2', cat: 'cards' },
+    { id: 'card3', cat: 'cards' },
+    { id: 'card5', cat: 'cards', show: !!e.card5 },
+    { id: 'wallet', cat: 'wallets' },
+    { id: 'wallet2', cat: 'wallets' },
+    { id: 'wallet3', cat: 'wallets', show: !!wallet3 }
+  ].filter(function (it) { return it.show !== false; });
 %>
 
 <section class="kf">
@@ -110,30 +116,17 @@
 
     <div class="kf__bar">
       <div class="kf__tabs" id="kfCatTabs" role="tablist">
-        <% kfCats.forEach(function (cat, ci) {
-          var visible = cat.items.filter(function (it) { return it.show !== false; });
-          if (!visible.length) { return; }
-        %>
-          <button type="button" class="kf__tab" role="tab" data-cat="<%= cat.key %>" aria-selected="<%= ci === 0 %>">
-            <span><%= (e.categories && e.categories[cat.key]) || cat.key %></span>
-            <span class="kf__tab-n"><%= visible.length %></span>
-          </button>
+        <% kfTabs.forEach(function (tk, ci) { %>
+          <button type="button" class="kf__tab" role="tab" data-cat="<%= tk %>" aria-selected="<%= ci === 0 %>"><%= (e.categories && e.categories[tk]) || tk %></button>
         <% }); %>
       </div>
       <div class="kf__gallery kf__opts" data-group="product">
-        <% kfCats.forEach(function (cat, ci) {
-          var visible = cat.items.filter(function (it) { return it.show !== false; });
-          if (!visible.length) { return; }
-        %>
-          <div class="kf__gallery-group" data-cat="<%= cat.key %>"<%= ci === 0 ? '' : ' hidden' %>>
-            <% visible.forEach(function (it) { %>
-              <button type="button" class="kf__pcard" data-value="<%= it.id %>" data-cat="<%= cat.key %>" aria-pressed="<%= it.id === 'keyfob' %>">
-                <span class="kf__pcard-img"><img src="/images/editor/<%= it.id %>.webp" alt="<%= e.products[it.id] %>" loading="lazy"></span>
-                <span class="kf__pcard-name"><%= e.products[it.id] %></span>
-              </button>
-            <% }); %>
-          </div>
+        <% kfItems.forEach(function (it) { %>
+          <button type="button" class="kf__pcard" data-value="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>" aria-pressed="<%= it.id === 'keyfob' %>"<%= it.cat === 'keyfobs' ? '' : ' hidden' %>>
+            <span class="kf__pcard-img"><img src="/images/editor/<%= it.id %>.webp" alt="<%= e.products[it.id] %>" loading="lazy"></span>
+          </button>
         <% }); %>
+        <p class="kf__soon" id="kfCatSoon" hidden><%= (e.categories && e.categories.soon) || '' %></p>
       </div>
     </div>
 
