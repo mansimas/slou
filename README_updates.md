@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-19 21:52] - Center SLOU logo mobile editor - Center the SLOU wordmark across the top of the /editor header on mobile screens with chat and account/language controls neatly aligned underneath.
+[2026-12-19 21:53] - Center SLOU logo mobile editor - Align the mobile /editor header on a single balanced 3-column row with chat on the left, SLOU centered in the middle, and account/language controls on the right.
 [2026-12-19 21:41] - Unify dashed pocket guides PDF - Add a shared continuous dashedGuide() helper (grey 150, 0.2 mm, [2, 1.5] mm dash via doc.lines) across cards, card5, wallet, and wallet3 PDF patterns so curved pocket top guides never turn solid.
 [2026-12-19 21:36] - Tilt editor models slightly upward - Lower the default /editor camera height to y = -1.4 and flip gallery preview pitch to REST_X = -0.08 so every model's bottom sits gently forward instead of its top leaning forward.
 [2026-12-19 21:34] - Open editor models facing front - Position the /editor camera on each product's front SLOU side (-Z for card and card5, +Z for others) whenever a product opens or is re-centered so every piece greets the user front-first.

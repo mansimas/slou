@@ -337,9 +337,11 @@
       .headbar { flex-wrap: wrap; gap: 12px; padding: 12px 28px 14px; }
       .headbar--home { padding: 12px 28px 18px; }
       .brand { font-size: 24px; letter-spacing: 5px; }
-      .headbar--editor { flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; padding: 12px 16px; }
+      .headbar--editor { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 12px 14px; }
       .headbar--editor .headbar__left { display: contents; }
-      .headbar--editor .brand { order: -1; flex: 1 0 100%; text-align: center; font-size: 24px; letter-spacing: 6px; padding-bottom: 2px; }
+      .headbar--editor .headbar__left > :not(.brand) { grid-column: 1; justify-self: start; }
+      .headbar--editor .brand { grid-column: 2; justify-self: center; font-size: 20px; letter-spacing: 4px; }
+      .headbar--editor .headbar__right { grid-column: 3; justify-self: end; }
       .headbar__mid { order: 3; flex-basis: 100%; margin-top: 10px; }
       .headbar__mid h1 { font-size: clamp(23px, 6.4vw, 32px); }
       .headbar__mid .eyebrow { margin-bottom: 5px; letter-spacing: 3px; }
@@ -379,9 +381,9 @@
       .brand { font-size: 22px; letter-spacing: 4px; }
       .langsw > summary span:not(.caret) { display: none; }
       .langsw > summary { gap: 6px; padding: 8px 10px; }
-      .headbar--editor { padding: 10px 12px; gap: 8px 6px; }
+      .headbar--editor { padding: 10px 10px; gap: 6px; }
       .headbar--editor .headbar__right { gap: 5px; }
-      .headbar--editor .brand { font-size: 22px; letter-spacing: 5px; }
+      .headbar--editor .brand { font-size: 18px; letter-spacing: 3px; }
       .headbar--editor .flag { width: 18px; height: 12px; }
       .headbar--editor .langsw > summary { gap: 4px; padding: 5px 6px; }
     }
