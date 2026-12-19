@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 21:12] - Rename leather label to base color - Change the first color selector label in /editor from "Leather colour" to "Base colour" ("Pagrindo spalva") across all 7 locales.
 [2026-12-19 21:10] - Replace shape text with SVG icons - Replace text buttons in all /editor shape and pocket-shape selectors with crisp front-facing SVG silhouette icons so users see each shape immediately.
 [2026-12-19 21:03] - Add warm yellow thread color - Add a warm honey-yellow (#d9a841) waxed thread preset swatch to /editor with translations across all 7 locales.
 [2026-12-19 21:02] - Restore concise initials label - Remove the "(Helvetica Neue, 24 pt)" text from the initials UI and PDF labels across all 7 locales while keeping the Helvetica Neue 24 pt font applied to all stamped initials.
