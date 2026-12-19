@@ -14,6 +14,7 @@
   .kf__tcard-stage { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #fbf6ee, #e6dac5); border: 1px solid rgba(41, 36, 31, .06); cursor: grab; touch-action: pan-y; }
   .kf__tcard-stage.is-dragging { cursor: grabbing; }
   .kf__tcard-cv { display: block; width: 100%; height: 100%; }
+  .kf__tcard-dim { position: absolute; right: 8px; bottom: 8px; font-size: 11px; line-height: 1; padding: 4px 8px; border-radius: 999px; background: rgba(41, 36, 31, .82); color: #f7f1e6; font-variant-numeric: tabular-nums; pointer-events: none; letter-spacing: .3px; }
   .kf__soon { grid-column: 1 / -1; margin: 0; padding: 48px 16px; text-align: center; font-size: 15px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
   .kf__soon[hidden] { display: none; }
 
@@ -135,6 +136,7 @@
           <button type="button" class="kf__tcard" data-product="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>">
             <span class="kf__tcard-stage">
               <canvas class="kf__tcard-cv" width="720" height="540" aria-hidden="true"></canvas>
+              <span class="kf__tcard-dim" aria-hidden="true"></span>
             </span>
           </button>
         <% }); %>

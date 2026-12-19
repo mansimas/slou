@@ -306,7 +306,22 @@
     var pSun = new THREE.DirectionalLight(0xfff3e0, 2.2); pSun.position.set(5, 8, 10);
     var pBack = new THREE.DirectionalLight(0xfff3e0, 1.2); pBack.position.set(-4, 5, -10);
     prevScene.add(pSun, pBack, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
+    // Subtle cutting-mat grid (5 mm minor, 10 mm major) behind every gallery preview
+    var prevGrid = new THREE.Group();
+    [[80, '#e3d7c3'], [40, '#c6b397']].forEach(function (g) {
+      var gr = new THREE.GridHelper(40, g[0], g[1], g[1]);
+      gr.rotation.x = Math.PI / 2;
+      gr.position.set(0, 0, -3);
+      prevGrid.add(gr);
+    });
+    prevScene.add(prevGrid);
     var prevCam = new THREE.PerspectiveCamera(35, 4 / 3, 0.1, 120);
+
+    function productDimText(id) {
+      var w = id === 'wallet3' ? W3_W : id === 'card5' ? CARD5_W : id === 'wallet2' ? W2_L : id === 'wallet' ? WAL_W : id === 'keyfob2' ? K2_W : id === 'card3' ? C3_W : id === 'card2' ? 7 : id === 'card' ? CARD_W : KEY_W;
+      var h = id === 'wallet3' ? W3_H : id === 'card5' ? CARD5_H : id === 'wallet2' ? W2_H : id === 'wallet' ? WAL_H : id === 'keyfob2' ? K2_H : id === 'card3' ? C3_L : id === 'card2' ? 9.2 : id === 'card' ? CARD_H : KEY_H;
+      return Math.round(w * 10) + ' \u00d7 ' + Math.round(h * 10) + ' mm';
+    }
 
     var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
     var REST_Y = 0.22, REST_X = 0.08;
@@ -335,6 +350,8 @@
     cards.forEach(function (card, idx) {
       var cv = card.querySelector('.kf__tcard-cv');
       var stg = card.querySelector('.kf__tcard-stage');
+      var dimEl = card.querySelector('.kf__tcard-dim');
+      if (dimEl) { dimEl.textContent = productDimText(card.dataset.product); }
       if (!cv) { return; }
       cv.width = pW; cv.height = pH;
       var ctx = cv.getContext('2d');
