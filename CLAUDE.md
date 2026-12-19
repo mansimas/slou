@@ -698,6 +698,21 @@ owner: "so it is not a pure copy"), built in `w2Loop()`:
   edge (that made ~2 M triangles, ~30 s to switch to it). Wallet Nr. 1's spine likewise.
 - The pattern PDF is not made yet.
 
+### Wallet Nr. 3 (pinigine 3) — stacked T-pocket technique (APPROVED, REUSE)
+Saved at the owner's request (2026-12-19) as a reusable technique for future multi-pocket leather goods (`views/partials/editor/build/wallet3.ejs`, `views/partials/editor/geometry-products.ejs`, `views/partials/editor/geometry-core.ejs`):
+- **Same base Z + T-tab flush butt joint (`w3Pocket`, `rawJoint3`, `tabStack3`):** Both the rear (tucked) pocket and the front pocket sit at the **same base Z depth** (`W3_IN * 1.5`, on top of the lining at `W3_IN / 2`) so perimeter thickness stays uniform instead of doubling up at the stitched edge. The rear pocket has T-shaped perimeter tabs (`±W3_LIP` to `±W3_H / 2`) that extend to `W3_FRONT` and meet the front pocket's side edge flush in a butt joint, while its card body (`|y| < W3_LIP`) tucks behind the front pocket (out to `W3_BACK + W3_REAR_DEPTH`).
+- **Flush joint without notch (`rawEdge` + `edgeFade` / `mouthFade3`):**
+  - `rawJoint3` marks the abutting vertical joint segments (`|y| >= W3_LIP` at `W3_FRONT`) as `rawEdge` in `leatherPiece()`, suppressing edge rounding so both pocket ends meet flush with matching normals, while their outer perimeter edges share the same burnished stack (`tabStack3` → `innerStack3`).
+  - On the front pocket's free mouth edge (for non-notch shapes), `mouthFade3` passes `edgeFade` (applied to both edge rings and cap loops in `leatherPiece`) to taper the free-edge bevel smoothly to `0` over `6.5 mm` approaching `W3_LIP`, blending the rounded mouth into the flush butt joint without cracks or hard steps.
+  - When classifying resampled points on curved slanted/sloped mouths as free mouth vs. glued stack, use a `0.1 cm` tolerance (`Math.abs(p.x) > w3MouthX(W3_FRONT, p.y) + 0.1`, not `1e-6`) so chord midpoints never alternate with the glued stack.
+- **Hidden-card 3D relief bridging the tuck (`w3CardLift`, `rearLift3`, `frontLift3`):**
+  - Both pockets are sliced along X and Y around the card edges and tuck boundary (`pocketCuts3`, `heightCuts3` via `w2SliceAt`) and lifted in Z with analytical normal recomputation from the lift gradient.
+  - `w3CardLift(x, y, centerX)` drapes softly across `ease = 0.35` (3.5 mm) inside the rounded card edge (`radius = BANK_CR + ease`) and settles flat at the stitch inset (`W3_CARD_T = 0.04`).
+  - `rearLift3` adds `2 * W3_CARD_T * w3CardLift(...)` on top of `liningLift3`.
+  - `frontLift3` adds `(W3_IN + 2 * W3_CARD_T) * w3CardLift(...)` on top of `liningLift3` — lifting by the rear pocket's leather thickness (`W3_IN`) plus card fullness so the front pocket cleanly bridges over the tucked rear pocket and rear card without their edges embossing or poking through the front face.
+- **Jointly rounded lining + pocket edge (`innerBase3`, `innerStack3`, `lipTint3`, `stackTop3`):** Along the bill opening where the lining and pockets are glued together (separate from the exterior), they share one continuous polished oval and core tint with a faint glue line, returning smoothly to the full exterior+lining+pocket stack around the sewn sides.
+- **Stitch handoff across pocket edges (`w3Seams`):** Place one fixed stitch hole half a pitch (`±STITCH_PITCH / 2`) on each side of both `W3_FRONT` and `W3_BACK` so each stitch straddles the pocket edge cleanly instead of punching on the joint.
+
 ### Example photos
 `pavyzdziai/` (one folder per item: `korteline/`, `pakabukas/`) is where the
 owner drops photos of real pieces. Look there before working on an item, and
