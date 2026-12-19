@@ -179,6 +179,8 @@
       if (!btn) { return; }
       if (state[grp.dataset.group] === btn.dataset.value) { return; }
       grp.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
+      var customPick = grp.querySelector('.kf__sw--pick');
+      if (customPick) { delete customPick.dataset.active; }
       state[grp.dataset.group] = btn.dataset.value;
       if (grp.dataset.group === 'cardSlot') {
         try { window.localStorage.setItem(cardSlotStorage, state.cardSlot); } catch (err) {}
@@ -233,6 +235,23 @@
     requestBuild();
     drawMeasures();
   }
+
+  document.querySelectorAll('.kf__color-input').forEach(function (inp) {
+    var group = inp.dataset.colorGroup;
+    var wrap = inp.closest('.kf__sw--pick');
+    var opts = inp.closest('.kf__opts');
+    function applyCustom(rebuild) {
+      state[group] = inp.value;
+      if (opts) { opts.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); }
+      if (wrap) { wrap.dataset.active = 'true'; }
+      applyColors();
+      if (rebuild && state.product !== 'keyfob' && (group === 'leather' || group === 'pocket' || group === 'second')) {
+        requestBuild();
+      }
+    }
+    inp.addEventListener('input', function () { applyCustom(false); });
+    inp.addEventListener('change', function () { applyCustom(true); });
+  });
 
   document.getElementById('kfText').addEventListener('input', function (ev) {
     state.text = ev.target.value;
