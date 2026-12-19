@@ -19,7 +19,8 @@ function geometryHash(children, skipColour) {
     if (mesh.geometry.index) { add(mesh.geometry.index.array); }
     if (mesh.isInstancedMesh) { add(mesh.instanceMatrix.array); hash.update(String(mesh.count)); }
     mesh.updateMatrix();
-    hash.update(JSON.stringify([mesh.matrix.toArray(), mesh.geometry.groups]));
+    const groups = mesh.geometry.groups.map(g => [g.start, String(g.count), g.materialIndex]);
+    hash.update(JSON.stringify([mesh.matrix.toArray(), groups]));
   }
   return hash.digest('hex');
 }
@@ -78,6 +79,11 @@ async function check() {
     const packed = encodeModel(THREE, builder.fob, builder.getCurrent(), builder.materials, MeshoptEncoder, builder.state);
     const decoded = decodeModel(THREE, packed.buffer, builder.getLiveMaterials(), MeshoptDecoder, builder.state);
     assert.equal(geometryHash(decoded.children), expected, variant.key + ' lossless roundtrip');
+    decoded.children.forEach(m => {
+      m.geometry.groups.forEach(g => {
+        assert(Number.isFinite(g.count) && g.count >= 0, variant.key + ' geometry group count must be finite');
+      });
+    });
     decoded.children.filter(m => m.isInstancedMesh).forEach(m => {
       assert(m.instanceMatrix.isInstancedBufferAttribute, 'GPU instance divisor must be retained');
     });

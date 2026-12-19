@@ -33,7 +33,12 @@ export function encodeModel(THREE, fob, current, materials, encoder, palette) {
       geometries.push({
         palette: mats.some(name => /^(pocket|walSlot)/.test(name)) ? 'pocket' : mats.includes('fob2BackMat') ? 'second' : 'leather',
         attributes: Object.fromEntries(Object.entries(g.attributes).map(([name, a]) => [name, attribute(a)])),
-        index: g.index ? attribute(g.index, true) : null, groups: g.groups,
+        index: g.index ? attribute(g.index, true) : null,
+        groups: g.groups.map(group => ({
+          start: group.start,
+          count: Number.isFinite(group.count) ? group.count : (g.index ? g.index.count : g.attributes.position.count) - group.start,
+          materialIndex: group.materialIndex,
+        })),
         sphere: [g.boundingSphere.center.toArray(), g.boundingSphere.radius],
         box: [g.boundingBox.min.toArray(), g.boundingBox.max.toArray()],
       });
@@ -94,7 +99,7 @@ export function decodeModel(THREE, buffer, materials, decoder, palette) {
       }
     }
     if (info.index) { g.setIndex(attribute(info.index)); }
-    for (const group of info.groups) { g.addGroup(group.start, group.count, group.materialIndex); }
+    for (const group of info.groups) { g.addGroup(group.start, group.count == null ? Infinity : group.count, group.materialIndex); }
     g.boundingSphere = sphere(info.sphere);
     g.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(info.box[0]), new THREE.Vector3().fromArray(info.box[1]));
     return g;

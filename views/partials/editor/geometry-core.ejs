@@ -273,7 +273,7 @@
     geo.clearGroups();
     geo.addGroup(0, half, 2);
     geo.addGroup(half, half, 0);
-    geo.addGroup(caps.count, Infinity, 1);
+    geo.addGroup(caps.count, geo.attributes.position.count - caps.count, 1);
     geo.translate(0, 0, z - depth / 2);
     return new THREE.Mesh(geo, mats);
   }

@@ -1,6 +1,8 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 17:23] - Allow agent git commits - Remove the commit and push prohibition section from AGENTS.md at the owner's request so agents can commit and push changes to origin/stage.
+[2026-12-19 17:18] - Fix keyfob invisible edges - Replace Infinity with exact vertex count in slab() edge group and guard group counts in editor-model-codec.mjs so prebuilt keyfob models do not serialize Infinity as null and hide the entire bevel and side wall.
 [2026-12-19 17:08] - Remove editor order button - Remove the "Order this one" CTA link from /editor actions panel as requested, keeping only the pattern PDF and image download buttons.
 [2026-12-19 17:04] - Redesign Wallet 3 PDF pattern - Rebuild Wallet No. 3 PDF to match card holder and wallet style: circled piece numbers 1-6 with counts and thicknesses, 2-page template layout (4 pockets on page 1, horizontal lining and exterior on page 2), red top seams, 3D leader specs, legend, and work process in all 7 locales.
 [2026-12-19 16:41] - Fix Wallet 3 PDF separators - Replace corrupted literal question marks (' ? ') with middle dots (' · ') in Wallet No. 3 PDF piece labels and legend lines so part numbers and specs render cleanly instead of showing stray question marks.
