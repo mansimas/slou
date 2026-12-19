@@ -133,6 +133,12 @@
     { id: 'keyfob2', cat: 'keyfobs' }
   ].filter(function (it) { return it.show !== false; });
   var hasInitProduct = initProduct && kfItems.some(function (it) { return it.id === initProduct; });
+  var p0 = hasInitProduct ? initProduct : 'keyfob';
+  var p0Card5 = p0 === 'card5', p0Wal3 = p0 === 'wallet3';
+  var p0NoRing = p0Wal3 || p0Card5 || p0 === 'card' || p0 === 'card2' || p0 === 'card3' || p0 === 'wallet' || p0 === 'wallet2';
+  var p0HasPocket = p0Wal3 || p0Card5 || p0 === 'card' || p0 === 'wallet' || p0 === 'wallet2';
+  var p0HasSlot = p0 === 'wallet' || p0 === 'wallet2' || p0Wal3;
+  var p0Titles = { keyfob: e.title, keyfob2: e.keyfob2.title, card: e.card.title, card2: e.card2.title, card3: e.card3.title, card5: e.card5 ? e.card5.title : '', wallet: e.wallet.title, wallet2: e.wallet2.title, wallet3: wallet3 ? wallet3.title : '' };
 %>
 
 <section class="kf">
@@ -172,7 +178,7 @@
       </div>
 
       <div class="kf__ed-head">
-        <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>" data-wallet3="<%= wallet3 ? wallet3.title : '' %>"><%= e.title %></h1>
+        <h1 id="kfTitle" data-keyfob="<%= e.title %>" data-card="<%= e.card.title %>" data-card2="<%= e.card2.title %>" data-card3="<%= e.card3.title %>" data-card5="<%= e.card5 ? e.card5.title : '' %>" data-keyfob2="<%= e.keyfob2.title %>" data-wallet="<%= e.wallet.title %>" data-wallet2="<%= e.wallet2.title %>" data-wallet3="<%= wallet3 ? wallet3.title : '' %>"><%= p0Titles[p0] || e.title %></h1>
       </div>
 
       <div class="kf__grid">
@@ -249,7 +255,7 @@
   };
 %>
 
-          <div class="kf__group" id="kfShapeBox">
+          <div class="kf__group" id="kfShapeBox"<%= p0 === 'keyfob' ? '' : ' hidden' %>>
             <span class="kf__label"><%= e.shape %></span>
             <div class="kf__opts" data-group="shape">
               <% ['rect', 'arch', 'point'].forEach(function (k, i) { %>
@@ -260,7 +266,7 @@
             </div>
           </div>
 
-          <div class="kf__group" id="kfCardSlotBox" hidden>
+          <div class="kf__group" id="kfCardSlotBox"<%= p0 === 'card' ? '' : ' hidden' %>>
             <% if (e.card && e.card.slots) { %>
               <span class="kf__label"><%= e.card.pocketShape %></span>
               <div class="kf__opts" data-group="cardSlot">
@@ -273,7 +279,7 @@
             <% } %>
           </div>
 
-          <div class="kf__group" id="kfCard3SlotBox" hidden>
+          <div class="kf__group" id="kfCard3SlotBox"<%= p0 === 'card3' ? '' : ' hidden' %>>
             <% if (e.card3.slots) { %>
               <span class="kf__label"><%= e.card3.topShape %></span>
               <div class="kf__opts" data-group="card3Slot">
@@ -286,7 +292,7 @@
             <% } %>
           </div>
 
-          <div class="kf__group" id="kfSlotBox" hidden>
+          <div class="kf__group" id="kfSlotBox"<%= p0HasSlot ? '' : ' hidden' %>>
             <span class="kf__label"><%= e.wallet.slotShape %></span>
             <div class="kf__opts" data-group="slot">
               <% ['straight', 'curved', 'slanted', 'sloped'].forEach(function (k, i) { %>
@@ -309,7 +315,7 @@
             </div>
           </div>
 
-          <div class="kf__group" id="kfPocketBox" hidden>
+          <div class="kf__group" id="kfPocketBox"<%= p0HasPocket ? '' : ' hidden' %>>
             <span class="kf__label"><%= e.card.pocketColor %></span>
             <div class="kf__opts" data-group="pocket">
               <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
@@ -321,7 +327,7 @@
             </div>
           </div>
 
-          <div class="kf__group" id="kfSecondBox" hidden>
+          <div class="kf__group" id="kfSecondBox"<%= p0 === 'keyfob2' ? '' : ' hidden' %>>
             <span class="kf__label"><%= e.keyfob2.second %></span>
             <div class="kf__opts" data-group="second">
               <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
@@ -345,7 +351,7 @@
             </div>
           </div>
 
-          <div class="kf__group" id="kfRingBox">
+          <div class="kf__group" id="kfRingBox"<%= p0NoRing ? ' hidden' : '' %>>
             <span class="kf__label"><%= e.ring %></span>
             <div class="kf__opts" data-group="ring">
               <% ['silver', 'brass', 'black', 'gold'].forEach(function (k, i) { %>
@@ -354,7 +360,7 @@
             </div>
           </div>
 
-          <div class="kf__group" id="kfTextBox">
+          <div class="kf__group" id="kfTextBox"<%= (p0Card5 || p0Wal3) ? ' hidden' : '' %>>
             <label class="kf__label" for="kfText"><%= e.initials %></label>
             <input class="kf__input" id="kfText" type="text" maxlength="8" autocomplete="off" placeholder="<%= e.initialsPh %>">
           </div>
