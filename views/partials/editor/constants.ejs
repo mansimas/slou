@@ -81,9 +81,73 @@
   var POCKET_DENT = 0.025;
   var POCKET_CORNER = 0.15;   // the front pocket's high top corner, rounded 1.5 mm in the 3D (sanded flush)
   var POCKET_RAMP = 0.09;   // the pocket edge sloped off 0.9 mm under the threads
+  var CARD_POCKET_SLOTS = { slanted: true, straight: true, curved: true, v: true };
+  var CARD_STR_Y = -CARD_H / 2 + 6.8;                                       // straight pocket: 68 mm
+  var CARD_CRV_HI = -CARD_H / 2 + 7.6, CARD_CRV_LO = -CARD_H / 2 + 5.8, CARD_CRV_X = CARD_W / 2 - 1.2;   // curved dip: 76 mm sides, 58 mm centre
+  var CARD_V_HI = -CARD_H / 2 + 7.6, CARD_V_LO = -CARD_H / 2 + 5.4, CARD_V_X = CARD_W / 2 - 1.1;         // soft V: 76 mm sides, ~56 mm vertex
+  var CARD_V_EASE = 0.25, CARD_V_VEASE = 0.55;
+  function cardSlotKind() {
+    return (typeof state !== 'undefined' && state && CARD_POCKET_SLOTS[state.cardSlot]) ? state.cardSlot : 'slanted';
+  }
+  function pocketHi() {
+    var k = cardSlotKind();
+    return k === 'straight' ? CARD_STR_Y : (k === 'curved' ? CARD_CRV_HI : (k === 'v' ? CARD_V_HI : POCKET_HI));
+  }
+  function pocketLo() {
+    var k = cardSlotKind();
+    if (k === 'straight') { return CARD_STR_Y; }
+    if (k === 'curved') { return CARD_CRV_LO; }
+    if (k === 'v') {
+      var dl = Math.hypot(CARD_V_X, CARD_V_HI - CARD_V_LO);
+      return CARD_V_LO + 0.5 * (CARD_V_HI - CARD_V_LO) / dl * CARD_V_VEASE;
+    }
+    return POCKET_LO;
+  }
   function pocketTop(x) {
+    var k = cardSlotKind();
+    if (k === 'straight') { return CARD_STR_Y; }
+    if (k === 'curved') {
+      var ax = Math.abs(x);
+      if (ax >= CARD_CRV_X) { return CARD_CRV_HI; }
+      var t = 0.5 - 0.5 * Math.cos(Math.PI * ax / CARD_CRV_X);
+      return CARD_CRV_LO + (CARD_CRV_HI - CARD_CRV_LO) * t;
+    }
+    if (k === 'v') {
+      var axv = Math.abs(x);
+      if (axv >= CARD_V_X) { return CARD_V_HI; }
+      var dl = Math.hypot(CARD_V_X, CARD_V_HI - CARD_V_LO);
+      var vx = CARD_V_X / dl * CARD_V_VEASE, vy = (CARD_V_HI - CARD_V_LO) / dl * CARD_V_VEASE;
+      if (axv < vx) {
+        var s = axv / vx;
+        return CARD_V_LO + vy * (1 + s * s) * 0.5;
+      }
+      return CARD_V_LO + (CARD_V_HI - CARD_V_LO) * (axv / CARD_V_X);
+    }
     var f = Math.min(1, Math.max(0, (POCKET_X - x) / (2 * POCKET_X)));
     return POCKET_HI + (POCKET_LO - POCKET_HI) * f;
+  }
+  function cardPocketGuidePts() {
+    var k = cardSlotKind(), hw = CARD_W / 2;
+    if (k === 'straight') { return [[-hw, CARD_STR_Y], [hw, CARD_STR_Y]]; }
+    if (k === 'curved') {
+      var pts = [[-hw, CARD_CRV_HI]];
+      for (var j = 0; j <= 32; j++) {
+        var x = -CARD_CRV_X + 2 * CARD_CRV_X * (j / 32);
+        pts.push([x, pocketTop(x)]);
+      }
+      pts.push([hw, CARD_CRV_HI]);
+      return pts;
+    }
+    if (k === 'v') {
+      var vpts = [[-hw, CARD_V_HI]];
+      for (var vj = 0; vj <= 32; vj++) {
+        var vx = -CARD_V_X + 2 * CARD_V_X * (vj / 32);
+        vpts.push([vx, pocketTop(vx)]);
+      }
+      vpts.push([hw, CARD_V_HI]);
+      return vpts;
+    }
+    return [[-hw, POCKET_LO], [-POCKET_X, POCKET_LO], [POCKET_X, POCKET_HI], [hw, POCKET_HI]];
   }
 
   // The thumb window, cut in the front pocket only: an arch 40 mm across and
@@ -100,26 +164,38 @@
   // arch (the owner, 2026-10-20).
   // The path is the arch alone, from the bottom edge up, over and back down.
   var WIN_HW = 2.01, WIN_CX = -0.0985, WIN_H = 3.2, WIN_Y = -CARD_H / 2, WIN_TOP = 2.6, WIN_FULL = 2.3;   // 1.9 until the owner asked for the bend to start lower
+  var WIN_SYM_HW = 1.82;   // symmetric pockets: hole inside window sits ~1 mm past each edge
+  function winCx() { return cardSlotKind() === 'slanted' ? WIN_CX : 0; }
+  function winHw() { return cardSlotKind() === 'slanted' ? WIN_HW : WIN_SYM_HW; }
   function windowPath(path, cont) {
     // The top is a superellipse (WIN_FULL): fuller in the shoulders than a
     // plain ellipse, which on these proportions came to a point like an egg
     // (the owner, 2026-10-20: a nice oval, not an egg).
     var top = WIN_Y + WIN_H, b = WIN_TOP, n = WIN_FULL, N = 48;
-    var l = WIN_CX - WIN_HW;
+    var cx = winCx(), hw = winHw(), l = cx - hw;
     if (!cont) { path.moveTo(l, WIN_Y); }   // continued: the outline is already there
     path.lineTo(l, top - b);
     for (var i = 1; i <= N; i++) {
       var a = Math.PI * (1 - i / N), c = Math.cos(a), sn = Math.sin(a);
-      path.lineTo(WIN_CX + WIN_HW * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), top - b + b * Math.pow(sn, 2 / n));
+      path.lineTo(cx + hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), top - b + b * Math.pow(sn, 2 / n));
     }
-    path.lineTo(WIN_CX + WIN_HW, WIN_Y);
+    path.lineTo(cx + hw, WIN_Y);
     return path;
   }
   // inside the window (and below the bottom edge, so the arch is open there)
-  var winPoly = windowPath(new THREE.Path()).getPoints(24);
-  winPoly.push(new THREE.Vector2(WIN_CX + WIN_HW, WIN_Y - 1), new THREE.Vector2(WIN_CX - WIN_HW, WIN_Y - 1));
+  var winPolyCache = {};
+  function winPolyFor() {
+    var k = cardSlotKind() === 'slanted' ? 'slanted' : 'sym';
+    if (!winPolyCache[k]) {
+      var cx = winCx(), hw = winHw();
+      var pts = windowPath(new THREE.Path()).getPoints(24);
+      pts.push(new THREE.Vector2(cx + hw, WIN_Y - 1), new THREE.Vector2(cx - hw, WIN_Y - 1));
+      winPolyCache[k] = pts;
+    }
+    return winPolyCache[k];
+  }
   function inWindow(x, y) {
-    var c = false;
+    var winPoly = winPolyFor(), c = false;
     for (var i = 0, j = winPoly.length - 1; i < winPoly.length; j = i++) {
       var a = winPoly[i], b = winPoly[j];
       if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) { c = !c; }
@@ -676,4 +752,4 @@
 
   // `pocket` is the card holder's second colour: as made, olive pockets on a
   // brown body; `second` is keyfob Nr. 2's (back layer and strap)
-  var state = { product: 'keyfob', shape: 'arch', slot: 'curved', card3Slot: 'curved', leather: '#9a5527', pocket: '#5b5a35', second: '#222020', thread: '#eadcbf', ring: 'silver', text: '' };
+  var state = { product: 'keyfob', shape: 'arch', slot: 'curved', cardSlot: 'slanted', card3Slot: 'curved', leather: '#9a5527', pocket: '#5b5a35', second: '#222020', thread: '#eadcbf', ring: 'silver', text: '' };

@@ -31,7 +31,7 @@ function getVersion() {
 function variants() {
   var list = [];
   function add(product, shape, slot, flat) {
-    list.push({ product: product, shape: shape || 'arch', slot: slot || 'curved', card3Slot: product === 'card3' ? slot : 'curved', flat: !!flat,
+    list.push({ product: product, shape: shape || 'arch', slot: slot || 'curved', cardSlot: product === 'card' ? (slot || 'slanted') : 'slanted', card3Slot: product === 'card3' ? slot : 'curved', flat: !!flat,
       key: product === 'card3' && slot === 'curved' ? 'card3-curved-shallow-open' :
         product === 'card3' && slot === 'v' ? 'card3-v-rounded-bottom-open' :
         product === 'card3' && slot === 'u' ? 'card3-u-fold-hole-fillets-open' :
@@ -39,12 +39,13 @@ function variants() {
         product === 'wallet2' && slot === 'straight' ? 'wallet2-straight-lowered-lining-' + (flat ? 'flat' : 'open') :
         product === 'wallet2' && slot === 'slanted' ? 'wallet2-slanted-rounded-lining-' + (flat ? 'flat' : 'open') :
         product === 'wallet2' ? 'wallet2-draped-card-' + slot + '-' + (flat ? 'flat' : 'open') :
-        product + '-' + (product === 'keyfob' ? shape : (product === 'wallet' || product === 'wallet2') ? slot : product === 'card3' ? slot : 'default') + '-' + (flat ? 'flat' : 'open') });
+        product + '-' + (product === 'keyfob' ? shape : (product === 'wallet' || product === 'wallet2') ? slot : product === 'card' ? (slot === 'slanted' ? 'default' : slot) : product === 'card3' ? slot : 'default') + '-' + (flat ? 'flat' : 'open') });
   }
   // The heaviest default first, then every shape and open/flat wallet variant.
   add('wallet2', null, 'curved');
   ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'wallet', 'wallet2'].forEach((product) => {
     if (product === 'keyfob') { ['arch', 'rect', 'point'].forEach((shape) => { add(product, shape); }); }
+    else if (product === 'card') { ['slanted', 'straight', 'curved', 'v'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'card3') { ['curved', 'straight', 'u', 'v', 'diagonal'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'wallet' || product === 'wallet2') {
       ['curved', 'straight', 'slanted', 'sloped'].forEach((slot) => {

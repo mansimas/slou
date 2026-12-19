@@ -1,6 +1,6 @@
   function modelCacheKey() {
     var p = state.product, wallet = p === 'wallet' || p === 'wallet2', wal3 = p === 'wallet3';
-    return JSON.stringify([p, p === 'keyfob' ? state.shape : '', (wallet || wal3) ? state.slot : p === 'card3' ? state.card3Slot : '',
+    return JSON.stringify([p, p === 'keyfob' ? state.shape : '', (wallet || wal3) ? state.slot : p === 'card' ? state.cardSlot : p === 'card3' ? state.card3Slot : '',
       p === 'keyfob' ? '' : state.leather,
       p === 'card' || p === 'card5' || wallet || wal3 ? state.pocket : '', p === 'keyfob2' ? state.second : '', (wallet || wal3) && measures.visible]);
   }
@@ -16,7 +16,7 @@
     if (p === 'wallet2') { return 'wallet2-draped-card-' + state.slot + '-' + (measures.visible ? 'flat' : 'open'); }
     // Geometry is shared across leather colours; the decoder reapplies only
     // the baked edge dye. Thread, ring finish and initials use live materials.
-    return p + '-' + (p === 'keyfob' ? state.shape : wallet ? state.slot : p === 'card3' ? state.card3Slot : 'default') + '-' + (wallet && measures.visible ? 'flat' : 'open');
+    return p + '-' + (p === 'keyfob' ? state.shape : wallet ? state.slot : p === 'card' ? (state.cardSlot === 'slanted' ? 'default' : state.cardSlot) : p === 'card3' ? state.card3Slot : 'default') + '-' + (wallet && measures.visible ? 'flat' : 'open');
   }
   function disposeModel(children) {
     var geometries = new Set();

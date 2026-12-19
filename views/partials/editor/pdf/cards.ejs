@@ -86,10 +86,11 @@
       // 2026-10-21), the whole block centred top to bottom between the notes
       // and the horizontal ruler's label. The legend and specs are on page 2.
       var colW = CARD_W * 10 * cfx, colGap = 10, left = (210 - 2 * colW - colGap) / 2;
-      var hP = (POCKET_HI + CARD_H / 2) * 10 * cfy, hB = CARD_H * 10 * cfy, rowGap = 8;
+      var pkHi = pocketHi(), pkLo = pocketLo(), pkKind = cardSlotKind();
+      var hP = (pkHi + CARD_H / 2) * 10 * cfy, hB = CARD_H * 10 * cfy, rowGap = 8;
       var below = 297 - 40 - 9, top = headEnd + Math.max(0, (below - headEnd - hP - rowGap - hB) / 2);
       // the pockets below the inner piece, their bottoms level
-      OY = top + hB + rowGap + POCKET_HI * 10 * cfy;
+      OY = top + hB + rowGap + pkHi * 10 * cfy;
       // the front pocket on the left: the back pocket's mirror image, no window
       OX = left + colW / 2;
       // both pocket names at the same height, their tops 1 mm under the
@@ -98,7 +99,7 @@
       // the initials, so there the names drop to 14 pt, 0.5 mm under the edge
       // (the owner, 2026-10-21).
       var hasL = !!textLayout(), nameSize = hasL ? 14 : 20;
-      var nameY = POCKET_LO - (hasL ? 0.05 : 0.1) - nameSize * CAP;
+      var nameY = pkLo - (hasL ? 0.05 : 0.1) - nameSize * CAP;
       // the thickness 2 mm under the count; with initials there is no room
       // there, so it goes under the initials, above the window, at 10 pt
       var thickSize = hasL ? 10 : 12;
@@ -110,7 +111,8 @@
       number(2, numY);
       // the back pocket on the right, with the window and the initials
       OX = left + colW + colGap + colW / 2;
-      piece('pocket', pocketTop, 1, [WIN_CX - WIN_HW, WIN_CX + WIN_HW]);
+      var wcx = winCx(), whw = winHw();
+      piece('pocket', pocketTop, 1, [wcx - whw, wcx + whw]);
       inside('× 1', 0, nameY, nameSize); inside('(' + mm(CARD_POCKET) + ')', 0, thickY, thickSize);
       number(4, numY);
       // the thumb window, open at the bottom: a cut line on this pocket
@@ -141,7 +143,7 @@
         // where the pockets' edge comes, for lining them up when gluing (the
         // grey line on the owner's drawing)
         doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
-        [[-CARD_W / 2, POCKET_LO], [-POCKET_X, POCKET_LO], [POCKET_X, POCKET_HI], [CARD_W / 2, POCKET_HI]].reduce(function (a, b) {
+        cardPocketGuidePts().reduce(function (a, b) {
           doc.line(X(m * a[0]), Y(a[1]), X(m * b[0]), Y(b[1]));   // the same way round as the piece
           return b;
         });
@@ -154,7 +156,7 @@
       // like everything else; the labels give the nominal size.
       doc.setFontSize(7); doc.setTextColor(90); doc.setDrawColor(120); doc.setLineWidth(0.15);
       var R = left + 2 * colW + colGap, xR0 = left + colW + colGap;
-      var pBot = top + hB + rowGap + hP, pHi = pBot - hP, pLo = pBot - (POCKET_LO + CARD_H / 2) * 10 * cfy;
+      var pBot = top + hB + rowGap + hP, pHi = pBot - hP, pLo = pBot - (pkLo + CARD_H / 2) * 10 * cfy;
       // Where the owner wants them (2026-10-21): the inner piece's size on
       // the left one (over the front piece), the pocket's on the back piece
       // with the arch, plus the pockets' low side in the gap and the window.
@@ -164,16 +166,20 @@
       // the back pocket: width under it, its high side outside, the low
       // side in the gap
       dimH(xR0, R, pBot + 4, mm(CARD_W), 1);
-      dimV(R + 5, pHi, pBot, mm(POCKET_HI + CARD_H / 2), 1);
-      dimV(left + colW + colGap / 2 - 1, pLo, pBot, mm(POCKET_LO + CARD_H / 2), 1);
-      // the level stretch of the back piece's low top, from its edge to where
-      // the slope starts (the owner, 2026-10-21)
-      dimH(xR0, xR0 + (CARD_W / 2 - POCKET_X) * 10 * cfx, pLo - 4, mm(CARD_W / 2 - POCKET_X), -1);
+      dimV(R + 5, pHi, pBot, mm(pkHi + CARD_H / 2), 1);
+      if (pkKind !== 'straight') {
+        dimV(left + colW + colGap / 2 - 1, pLo, pBot, mm(pkLo + CARD_H / 2), 1);
+      }
+      if (pkKind === 'slanted') {
+        // the level stretch of the back piece's low top, from its edge to where
+        // the slope starts (the owner, 2026-10-21)
+        dimH(xR0, xR0 + (CARD_W / 2 - POCKET_X) * 10 * cfx, pLo - 4, mm(CARD_W / 2 - POCKET_X), -1);
+      }
       // the window, inside it (it is cut away): its width low down, its
       // height up the middle
       OX = xR0 + colW / 2; OY = pBot - CARD_H / 2 * 10 * cfy;
-      dimH(X(WIN_CX - WIN_HW), X(WIN_CX + WIN_HW), Y(WIN_Y + 0.5), mm(2 * WIN_HW), -1);
-      dimV(X(WIN_CX), Y(WIN_Y), Y(WIN_Y + WIN_H), mm(WIN_H), 1);
+      dimH(X(wcx - whw), X(wcx + whw), Y(WIN_Y + 0.5), mm(2 * whw), -1);
+      dimV(X(wcx), Y(WIN_Y), Y(WIN_Y + WIN_H), mm(WIN_H), 1);
       // not named on the piece itself, only in the legend (the owner, 2026-10-21)
       // No marks for the doubled stitches at the thread's ends, and no slit
       // angle in the legend: the owner does not want either on the card

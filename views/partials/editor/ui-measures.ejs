@@ -157,6 +157,14 @@
   });
 
   // ---------- ui ----------
+  var cardSlotStorage = 'slou-editor-card-slot';
+  try {
+    var savedCardSlot = window.localStorage.getItem(cardSlotStorage);
+    if (Object.prototype.hasOwnProperty.call(CARD_POCKET_SLOTS, savedCardSlot)) { state.cardSlot = savedCardSlot; }
+  } catch (err) {}
+  document.querySelectorAll('#kfCardSlotBox button').forEach(function (btn) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.value === state.cardSlot));
+  });
   var card3SlotStorage = 'slou-editor-card3-slot';
   try {
     var savedCard3Slot = window.localStorage.getItem(card3SlotStorage);
@@ -172,11 +180,14 @@
       if (state[grp.dataset.group] === btn.dataset.value) { return; }
       grp.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
       state[grp.dataset.group] = btn.dataset.value;
+      if (grp.dataset.group === 'cardSlot') {
+        try { window.localStorage.setItem(cardSlotStorage, state.cardSlot); } catch (err) {}
+      }
       if (grp.dataset.group === 'card3Slot') {
         try { window.localStorage.setItem(card3SlotStorage, state.card3Slot); } catch (err) {}
       }
       // the item and the shape are geometry; the rest is colour
-      if (grp.dataset.group === 'product') { setProduct(); } else if (['shape', 'slot', 'card3Slot'].includes(grp.dataset.group)) { requestBuild(); } else {
+      if (grp.dataset.group === 'product') { setProduct(); } else if (['shape', 'slot', 'cardSlot', 'card3Slot'].includes(grp.dataset.group)) { requestBuild(); } else {
         applyColors();
         // the card holder's burnished edges carry their shades in the geometry
         if (state.product !== 'keyfob' && (grp.dataset.group === 'leather' || grp.dataset.group === 'pocket' || grp.dataset.group === 'second')) { requestBuild(); }
@@ -208,6 +219,7 @@
     document.getElementById('kfRingBox').hidden = card;
     document.getElementById('kfTextBox').hidden = card5 || wal3;
     document.getElementById('kfPocketBox').hidden = !wal3 && !card5 && state.product !== 'card' && state.product !== 'wallet' && state.product !== 'wallet2';   // the wallet's slots: the second colour
+    document.getElementById('kfCardSlotBox').hidden = state.product !== 'card';
     document.getElementById('kfCard3SlotBox').hidden = state.product !== 'card3';
     document.getElementById('kfSlotBox').hidden = state.product !== 'wallet' && state.product !== 'wallet2' && !wal3;   // wallet Nr. 2 and Nr. 3 pockets take the same shapes
     document.getElementById('kfSecondBox').hidden = state.product !== 'keyfob2';
