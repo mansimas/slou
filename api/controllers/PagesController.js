@@ -442,6 +442,21 @@ module.exports = {
     return res.status(204).send();
   },
 
+  editorDownload: function (req, res) {
+    var product = String(req.param('product') || '').trim();
+    var kind = String(req.param('kind') || '').trim();
+    var products = (sails.config.content && sails.config.content.lt && sails.config.content.lt.editor && sails.config.content.lt.editor.products) || {};
+    if (!Object.prototype.hasOwnProperty.call(products, product)) {
+      return res.status(400).json({ error: 'unknown_product' });
+    }
+    if (kind !== 'pdf' && kind !== 'png') {
+      return res.status(400).json({ error: 'unknown_kind' });
+    }
+    var c = VisitService.context(req);
+    Log.download(product + ' | ' + kind + ' | ' + c.country + ' | ' + c.device + ' | ip=' + c.ip);
+    return res.status(204).send();
+  },
+
   // The unlisted order list. Renders straight from logs/orders.log, newest
   // first. Its route is declared in config/local.js. Unlisted, not protected:
   // nothing on the site links to it and `noindex` keeps it out of search
@@ -472,6 +487,8 @@ module.exports = {
       stats: StatsService.dashboard(),
       videos: StatsService.videoPlays(),
       demoClicks: StatsService.editorDemoClicks(),
+      downloads: StatsService.editorDownloads(),
+      registrations: StatsService.registrations(),
     });
   },
 

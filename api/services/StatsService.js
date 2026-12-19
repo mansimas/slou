@@ -56,6 +56,16 @@ module.exports = {
     return editor_demo_clicks();
   },
 
+  // Editor downloads per product: { rows: [{ key, name, pdf, png, today, week, total }], total: { ... } }
+  editorDownloads: function () {
+    return editor_downloads();
+  },
+
+  // User registrations from data/users.json: { total, today, week, rows: [{ key, label, today, week, total }] }
+  registrations: function () {
+    return registrations_summary();
+  },
+
   // The most recent VISITORS, newest first, at most `limit`. One row per
   // person, not per request: a visitor who opened five pages is one row,
   // stamped with the newest of them and carrying `hits: 5`. Without that the
@@ -288,7 +298,7 @@ function counts_as_visit(url) {
   if (!path) { return false; }
 
   if (path.indexOf('/language/') === 0) { return false; }
-  if (path === '/vplay' || path === '/vtime' || path === '/edemo-click') { return false; }
+  if (path === '/vplay' || path === '/vtime' || path === '/edemo-click' || path === '/edownload') { return false; }
   // Background calls from the homepage's conversation box, not page views.
   if (path.indexOf('/conversation') === 0) { return false; }
   if (admin_paths().indexOf(path) >= 0) { return false; }
@@ -342,7 +352,7 @@ function month_label(ms) {
 // ---------------------------------------------------------------------------
 
 function blank_bucket() {
-  return { visits: 0, bots: 0, orders: 0, seen: {}, unique: 0 };
+  return { visits: 0, bots: 0, orders: 0, registrations: 0, downloads: 0, seen: {}, unique: 0 };
 }
 
 function bucket_of(map, key) {
@@ -409,6 +419,29 @@ function dashboard() {
     bucket_of(months, month_start(entry.t)).orders++;
   });
 
+  // --- registrations ---
+  read_users().forEach(function (u) {
+    var t = Number(u && u.createdAt);
+    if (!t || isNaN(t)) { return; }
+    bucket_of(days, day_start(t)).registrations++;
+    bucket_of(weeks, week_start(t)).registrations++;
+    bucket_of(months, month_start(t)).registrations++;
+  });
+
+  // --- editor downloads ---
+  var downloads = [];
+  read_log_lines('downloads.log').forEach(function (line) {
+    var parsed = parse_line(line);
+    if (parsed) { downloads.push(parsed); }
+  });
+  assign_years(downloads);
+
+  downloads.forEach(function (entry) {
+    bucket_of(days, day_start(entry.t)).downloads++;
+    bucket_of(weeks, week_start(entry.t)).downloads++;
+    bucket_of(months, month_start(entry.t)).downloads++;
+  });
+
   return {
     days: rows(days, day_label, DAYS),
     weeks: rows(weeks, week_label, WEEKS),
@@ -435,6 +468,8 @@ function rows(map, label, limit) {
         unique: b.unique,
         bots: b.bots,
         orders: b.orders,
+        registrations: b.registrations,
+        downloads: b.downloads,
       };
     });
 }
@@ -444,11 +479,13 @@ function rows(map, label, limit) {
 // a visitor appearing in three months is one person, and monthly uniques cannot
 // be added up to say how many.
 function totals(months) {
-  var out = { visits: 0, bots: 0, orders: 0 };
+  var out = { visits: 0, bots: 0, orders: 0, registrations: 0, downloads: 0 };
   Object.keys(months).forEach(function (key) {
     out.visits += months[key].visits;
     out.bots += months[key].bots;
     out.orders += months[key].orders;
+    out.registrations += months[key].registrations;
+    out.downloads += months[key].downloads;
   });
   return out;
 }
@@ -858,6 +895,111 @@ function video_plays() {
 
   rows.sort(function (a, b) { return b.plays - a.plays; });
   return rows;
+}
+
+// ---------------------------------------------------------------------------
+// Editor downloads & user registrations
+// ---------------------------------------------------------------------------
+
+function read_users() {
+  var base = (typeof sails !== 'undefined' && sails.config && sails.config.appPath)
+    ? sails.config.appPath
+    : process.cwd();
+  var file = path.resolve(base, 'data', 'users.json');
+  try {
+    var parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (unusedErr) {
+    return [];
+  }
+}
+
+function registrations_summary() {
+  var today = day_start(Date.now());
+  var week = today - 6 * 86400000;
+  var email = { key: 'email', label: 'El. paštas', today: 0, week: 0, total: 0 };
+  var google = { key: 'google', label: 'Google', today: 0, week: 0, total: 0 };
+  var total = { key: 'total', label: 'Viso', today: 0, week: 0, total: 0 };
+
+  read_users().forEach(function (u) {
+    var row = (u && u.googleId) ? google : email;
+    var t = Number(u && u.createdAt) || 0;
+    row.total++;
+    total.total++;
+    if (t >= today) { row.today++; total.today++; }
+    if (t >= week)  { row.week++;  total.week++;  }
+  });
+
+  return {
+    total: total.total,
+    today: total.today,
+    week: total.week,
+    rows: [email, google, total],
+  };
+}
+
+function editor_downloads() {
+  var today = day_start(Date.now());
+  var week = today - 6 * 86400000;
+  var counts = {};
+  var total = { key: 'total', name: 'Viso', pdf: 0, png: 0, today: 0, week: 0, total: 0 };
+
+  var entries = [];
+  read_log_lines('downloads.log').forEach(function (line) {
+    var parsed = parse_line(line);
+    if (parsed) { entries.push(parsed); }
+  });
+  assign_years(entries);
+
+  entries.forEach(function (entry) {
+    var parts = String(entry.payload).split(' | ');
+    var key = (parts[0] || '').trim();
+    var kind = (parts[1] || '').trim();
+    if (!key) { return; }
+    if (!counts[key]) { counts[key] = { pdf: 0, png: 0, today: 0, week: 0, total: 0 }; }
+    var c = counts[key];
+    if (kind === 'pdf') { c.pdf++; total.pdf++; }
+    else if (kind === 'png') { c.png++; total.png++; }
+    c.total++;
+    total.total++;
+    if (entry.t >= today) { c.today++; total.today++; }
+    if (entry.t >= week)  { c.week++;  total.week++;  }
+  });
+
+  var products = (typeof sails !== 'undefined' && sails.config && sails.config.content &&
+    sails.config.content.lt && sails.config.content.lt.editor && sails.config.content.lt.editor.products) || {};
+
+  var seen = {};
+  var rows = Object.keys(products).map(function (key) {
+    seen[key] = true;
+    var c = counts[key] || { pdf: 0, png: 0, today: 0, week: 0, total: 0 };
+    return {
+      key: key,
+      name: products[key] || key,
+      pdf: c.pdf,
+      png: c.png,
+      today: c.today,
+      week: c.week,
+      total: c.total,
+    };
+  });
+
+  Object.keys(counts).forEach(function (key) {
+    if (seen[key]) { return; }
+    var c = counts[key];
+    rows.push({
+      key: key,
+      name: key,
+      pdf: c.pdf,
+      png: c.png,
+      today: c.today,
+      week: c.week,
+      total: c.total,
+    });
+  });
+
+  rows.sort(function (a, b) { return b.total - a.total; });
+  return { rows: rows, total: total };
 }
 
 

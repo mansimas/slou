@@ -56,6 +56,11 @@ var Log = {
     return click(msg, rest_params);
   },
 
+  // One line per editor download (PDF pattern or PNG image).
+  download: function (msg, ...rest_params) {
+    return download(msg, rest_params);
+  },
+
   // Time spent on a page, reported by the browser when the tab is hidden or
   // closed: `vid | seconds | path`. Summed per visitor on the conversations
   // page.
@@ -104,6 +109,10 @@ function video(msg, rest_params) {
 
 function click(msg, rest_params) {
   do_log('logs/clicks.log', msg, 'info', '', rest_params);
+}
+
+function download(msg, rest_params) {
+  do_log('logs/downloads.log', msg, 'info', '', rest_params);
 }
 
 function time(msg, rest_params) {

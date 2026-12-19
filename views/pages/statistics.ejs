@@ -30,6 +30,14 @@
       <span class="stat-card__l">Užsakymai (viso)</span>
     </div>
     <div class="stat-card">
+      <span class="stat-card__n"><%= typeof registrations !== 'undefined' ? registrations.total : 0 %></span>
+      <span class="stat-card__l">Registracijos (viso)</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__n"><%= typeof downloads !== 'undefined' ? downloads.total.total : 0 %></span>
+      <span class="stat-card__l">Atsisiuntimai (viso)</span>
+    </div>
+    <div class="stat-card">
       <span class="stat-card__n"><%= stats.totals.bots %></span>
       <span class="stat-card__l">Botų užklausos (viso)</span>
     </div>
@@ -87,6 +95,8 @@
               <th>Unikalūs</th>
               <th>Botai</th>
               <th>Užsakymai</th>
+              <th>Registracijos</th>
+              <th>Atsisiuntimai</th>
             </tr>
           </thead>
           <tbody>
@@ -97,6 +107,8 @@
                 <td><%= r.unique %></td>
                 <td class="muted"><%= r.bots %></td>
                 <td><%= r.orders ? r.orders : '—' %></td>
+                <td><%= r.registrations ? r.registrations : '—' %></td>
+                <td><%= r.downloads ? r.downloads : '—' %></td>
               </tr>
             <% }); %>
           </tbody>
@@ -126,6 +138,70 @@
               <td><%= v.today ? v.today : '—' %></td>
               <td><%= v.week ? v.week : '—' %></td>
               <td><%= v.plays ? v.plays : '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <h2 class="stat-h">Redaktoriaus atsisiuntimai</h2>
+  <% if (typeof downloads !== 'undefined' && downloads.rows.length) { %>
+    <div class="orders-scroll">
+      <table class="orders stats">
+        <thead>
+          <tr>
+            <th>Gaminys</th>
+            <th>PDF</th>
+            <th>PNG</th>
+            <th>Šiandien</th>
+            <th>7 dienos</th>
+            <th>Viso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% downloads.rows.forEach(function (d) { %>
+            <tr>
+              <td><%= d.name %></td>
+              <td><%= d.pdf ? d.pdf : '—' %></td>
+              <td><%= d.png ? d.png : '—' %></td>
+              <td><%= d.today ? d.today : '—' %></td>
+              <td><%= d.week ? d.week : '—' %></td>
+              <td><%= d.total ? d.total : '—' %></td>
+            </tr>
+          <% }); %>
+          <tr class="stat-total-row">
+            <td><strong><%= downloads.total.name %></strong></td>
+            <td><strong><%= downloads.total.pdf ? downloads.total.pdf : '—' %></strong></td>
+            <td><strong><%= downloads.total.png ? downloads.total.png : '—' %></strong></td>
+            <td><strong><%= downloads.total.today ? downloads.total.today : '—' %></strong></td>
+            <td><strong><%= downloads.total.week ? downloads.total.week : '—' %></strong></td>
+            <td><strong><%= downloads.total.total ? downloads.total.total : '—' %></strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <h2 class="stat-h">Registracijos</h2>
+  <% if (typeof registrations !== 'undefined' && registrations.rows.length) { %>
+    <div class="orders-scroll">
+      <table class="orders stats">
+        <thead>
+          <tr>
+            <th>Būdas</th>
+            <th>Šiandien</th>
+            <th>7 dienos</th>
+            <th>Viso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% registrations.rows.forEach(function (r) { %>
+            <tr<% if (r.key === 'total') { %> class="stat-total-row"<% } %>>
+              <td><% if (r.key === 'total') { %><strong><%= r.label %></strong><% } else { %><%= r.label %><% } %></td>
+              <td><%= r.today ? r.today : '—' %></td>
+              <td><%= r.week ? r.week : '—' %></td>
+              <td><%= r.total ? r.total : '—' %></td>
             </tr>
           <% }); %>
         </tbody>

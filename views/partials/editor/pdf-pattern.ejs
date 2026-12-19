@@ -689,8 +689,20 @@
        [110, 20, 0.55, -6], [25, 60, 0.6, -10], [30, 230, 0.8, 14], [175, 235, 0.6, -15], [110, 275, 0.7, 6]]
     ]);
     return flatten(doc, wm, links).then(function (out) {
+      trackDownload(state.product, 'pdf');
       out.save(wal3 ? 'slou-wallet-3-pattern.pdf' : card5 ? 'slou-card-holder-5-pattern.pdf' : wal2 ? 'slou-wallet-2-pattern.pdf' : wallet ? 'slou-wallet-pattern.pdf' : fob2 ? 'slou-keyfob-2-pattern.pdf' : fold ? (state.product === 'card3' ? 'slou-card-wallet-3-pattern.pdf' : 'slou-card-wallet-2-pattern.pdf') : card ? 'slou-card-wallet-pattern.pdf' : 'slou-keyfob-pattern-' + state.shape + '.pdf');
     });
+  }
+
+  function trackDownload(product, kind) {
+    try {
+      var payload = JSON.stringify({ product: product || 'keyfob', kind: kind });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/edownload', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/edownload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+      }
+    } catch (_e) {}
   }
 
   document.getElementById('kfPattern').addEventListener('click', function (ev) {
@@ -703,6 +715,7 @@
 
   document.getElementById('kfShot').addEventListener('click', function () {
     renderer.render(scene, camera);
+    trackDownload(state.product, 'png');
     var a = document.createElement('a');
     a.download = state.product === 'wallet3' ? 'slou-wallet-3.png' : state.product === 'card5' ? 'slou-card-holder-5.png' : state.product === 'wallet2' ? 'slou-wallet-2.png' : state.product === 'wallet' ? 'slou-wallet.png' : state.product === 'keyfob2' ? 'slou-keyfob-2.png' : state.product === 'card2' ? 'slou-card-wallet-2.png' : state.product === 'card3' ? 'slou-card-wallet-3.png' : state.product === 'card' ? 'slou-card-wallet.png' : 'slou-keyfob.png';
     a.href = renderer.domElement.toDataURL('image/png');
