@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-19 20:19] - Add full-width grid to homepage demo - Expand the spinning 3D card holder stage on the homepage to the full width of its card and add a cutting-mat grid background matching the /editor gallery.
+[2026-12-19 20:20] - Extend grid across homepage demo card - Move the cutting-mat grid background onto the entire homepage editor-demo card (behind title, spinning 3D model, and CTA button) and remove the inner stage box border.
 [2026-12-19 20:15] - Add grid and dimensions to gallery - Place a 5 mm / 10 mm cutting-mat grid behind every /editor gallery 3D template card and display each template's exact millimeter dimensions in a corner badge.
 [2026-12-19 20:13] - Remove labels from gallery cards - Hide visible product name labels under /editor gallery 3D cards for a cleaner visual-first overview while keeping accessible title and aria-label attributes.
 [2026-12-19 20:11] - Face all gallery cards forward - Flip Card Holder Nr. 1 and Card Holder Nr. 5 gallery 3D previews by 180 degrees so every template in the /editor gallery displays its front SLOU side by default.
