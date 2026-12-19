@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 17:04] - Redesign Wallet 3 PDF pattern - Rebuild Wallet No. 3 PDF to match card holder and wallet style: circled piece numbers 1-6 with counts and thicknesses, 2-page template layout (4 pockets on page 1, horizontal lining and exterior on page 2), red top seams, 3D leader specs, legend, and work process in all 7 locales.
 [2026-12-19 16:41] - Fix Wallet 3 PDF separators - Replace corrupted literal question marks (' ? ') with middle dots (' · ') in Wallet No. 3 PDF piece labels and legend lines so part numbers and specs render cleanly instead of showing stray question marks.
 [2026-12-19 15:38] - Save Wallet 3 pocket technique - Document Wallet No. 3's stacked T-pocket layering method (flush rawEdge butt joint, tapered edgeFade mouth bevel, same-base Z with bridging card relief, and stitch handoff) in CLAUDE.md and GEMINI.md so it is preserved and reused on future multi-pocket items.
 [2026-12-16 12:41] - Fix Wallet 3 bevel taper - Apply edgeFade to cap loops as well as edge rings and return zero fade at W3_LIP, giving a seamless 6.5 mm tapered bevel into the flush pocket butt joint without cracks or hard steps.
