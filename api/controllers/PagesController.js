@@ -200,6 +200,7 @@ module.exports = {
       active: 'editor',
       modelVersion: require('../services/EditorModelService').version(),
       pageTitle: res.locals.t.editor.pageTitle,
+      initialProduct: String(req.param('product') || '').trim(),
     });
   },
 

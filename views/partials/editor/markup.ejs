@@ -119,6 +119,7 @@
 </style>
 
 <%
+  var initProduct = (typeof initialProduct === 'string' && initialProduct) ? initialProduct : '';
   var kfFilters = ['all', 'wallets', 'cards', 'keyfobs', 'bags'];
   var kfItems = [
     { id: 'card', cat: 'cards' },
@@ -131,12 +132,13 @@
     { id: 'keyfob', cat: 'keyfobs' },
     { id: 'keyfob2', cat: 'keyfobs' }
   ].filter(function (it) { return it.show !== false; });
+  var hasInitProduct = initProduct && kfItems.some(function (it) { return it.id === initProduct; });
 %>
 
 <section class="kf">
   <div class="wrap">
 
-    <div class="kf__gallery-view" id="kfGalleryView">
+    <div class="kf__gallery-view" id="kfGalleryView"<%= hasInitProduct ? ' hidden' : '' %>>
       <header class="kf__head">
         <h1><%= (e.categories && e.categories.galleryTitle) || e.title %></h1>
         <p><%= (e.categories && e.categories.galleryLead) || e.lead %></p>
@@ -161,7 +163,7 @@
       </div>
     </div>
 
-    <div class="kf__editor-view" id="kfEditorView" hidden>
+    <div class="kf__editor-view" id="kfEditorView"<%= hasInitProduct ? '' : ' hidden' %>>
       <div class="kf__topbar">
         <button type="button" class="kf__back" id="kfBackToGallery">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
