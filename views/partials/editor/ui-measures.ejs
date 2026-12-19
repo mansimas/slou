@@ -173,30 +173,6 @@
   document.querySelectorAll('#kfCard3SlotBox button').forEach(function (btn) {
     btn.setAttribute('aria-pressed', String(btn.dataset.value === state.card3Slot));
   });
-  // Category tabs above the product photo gallery
-  var catTabs = document.getElementById('kfCatTabs');
-  var catSoon = document.getElementById('kfCatSoon');
-  function showCategory(cat) {
-    if (!catTabs || !cat) { return; }
-    catTabs.querySelectorAll('button[data-cat]').forEach(function (b) {
-      b.setAttribute('aria-selected', String(b.dataset.cat === cat));
-    });
-    var shown = 0;
-    document.querySelectorAll('[data-group="product"] button[data-cat]').forEach(function (btn) {
-      var vis = cat === 'all' || btn.dataset.cat === cat;
-      btn.hidden = !vis;
-      if (vis) { shown++; }
-    });
-    if (catSoon) { catSoon.hidden = shown > 0; }
-  }
-  if (catTabs) {
-    catTabs.addEventListener('click', function (ev) {
-      var tab = ev.target.closest('button[data-cat]');
-      if (!tab) { return; }
-      showCategory(tab.dataset.cat);
-    });
-  }
-
   document.querySelectorAll('.kf__opts[data-group]').forEach(function (grp) {
     grp.addEventListener('click', function (ev) {
       var btn = ev.target.closest('button');
@@ -262,19 +238,3 @@
     state.text = ev.target.value;
     paintTextures();
   });
-
-  // Honour ?product=<id> links (e.g. from the homepage preview CTA)
-  try {
-    var initProd = new URLSearchParams(window.location.search).get('product');
-    if (initProd) {
-      var initBtn = document.querySelector('[data-group="product"] button[data-value="' + initProd + '"]');
-      if (initBtn) {
-        if (initBtn.dataset.cat) { showCategory(initBtn.dataset.cat); }
-        document.querySelectorAll('[data-group="product"] button').forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b === initBtn));
-        });
-        state.product = initProd;
-        setProduct();
-      }
-    }
-  } catch (err) {}

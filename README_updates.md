@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-19 19:46] - Simplify editor category photo picker - Remove Nr. 1/2/3 labels from /editor photo cards and simplify top category tabs to Keyfobs, Card holders, Wallets, Bags (coming soon), and View all across all 7 locales.
+[2026-12-19 19:55] - Revert editor photo cards - Restore the clean /editor layout with categorized top product buttons, measurements and print calibration below the 3D stage, and remove the temporary photo card picker and thumbnail images.
 [2026-12-19 19:36] - Simplify mirrored ocean wave pocket - Add and refine a mirrored, easy-to-cut ocean-wave pocket ("ocean") on Card Holder Nr. 1 with a gentle 2 mm wave roll on the left sweeping cleanly down to the right, across 3D, PDF, cache, and all 7 locales.
 [2026-12-19 19:23] - Add card diagonal dip pocket - Add a fourth Card Holder Nr. 1 pocket shape ("diag") interpreting Card Holder Nr. 3's sleek asymmetric diagonal dip (78 mm level shoulders, 65.5 mm off-center dip) across 3D, PDF, prebuilt cache, and all 7 locales.
 [2026-12-19 19:14] - Refine card holder wavy pockets - Keep approved slanted and S-wave pocket shapes on Card Holder Nr. 1, remove the disliked curved and crest variants, and reshape the slanted wave into a smoother, more fluid cubic-Bezier curve across 3D, PDF, cache, and all 7 locales.

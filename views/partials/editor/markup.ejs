@@ -4,21 +4,13 @@
   .kf__head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.18; margin: 4px 0 8px; }
   .kf__head p { color: var(--muted); font-size: 15px; }
 
-  /* Categorized top product picker with photo cards */
-  .kf__bar { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px 18px; margin-bottom: 20px; display: grid; gap: 14px; }
-  .kf__tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .kf__tab { font: inherit; font-size: 13.5px; font-weight: 500; padding: 7px 15px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; transition: background .15s, border-color .15s, color .15s; }
-  .kf__tab:hover { border-color: var(--ink); }
-  .kf__tab[aria-selected="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
-  .kf__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 160px)); gap: 10px; }
-  .kf__pcard { font: inherit; padding: 5px; border-radius: 14px; border: 1px solid var(--line); background: #fff; cursor: pointer; display: block; transition: transform .14s, border-color .14s, box-shadow .14s; }
-  .kf__pcard[hidden] { display: none; }
-  .kf__pcard:hover { transform: translateY(-2px); border-color: var(--leather-dark); box-shadow: 0 6px 16px -8px rgba(41, 36, 31, .28); }
-  .kf__pcard[aria-pressed="true"] { border-color: var(--leather-dark); box-shadow: 0 0 0 2px var(--leather-dark); background: #fbf6ee; }
-  .kf__pcard-img { display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fbf6ee, #e6dac5); }
-  .kf__pcard-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .kf__soon { grid-column: 1 / -1; margin: 0; padding: 22px 12px; text-align: center; font-size: 14px; color: var(--muted); }
-  .kf__soon[hidden] { display: none; }
+  /* Categorized top product bar */
+  .kf__bar { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; margin-bottom: 20px; }
+  .kf__cats { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+  .kf__cat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .kf__cat + .kf__cat { padding-left: 24px; border-left: 1px solid var(--line); }
+  .kf__cat-label { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .kf__cat-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 
   /* Main two-column studio layout */
   .kf__grid { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 22px; align-items: start; }
@@ -82,29 +74,22 @@
   .kf__specs[hidden] { display: none; }
 
   @media (max-width: 960px) {
+    .kf__cat + .kf__cat { padding-left: 0; border-left: 0; }
     .kf__grid { grid-template-columns: minmax(0, 1fr); }
     .kf__panel { position: static; }
     .kf__stage { height: 54vh; }
   }
   @media (max-width: 640px) {
     .kf__below { grid-template-columns: minmax(0, 1fr); }
-    .kf__gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 
 <%
-  var kfTabs = ['keyfobs', 'cards', 'wallets', 'bags', 'all'];
-  var kfItems = [
-    { id: 'keyfob', cat: 'keyfobs' },
-    { id: 'keyfob2', cat: 'keyfobs' },
-    { id: 'card', cat: 'cards' },
-    { id: 'card2', cat: 'cards' },
-    { id: 'card3', cat: 'cards' },
-    { id: 'card5', cat: 'cards', show: !!e.card5 },
-    { id: 'wallet', cat: 'wallets' },
-    { id: 'wallet2', cat: 'wallets' },
-    { id: 'wallet3', cat: 'wallets', show: !!wallet3 }
-  ].filter(function (it) { return it.show !== false; });
+  var kfCats = [
+    { key: 'keyfobs', items: [{ id: 'keyfob', short: 'Nr. 1' }, { id: 'keyfob2', short: 'Nr. 2' }] },
+    { key: 'cards', items: [{ id: 'card', short: 'Nr. 1' }, { id: 'card2', short: 'Nr. 2' }, { id: 'card3', short: 'Nr. 3' }, { id: 'card5', short: 'Nr. 5', show: !!e.card5 }] },
+    { key: 'wallets', items: [{ id: 'wallet', short: 'Nr. 1' }, { id: 'wallet2', short: 'Nr. 2' }, { id: 'wallet3', short: 'Nr. 3', show: !!wallet3 }] }
+  ];
 %>
 
 <section class="kf">
@@ -115,18 +100,20 @@
     </header>
 
     <div class="kf__bar">
-      <div class="kf__tabs" id="kfCatTabs" role="tablist">
-        <% kfTabs.forEach(function (tk, ci) { %>
-          <button type="button" class="kf__tab" role="tab" data-cat="<%= tk %>" aria-selected="<%= ci === 0 %>"><%= (e.categories && e.categories[tk]) || tk %></button>
+      <div class="kf__cats kf__opts" data-group="product">
+        <% kfCats.forEach(function (cat) {
+          var visible = cat.items.filter(function (it) { return it.show !== false; });
+          if (!visible.length) { return; }
+        %>
+          <div class="kf__cat">
+            <span class="kf__cat-label"><%= (e.categories && e.categories[cat.key]) || cat.key %></span>
+            <div class="kf__cat-btns">
+              <% visible.forEach(function (it) { %>
+                <button type="button" class="kf__btn" data-value="<%= it.id %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>" aria-pressed="<%= it.id === 'keyfob' %>"><%= it.short %></button>
+              <% }); %>
+            </div>
+          </div>
         <% }); %>
-      </div>
-      <div class="kf__gallery kf__opts" data-group="product">
-        <% kfItems.forEach(function (it) { %>
-          <button type="button" class="kf__pcard" data-value="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>" aria-pressed="<%= it.id === 'keyfob' %>"<%= it.cat === 'keyfobs' ? '' : ' hidden' %>>
-            <span class="kf__pcard-img"><img src="/images/editor/<%= it.id %>.webp" alt="<%= e.products[it.id] %>" loading="lazy"></span>
-          </button>
-        <% }); %>
-        <p class="kf__soon" id="kfCatSoon" hidden><%= (e.categories && e.categories.soon) || '' %></p>
       </div>
     </div>
 
