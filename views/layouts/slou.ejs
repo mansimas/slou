@@ -477,7 +477,7 @@
        than finished. This is breathing room, not a footer with content in it,
        so it carries no links and is hidden from screen readers. */
   %>
-  <% if (!(typeof noindex !== 'undefined' && noindex)) { %>
+  <% if (isHome) { %>
   <section class="subscribe">
     <h2><%= t.subscribe.title %></h2>
     <p><%= t.subscribe.lead %></p>
