@@ -567,6 +567,7 @@
     editorViewOpen = true;
     galleryView.hidden = true;
     editorView.hidden = false;
+    if (backBtn) { backBtn.hidden = false; }
     state.product = productId;
     setProduct();
     if (updateUrl !== false && window.history && window.history.replaceState) {
@@ -582,6 +583,7 @@
     editorViewOpen = false;
     editorView.hidden = true;
     galleryView.hidden = false;
+    if (backBtn) { backBtn.hidden = true; }
     if (updateUrl !== false && window.history && window.history.replaceState) {
       var u = new URL(window.location.href);
       u.searchParams.delete('product');

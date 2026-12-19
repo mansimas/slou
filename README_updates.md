@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-19 22:01] - Move back button into 3D stage - Move the "All templates" back button into the 3D stage's top-left floating toolbar beside Grid & Measurements and remove the extra full-width topbar row to save vertical space.
+[2026-12-19 22:04] - Move back button into header - Place the "All templates" back button at the left edge of the /editor header (shown only while editing a template) to keep the 3D stage clean and save vertical space.
 [2026-12-19 21:58] - Make colors and calibration collapsible - Move /editor colors into a collapsible drawer below the 3D stage with live preview dots and place collapsible print calibration right below initials in the right panel.
 [2026-12-19 21:53] - Center SLOU logo mobile editor - Align the mobile /editor header on a single balanced 3-column row with chat on the left, SLOU centered in the middle, and account/language controls on the right.
 [2026-12-19 21:41] - Unify dashed pocket guides PDF - Add a shared continuous dashedGuide() helper (grey 150, 0.2 mm, [2, 1.5] mm dash via doc.lines) across cards, card5, wallet, and wallet3 PDF patterns so curved pocket top guides never turn solid.
