@@ -354,15 +354,6 @@
     var pSun = new THREE.DirectionalLight(0xfff3e0, 2.2); pSun.position.set(5, 8, 10);
     var pBack = new THREE.DirectionalLight(0xfff3e0, 1.2); pBack.position.set(-4, 5, -10);
     prevScene.add(pSun, pBack, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
-    // Subtle cutting-mat grid (5 mm minor, 10 mm major) behind every gallery preview
-    var prevGrid = new THREE.Group();
-    [[80, '#e3d7c3'], [40, '#c6b397']].forEach(function (g) {
-      var gr = new THREE.GridHelper(40, g[0], g[1], g[1]);
-      gr.rotation.x = Math.PI / 2;
-      gr.position.set(0, 0, -3);
-      prevGrid.add(gr);
-    });
-    prevScene.add(prevGrid);
     var prevCam = new THREE.PerspectiveCamera(35, 4 / 3, 0.1, 120);
 
     function productDimText(id) {
