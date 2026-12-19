@@ -96,7 +96,7 @@
           <% if (e.card && e.card.slots) { %>
             <span class="kf__label"><%= e.card.pocketShape %></span>
             <div class="kf__opts" data-group="cardSlot">
-              <% ['slanted', 'wave', 'swoop'].forEach(function (k, i) { %>
+              <% ['slanted', 'wave', 'swoop', 'diag'].forEach(function (k, i) { %>
                 <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.card.slots[k] %></button>
               <% }); %>
             </div>

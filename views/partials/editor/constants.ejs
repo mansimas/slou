@@ -81,13 +81,16 @@
   var POCKET_DENT = 0.025;
   var POCKET_CORNER = 0.15;   // the front pocket's high top corner, rounded 1.5 mm in the 3D (sanded flush)
   var POCKET_RAMP = 0.09;   // the pocket edge sloped off 0.9 mm under the threads
-  var CARD_POCKET_SLOTS = { slanted: true, wave: true, swoop: true };
+  var CARD_POCKET_SLOTS = { slanted: true, wave: true, swoop: true, diag: true };
   // Pocket variants for Card Holder Nr. 1:
   // - slanted: original locked straight diagonal (48 -> 88 mm)
   // - wave: Wallet's flowing slanted S-wave (52 mm left -> 86 mm right)
   // - swoop: fluid asymmetric cubic-Bezier wave (74 mm left -> 60 mm open trough -> 82 mm right)
+  // - diag: Card Holder Nr. 3's signature diagonal dip (78 mm level shoulders, sleek 65.5 mm dip at x = +1.75)
   var CARD_WAVE_HI = -CARD_H / 2 + 8.6, CARD_WAVE_LO = -CARD_H / 2 + 5.2;
   var CARD_SWP_L = -CARD_H / 2 + 7.4, CARD_SWP_LO = -CARD_H / 2 + 6.0, CARD_SWP_HI = -CARD_H / 2 + 8.2;
+  var CARD_DIAG_HI = -CARD_H / 2 + 7.8, CARD_DIAG_DEPTH = 1.25, CARD_DIAG_W = 3.05, CARD_DIAG_X = 1.75;
+  function cardTaper(d, L) { var t = Math.min(1, Math.max(0, d / L)); return t * t * (3 - 2 * t); }
   var cardSwoopPts = null;
   function cardSwoopCurve() {
     if (!cardSwoopPts) {
@@ -114,12 +117,14 @@
     var k = cardSlotKind();
     if (k === 'wave') { return CARD_WAVE_HI; }
     if (k === 'swoop') { return CARD_SWP_HI; }
+    if (k === 'diag') { return CARD_DIAG_HI; }
     return POCKET_HI;
   }
   function pocketLo() {
     var k = cardSlotKind();
     if (k === 'wave') { return CARD_WAVE_LO; }
     if (k === 'swoop') { return CARD_SWP_LO; }
+    if (k === 'diag') { return CARD_DIAG_HI - CARD_DIAG_DEPTH; }
     return POCKET_LO;
   }
   function pocketTop(x) {
@@ -139,6 +144,9 @@
         }
       }
       return P[P.length - 1].y;
+    }
+    if (k === 'diag') {
+      return CARD_DIAG_HI - CARD_DIAG_DEPTH * cardTaper(x + CARD_DIAG_W, CARD_DIAG_X + CARD_DIAG_W) * cardTaper(CARD_DIAG_W - x, CARD_DIAG_W - CARD_DIAG_X);
     }
     var f = Math.min(1, Math.max(0, (POCKET_X - x) / (2 * POCKET_X)));
     return POCKET_HI + (POCKET_LO - POCKET_HI) * f;
@@ -174,7 +182,8 @@
   var CARD_WIN = {
     slanted: { cx: WIN_CX, hw: WIN_HW },
     wave: { cx: -0.0374, hw: 2.0305 },
-    swoop: { cx: 0.0163, hw: 2.0184 }
+    swoop: { cx: 0.0163, hw: 2.0184 },
+    diag: { cx: 0, hw: 2.018 }
   };
   function winCx() { return (CARD_WIN[cardSlotKind()] || CARD_WIN.slanted).cx; }
   function winHw() { return (CARD_WIN[cardSlotKind()] || CARD_WIN.slanted).hw; }
