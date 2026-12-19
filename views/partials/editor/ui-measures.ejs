@@ -611,6 +611,9 @@
   if (backBtn) {
     backBtn.addEventListener('click', function () { openGallery(true); });
   }
+  document.querySelectorAll('[data-back-gallery]').forEach(function (b) {
+    b.addEventListener('click', function () { openGallery(true); });
+  });
 
   // Initial route: open dedicated editor if ?product=<id> is provided, otherwise show Gallery (All)
   if (galleryView && editorView && typeof window !== 'undefined') {
