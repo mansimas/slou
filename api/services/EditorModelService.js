@@ -43,7 +43,7 @@ function variants() {
   }
   // The heaviest default first, then every shape and open/flat wallet variant.
   add('wallet2', null, 'curved');
-  ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'card5', 'wallet', 'wallet2', 'wallet3'].forEach((product) => {
+  ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'wallet', 'wallet2'].forEach((product) => {
     if (product === 'keyfob') { ['arch', 'rect', 'point'].forEach((shape) => { add(product, shape); }); }
     else if (product === 'card3') { ['curved', 'straight', 'u', 'v', 'diagonal'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'wallet' || product === 'wallet2') {

@@ -12,6 +12,7 @@
      (RING below) is built from it. */
   var ring = { id: 2.60, wire: 0.34 };   // 26.0 mm bore, 3.4 mm strip
 %>
+<%- include('../partials/editor-chat', { t }) %>
 <%- include('../partials/editor/markup', { e, wallet3 }) %>
 <%- include('../partials/editor/constants', { ring }) %>
 <%- include('../partials/editor/scene-materials') %>

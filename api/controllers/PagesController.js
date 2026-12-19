@@ -163,36 +163,6 @@ function posterInfo(req) {
   };
 }
 
-// The Christmas offer for the homepage, or null when it is switched off.
-// Prices are formatted here with money() so the offer and the video row can
-// never print the same amount two different ways.
-function christmasOffer(t) {
-  var x = sails.config.catalog.christmas;
-  if (!x || !x.enabled) { return null; }
-  return {
-    bulkFrom: x.bulkFrom,
-    items: x.items.map(function (i) {
-      var price = Math.round(i.price * 100);
-      var sale = Math.round(i.sale * 100);
-      return {
-        key: i.key,
-        name: t.xmas[i.name],
-        desc: t.xmas[i.desc],
-        was: money(price),
-        now: money(sale),
-        bulk: money(Math.round(i.bulk * 100)),
-        off: '\u2212' + Math.round((price - sale) * 100 / price) + '%',
-        video: '/videos/' + i.video,
-        poster: '/videos/' + i.poster,
-        photos: (i.photos || []).map(function (ph) {
-          return { full: '/videos/' + ph.full, thumb: '/videos/' + ph.thumb };
-        }),
-        prefill: t.xmas.prefill.replace('{name}', t.xmas[i.name]),
-      };
-    }),
-  };
-}
-
 // The products shown in the homepage video row, in catalog order.
 function featuredVideoProducts(locale) {
   return localizedProducts(locale).filter(function (p) {
@@ -220,7 +190,7 @@ module.exports = {
       active: 'home',
       pageTitle: res.locals.t.titles.home,
       featured: featuredVideoProducts(res.locals.locale),
-      xmas: christmasOffer(res.locals.t),
+      modelVersion: require('../services/EditorModelService').version(),
     });
   },
 

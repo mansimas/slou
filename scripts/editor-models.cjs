@@ -69,7 +69,6 @@ async function warm() {
     const temporary = target + '.' + process.pid + '.part';
     fs.writeFileSync(temporary, compressed);
     fs.renameSync(temporary, target);
-    console.log('Editor model:', variant.key, (packed.length / 1048576).toFixed(1) + ' MB ->', (compressed.length / 1048576).toFixed(1) + ' MB');
   }
   fs.writeFileSync(path.join(directory, 'ready'), 'ready\n');
   // Only remove our own completed generated versions; keep the current and

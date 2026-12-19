@@ -49,9 +49,7 @@
     </form>
   </section>
 
-  <% if (typeof xmas !== 'undefined' && xmas) { %>
-    <%- include('../partials/xmas-offer', { xmas: xmas, t: t }) %>
-  <% } %>
+  <%- include('../partials/editor-demo', { modelVersion: modelVersion, t: t }) %>
 
   <%- include('../partials/video-row', { featured: featured, t: t }) %>
 
