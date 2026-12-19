@@ -8,13 +8,12 @@
   .kf__gallery-view[hidden], .kf__editor-view[hidden] { display: none; }
   .kf__filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px; }
   .kf__tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  .kf__tcard { font: inherit; text-align: left; padding: 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: grid; gap: 10px; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+  .kf__tcard { font: inherit; padding: 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: block; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
   .kf__tcard[hidden] { display: none; }
   .kf__tcard:hover { transform: translateY(-3px); border-color: var(--leather-dark); box-shadow: 0 12px 26px -12px rgba(41, 36, 31, .28); }
   .kf__tcard-stage { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #fbf6ee, #e6dac5); border: 1px solid rgba(41, 36, 31, .06); cursor: grab; touch-action: pan-y; }
   .kf__tcard-stage.is-dragging { cursor: grabbing; }
   .kf__tcard-cv { display: block; width: 100%; height: 100%; }
-  .kf__tcard-name { font-family: var(--serif); font-size: 17px; font-weight: 600; line-height: 1.25; padding: 0 4px 2px; color: var(--ink); }
   .kf__soon { grid-column: 1 / -1; margin: 0; padding: 48px 16px; text-align: center; font-size: 15px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
   .kf__soon[hidden] { display: none; }
 
@@ -97,8 +96,7 @@
   @media (max-width: 640px) {
     .kf__below { grid-template-columns: minmax(0, 1fr); }
     .kf__tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .kf__tcard { padding: 8px; }
-    .kf__tcard-name { font-size: 14.5px; }
+    .kf__tcard { padding: 6px; }
   }
 </style>
 
@@ -134,11 +132,10 @@
 
       <div class="kf__tgrid" id="kfGalleryGrid">
         <% kfItems.forEach(function (it) { %>
-          <button type="button" class="kf__tcard" data-product="<%= it.id %>" data-cat="<%= it.cat %>">
+          <button type="button" class="kf__tcard" data-product="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>">
             <span class="kf__tcard-stage">
               <canvas class="kf__tcard-cv" width="720" height="540" aria-hidden="true"></canvas>
             </span>
-            <span class="kf__tcard-name"><%= e.products[it.id] %></span>
           </button>
         <% }); %>
         <p class="kf__soon" id="kfCatSoon" hidden><%= (e.categories && e.categories.soon) || '' %></p>
