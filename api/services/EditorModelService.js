@@ -44,7 +44,8 @@ function variants() {
         product === 'wallet2' ? 'wallet2-draped-card-' + slot + '-' + (flat ? 'flat' : 'open') :
         product + '-' + (product === 'keyfob' ? shape : (product === 'wallet' || product === 'wallet2') ? slot : product === 'card' ? (slot === 'slanted' ? 'default' : slot) : product === 'card3' ? slot : 'default') + '-' + (flat ? 'flat' : 'open') });
   }
-  // The heaviest default first, then every shape and open/flat wallet variant.
+  // Homepage preview first so it's ready immediately after deploy, then the heaviest default.
+  add('card');
   add('wallet2', null, 'curved');
   ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'wallet', 'wallet2'].forEach((product) => {
     if (product === 'keyfob') { ['arch', 'rect', 'point'].forEach((shape) => { add(product, shape); }); }
