@@ -87,37 +87,37 @@
   // - wave: Wallet's flowing slanted S-wave (52 mm left -> 86 mm right)
   // - swoop: fluid asymmetric cubic-Bezier wave (74 mm left -> 60 mm open trough -> 82 mm right)
   // - diag: Card Holder Nr. 3's signature diagonal dip (78 mm level shoulders, sleek 65.5 mm dip at x = +1.75)
-  // - ocean: breaking ocean-wave curl (78 mm right -> 87 mm crest curling back -> sweeping concave face to 54 mm left)
+  // - ocean: simplified, easy-to-cut mirrored ocean wave (78 mm left -> 84.2 mm crest -> subtle ~2 mm wave roll -> long concave sweep to 56 mm right)
   var CARD_WAVE_HI = -CARD_H / 2 + 8.6, CARD_WAVE_LO = -CARD_H / 2 + 5.2;
   var CARD_SWP_L = -CARD_H / 2 + 7.4, CARD_SWP_LO = -CARD_H / 2 + 6.0, CARD_SWP_HI = -CARD_H / 2 + 8.2;
   var CARD_DIAG_HI = -CARD_H / 2 + 7.8, CARD_DIAG_DEPTH = 1.25, CARD_DIAG_W = 3.05, CARD_DIAG_X = 1.75;
-  var CARD_OCEAN_L = -CARD_H / 2 + 5.4, CARD_OCEAN_R = -CARD_H / 2 + 7.8, CARD_OCEAN_HI = -CARD_H / 2 + 8.7;
+  var CARD_OCEAN_L = -CARD_H / 2 + 7.8, CARD_OCEAN_R = -CARD_H / 2 + 5.6, CARD_OCEAN_HI = -CARD_H / 2 + 8.42;
   var cardOceanPts = null;
   function cardOceanCurve() {
     if (!cardOceanPts) {
       var b = -CARD_H / 2;
-      var pts = [new THREE.Vector2(CARD_W / 2, b + 7.8), new THREE.Vector2(3.05, b + 7.8)];
+      var pts = [new THREE.Vector2(CARD_W / 2, b + 5.6), new THREE.Vector2(2.95, b + 5.6)];
       var c1 = new THREE.CubicBezierCurve(
-        new THREE.Vector2(3.05, b + 7.8), new THREE.Vector2(2.45, b + 7.8),
-        new THREE.Vector2(2.25, b + 8.7), new THREE.Vector2(1.45, b + 8.7)
+        new THREE.Vector2(2.95, b + 5.6), new THREE.Vector2(0.55, b + 5.6),
+        new THREE.Vector2(-1.35, b + 6.2), new THREE.Vector2(-1.35, b + 7.15)
       );
       var c2 = new THREE.CubicBezierCurve(
-        new THREE.Vector2(1.45, b + 8.7), new THREE.Vector2(0.70, b + 8.7),
-        new THREE.Vector2(0.45, b + 8.15), new THREE.Vector2(0.68, b + 7.72)
+        new THREE.Vector2(-1.35, b + 7.15), new THREE.Vector2(-1.35, b + 7.55),
+        new THREE.Vector2(-1.05, b + 7.7), new THREE.Vector2(-1.12, b + 8.02)
       );
       var c3 = new THREE.CubicBezierCurve(
-        new THREE.Vector2(0.68, b + 7.72), new THREE.Vector2(0.82, b + 7.46),
-        new THREE.Vector2(1.28, b + 7.52), new THREE.Vector2(1.28, b + 7.05)
+        new THREE.Vector2(-1.12, b + 8.02), new THREE.Vector2(-1.18, b + 8.3),
+        new THREE.Vector2(-1.45, b + 8.42), new THREE.Vector2(-1.85, b + 8.42)
       );
       var c4 = new THREE.CubicBezierCurve(
-        new THREE.Vector2(1.28, b + 7.05), new THREE.Vector2(1.28, b + 6.05),
-        new THREE.Vector2(-0.45, b + 5.4), new THREE.Vector2(-2.95, b + 5.4)
+        new THREE.Vector2(-1.85, b + 8.42), new THREE.Vector2(-2.35, b + 8.42),
+        new THREE.Vector2(-2.55, b + 7.8), new THREE.Vector2(-3.05, b + 7.8)
       );
-      pts.push.apply(pts, c1.getPoints(20).slice(1));
-      pts.push.apply(pts, c2.getPoints(20).slice(1));
-      pts.push.apply(pts, c3.getPoints(20).slice(1));
-      pts.push.apply(pts, c4.getPoints(32).slice(1));
-      pts.push(new THREE.Vector2(-CARD_W / 2, b + 5.4));
+      pts.push.apply(pts, c1.getPoints(32).slice(1));
+      pts.push.apply(pts, c2.getPoints(18).slice(1));
+      pts.push.apply(pts, c3.getPoints(18).slice(1));
+      pts.push.apply(pts, c4.getPoints(18).slice(1));
+      pts.push(new THREE.Vector2(-CARD_W / 2, b + 7.8));
       cardOceanPts = pts;
     }
     return cardOceanPts;
@@ -158,7 +158,7 @@
     if (k === 'wave') { return CARD_WAVE_LO; }
     if (k === 'swoop') { return CARD_SWP_LO; }
     if (k === 'diag') { return CARD_DIAG_HI - CARD_DIAG_DEPTH; }
-    if (k === 'ocean') { return CARD_OCEAN_L; }
+    if (k === 'ocean') { return CARD_OCEAN_R; }
     return POCKET_LO;
   }
   function pocketTop(x) {
@@ -183,9 +183,9 @@
       return CARD_DIAG_HI - CARD_DIAG_DEPTH * cardTaper(x + CARD_DIAG_W, CARD_DIAG_X + CARD_DIAG_W) * cardTaper(CARD_DIAG_W - x, CARD_DIAG_W - CARD_DIAG_X);
     }
     if (k === 'ocean') {
-      if (x <= -2.95) { return CARD_OCEAN_L; }
-      if (x >= 3.05) { return CARD_OCEAN_R; }
-      return CARD_OCEAN_L + (CARD_OCEAN_R - CARD_OCEAN_L) * cardTaper(x + 2.95, 6.0);
+      if (x <= -3.05) { return CARD_OCEAN_L; }
+      if (x >= 2.95) { return CARD_OCEAN_R; }
+      return CARD_OCEAN_L + (CARD_OCEAN_R - CARD_OCEAN_L) * cardTaper(x + 3.05, 6.0);
     }
     var f = Math.min(1, Math.max(0, (POCKET_X - x) / (2 * POCKET_X)));
     return POCKET_HI + (POCKET_LO - POCKET_HI) * f;
@@ -226,7 +226,7 @@
     wave: { cx: -0.0374, hw: 2.0305 },
     swoop: { cx: 0.0163, hw: 2.0184 },
     diag: { cx: 0, hw: 2.018 },
-    ocean: { cx: 0.0551, hw: 2.0082 }
+    ocean: { cx: 0.0574, hw: 2.029 }
   };
   function winCx() { return (CARD_WIN[cardSlotKind()] || CARD_WIN.slanted).cx; }
   function winHw() { return (CARD_WIN[cardSlotKind()] || CARD_WIN.slanted).hw; }
