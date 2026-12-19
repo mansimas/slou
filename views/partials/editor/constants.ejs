@@ -86,11 +86,30 @@
   // - slanted: original locked straight diagonal (48 -> 88 mm)
   // - wave: Wallet's flowing slanted S-wave (52 mm left -> 86 mm right)
   // - swoop: fluid asymmetric cubic-Bezier wave (74 mm left -> 60 mm open trough -> 82 mm right)
-  // - diag: Card Holder Nr. 3's signature diagonal dip (78 mm level shoulders, sleek 65.5 mm dip at x = +1.75)
+  // - diag: Card Holder Nr. 3's signature diagonal dip with a wide, easy-to-cut rounded bottom (78 mm shoulders, 65.5 mm round valley at x = +1.35)
   // - ocean: gentle downward ocean wave (82 mm right -> sweeping down into a soft 54 mm downward wave scoop -> 60 mm left)
   var CARD_WAVE_HI = -CARD_H / 2 + 8.6, CARD_WAVE_LO = -CARD_H / 2 + 5.2;
   var CARD_SWP_L = -CARD_H / 2 + 7.4, CARD_SWP_LO = -CARD_H / 2 + 6.0, CARD_SWP_HI = -CARD_H / 2 + 8.2;
-  var CARD_DIAG_HI = -CARD_H / 2 + 7.8, CARD_DIAG_DEPTH = 1.25, CARD_DIAG_W = 3.05, CARD_DIAG_X = 1.75;
+  var CARD_DIAG_HI = -CARD_H / 2 + 7.8, CARD_DIAG_LO = -CARD_H / 2 + 6.55;
+  var cardDiagPts = null;
+  function cardDiagCurve() {
+    if (!cardDiagPts) {
+      var pts = [new THREE.Vector2(-CARD_W / 2, CARD_DIAG_HI), new THREE.Vector2(-3.05, CARD_DIAG_HI)];
+      var c1 = new THREE.CubicBezierCurve(
+        new THREE.Vector2(-3.05, CARD_DIAG_HI), new THREE.Vector2(-1.20, CARD_DIAG_HI),
+        new THREE.Vector2(-0.15, CARD_DIAG_LO), new THREE.Vector2(1.35, CARD_DIAG_LO)
+      );
+      var c2 = new THREE.CubicBezierCurve(
+        new THREE.Vector2(1.35, CARD_DIAG_LO), new THREE.Vector2(2.25, CARD_DIAG_LO),
+        new THREE.Vector2(2.45, CARD_DIAG_HI), new THREE.Vector2(3.05, CARD_DIAG_HI)
+      );
+      pts.push.apply(pts, c1.getPoints(36).slice(1));
+      pts.push.apply(pts, c2.getPoints(24).slice(1));
+      pts.push(new THREE.Vector2(CARD_W / 2, CARD_DIAG_HI));
+      cardDiagPts = pts;
+    }
+    return cardDiagPts;
+  }
   var CARD_OCEAN_L = -CARD_H / 2 + 6.0, CARD_OCEAN_R = -CARD_H / 2 + 8.2, CARD_OCEAN_LO = -CARD_H / 2 + 5.4;
   var cardOceanPts = null;
   function cardOceanCurve() {
@@ -157,7 +176,7 @@
     var k = cardSlotKind();
     if (k === 'wave') { return CARD_WAVE_LO; }
     if (k === 'swoop') { return CARD_SWP_LO; }
-    if (k === 'diag') { return CARD_DIAG_HI - CARD_DIAG_DEPTH; }
+    if (k === 'diag') { return CARD_DIAG_LO; }
     if (k === 'ocean') { return CARD_OCEAN_LO; }
     return POCKET_LO;
   }
@@ -180,7 +199,15 @@
       return P[P.length - 1].y;
     }
     if (k === 'diag') {
-      return CARD_DIAG_HI - CARD_DIAG_DEPTH * cardTaper(x + CARD_DIAG_W, CARD_DIAG_X + CARD_DIAG_W) * cardTaper(CARD_DIAG_W - x, CARD_DIAG_W - CARD_DIAG_X);
+      var Pd = cardDiagCurve();
+      if (x <= Pd[0].x) { return Pd[0].y; }
+      for (var di = 1; di < Pd.length; di++) {
+        if (x <= Pd[di].x) {
+          var da = Pd[di - 1], db = Pd[di];
+          return db.x - da.x < 1e-9 ? db.y : da.y + (db.y - da.y) * (x - da.x) / (db.x - da.x);
+        }
+      }
+      return Pd[Pd.length - 1].y;
     }
     if (k === 'ocean') {
       if (x <= -2.95) { return CARD_OCEAN_L; }

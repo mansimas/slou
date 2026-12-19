@@ -34,6 +34,7 @@ function variants() {
     list.push({ product: product, shape: shape || 'arch', slot: slot || 'curved', cardSlot: product === 'card' ? (slot || 'slanted') : 'slanted', card3Slot: product === 'card3' ? slot : 'curved', flat: !!flat,
       key: product === 'card' && slot === 'swoop' ? 'card-swoop-fluid-open' :
         product === 'card' && slot === 'ocean' ? 'card-ocean-down-r-open' :
+        product === 'card' && slot === 'diag' ? 'card-diag-round-open' :
         product === 'card3' && slot === 'curved' ? 'card3-curved-shallow-open' :
         product === 'card3' && slot === 'v' ? 'card3-v-rounded-bottom-open' :
         product === 'card3' && slot === 'u' ? 'card3-u-fold-hole-fillets-open' :

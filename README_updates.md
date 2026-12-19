@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 20:58] - Round bottom of diagonal dip - Rebuild Card Holder Nr. 1's diagonal dip ("diag") with smooth cubic Bezier curves and a wide, rounded valley bottom so it is comfortable to cut cleanly with a leather knife.
 [2026-12-19 20:55] - Full-width calibration and stage measures - Span print calibration across the full bottom below the 3D stage and move the Grid & Measurements toggle, top-view lock, and specs readout into a sleek floating top-left toolbar on the 3D stage.
 [2026-12-19 20:53] - Mirror downward ocean wave pocket - Mirror Card Holder Nr. 1's downward ocean-wave pocket horizontally so the right side sits higher (82 mm) and sweeps smoothly down into the 54 mm scoop toward the 60 mm left edge.
 [2026-12-19 20:46] - Increase homepage demo stage height - Expand the homepage editor-demo stage height to 330px and adjust camera distance to 19.8 so the spinning 3D card holder stays large with generous top and bottom clearance.
