@@ -25,11 +25,10 @@
   /* View 2: Dedicated single-template editor */
   .kf__ed-head { margin-bottom: 14px; text-align: center; }
   .kf__ed-head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(22px, 3vw, 32px); line-height: 1.2; margin: 0; }
-  .kf__ed-foot { margin-top: 22px; display: flex; justify-content: flex-start; }
 
   /* Main two-column studio layout */
   .kf__grid { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 22px; align-items: start; }
-  .kf__main { display: grid; gap: 16px; min-width: 0; }
+  .kf__main { display: grid; gap: 16px; min-width: 0; grid-column: 1; grid-row: 1; }
 
   .kf__stage { position: relative; height: min(68vh, 620px); border-radius: 18px; overflow: hidden;
     background: radial-gradient(circle at 50% 40%, #fbf6ee, #e6dac5); border: 1px solid var(--line); }
@@ -67,7 +66,7 @@
   .kf__stage-tools .kf__specs { margin-top: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); font-size: 12.5px; width: 220px; box-shadow: 0 8px 20px -12px rgba(41, 36, 31, .35); }
 
   /* Right design & export panel */
-  .kf__panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 16px; position: sticky; top: 18px; }
+  .kf__panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 16px; position: sticky; top: 18px; grid-column: 2; grid-row: 1 / span 2; }
   .kf__group { display: grid; gap: 0; }
   .kf__group[hidden] { display: none; }
   .kf__divider { border: 0; border-top: 1px solid var(--line); margin: 0; }
@@ -119,17 +118,36 @@
   .kf__specs dd { font-variant-numeric: tabular-nums; text-align: right; }
   .kf__specs[hidden] { display: none; }
 
+  .kf__ed-foot { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; grid-column: 1; grid-row: 2; }
   @media (max-width: 960px) {
     .kf__tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kf__grid { grid-template-columns: minmax(0, 1fr); }
+    .kf__main, .kf__panel, .kf__ed-foot { grid-column: auto; grid-row: auto; }
     .kf__panel { position: static; }
     .kf__stage { height: 54vh; }
   }
+  .kf__tpager { display: flex; align-items: center; gap: 10px; width: 100%; }
+  .kf__tpager-nav { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: border-color .15s, background .15s, opacity .15s; padding: 0; }
+  .kf__tpager-nav:hover:not(:disabled) { border-color: var(--ink); background: #fff; }
+  .kf__tpager-nav:disabled { opacity: .35; cursor: default; }
+  .kf__tpager-nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .kf__tpager-items { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kf__tpager-item { padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; display: flex; flex-direction: column; align-items: stretch; transition: border-color .15s, box-shadow .15s; min-width: 0; }
+  .kf__tpager-item:hover { border-color: var(--ink); }
+  .kf__tpager-item[aria-current="true"] { border-color: var(--leather-dark, var(--ink)); box-shadow: 0 0 0 2px var(--leather-dark, var(--ink)); }
+  .kf__tpager-item[hidden] { display: none; }
+  .kf__tpager-cv { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 8px; background: radial-gradient(circle at 50% 42%, #faf6f0 0%, #ede4d6 100%); }
+
   @media (max-width: 640px) {
     .kf__calib-row { grid-template-columns: 1fr 1fr; }
     .kf__calib-row .kf__note { grid-column: 1 / -1; }
     .kf__tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .kf__tcard { padding: 6px; }
+    .kf__tpager { gap: 6px; }
+    .kf__tpager-nav { width: 32px; height: 32px; }
+    .kf__tpager-items { gap: 6px; }
+    .kf__tpager-item { padding: 4px; border-radius: 10px; }
+    .kf__tpager-cv { border-radius: 6px; }
   }
 </style>
 
@@ -415,13 +433,28 @@
             <button type="button" class="kf__cta kf__cta--ghost" id="kfShot"><%= e.download %></button>
           </div>
         </div>
-      </div>
 
-      <div class="kf__ed-foot">
-        <button type="button" class="kf__hback" data-back-gallery>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          <span><%= (e.categories && e.categories.back) || 'All' %></span>
-        </button>
+        <div class="kf__ed-foot">
+          <div class="kf__tpager" id="kfTplPager">
+            <button type="button" class="kf__tpager-nav" id="kfTplPrev" aria-label="Previous">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="kf__tpager-items" id="kfTplItems">
+              <% kfItems.forEach(function (it, idx) { %>
+                <button type="button" class="kf__tpager-item" data-product="<%= it.id %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>"<%= idx >= 3 ? ' hidden' : '' %><%= it.id === p0 ? ' aria-current="true"' : '' %>>
+                  <canvas class="kf__tpager-cv" width="360" height="270" aria-hidden="true"></canvas>
+                </button>
+              <% }); %>
+            </div>
+            <button type="button" class="kf__tpager-nav" id="kfTplNext" aria-label="Next">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <button type="button" class="kf__hback" data-back-gallery>
+            <span><%= (e.categories && e.categories.back) || 'All' %></span>
+          </button>
+        </div>
       </div>
     </div>
 

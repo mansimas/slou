@@ -424,12 +424,6 @@
   <div class="headband<%= isHome ? ' headband--home' : '' %>">
     <div class="headbar<%= isHome ? ' headbar--home' : '' %><%= isEditor ? ' headbar--editor' : '' %>">
       <div class="headbar__left">
-        <% if (isEditor) { var showBack = typeof initialProduct === 'string' && initialProduct; %>
-          <button type="button" class="kf__hback" id="kfBackToGallery" title="<%= (t.editor && t.editor.categories && t.editor.categories.back) || 'All' %>" aria-label="<%= (t.editor && t.editor.categories && t.editor.categories.back) || 'All' %>"<%= showBack ? '' : ' hidden' %>>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            <span><%= (t.editor && t.editor.categories && t.editor.categories.back) || 'All' %></span>
-          </button>
-        <% } %>
         <a href="/" class="brand">SLOU</a>
         <% if (isEditor) { %>
           <%- include('../partials/editor-chat', { part: 'button' }) %>
