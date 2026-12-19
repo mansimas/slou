@@ -437,16 +437,26 @@
           item.dragBaseY = item.ry;
           item.dragBaseX = item.rx;
           item.justDragged = false;
-          stg.classList.add('is-dragging');
-          if (stg.setPointerCapture) { try { stg.setPointerCapture(ev.pointerId); } catch (e) {} }
+          if (ev.pointerType === 'mouse') {
+            stg.classList.add('is-dragging');
+            if (stg.setPointerCapture) { try { stg.setPointerCapture(ev.pointerId); } catch (e) {} }
+          }
         });
         stg.addEventListener('pointermove', function (ev) {
           if (draggingItem !== item) { return; }
           var dx = ev.clientX - item.dragStartX;
           var dy = ev.clientY - item.dragStartY;
-          if (Math.hypot(dx, dy) > 5) {
-            item.justDragged = true;
-            item.userTurned = true;
+          if (!item.justDragged) {
+            if (ev.pointerType !== 'mouse' && Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) {
+              draggingItem = null;
+              return;
+            }
+            if (Math.hypot(dx, dy) > 6) {
+              item.justDragged = true;
+              item.userTurned = true;
+              stg.classList.add('is-dragging');
+              if (stg.setPointerCapture) { try { stg.setPointerCapture(ev.pointerId); } catch (e) {} }
+            }
           }
           if (item.justDragged) {
             item.ry = item.dragBaseY + dx * 0.012;
@@ -503,17 +513,26 @@
         } catch (err) {}
       }
 
-      await Promise.all(galleryState.items.map(async function (item) {
+      var fetched = await Promise.all(galleryState.items.map(async function (item) {
         var key = GALLERY_KEYS[item.id];
-        if (!key || !version || !loadedCodec) { return; }
+        if (!key || !version || !loadedCodec) { return null; }
         try {
           var res = await fetch('/editor-models/' + version + '/' + key + '.bin');
-          if (!res.ok) { return; }
-          var buf = await res.arrayBuffer();
-          var decoded = loadedCodec.decodeModel(THREE, buf, mats, loadedDecoder, previewMatState);
-          attachPreview(item, decoded.children);
-        } catch (err) {}
+          if (!res.ok) { return null; }
+          return { item: item, buf: await res.arrayBuffer() };
+        } catch (err) { return null; }
       }));
+
+      for (var fi = 0; fi < fetched.length; fi++) {
+        var entry = fetched[fi];
+        if (!entry || entry.item.pivot) { continue; }
+        if (editorViewOpen) { break; }
+        try {
+          var decoded = loadedCodec.decodeModel(THREE, entry.buf, mats, loadedDecoder, previewMatState);
+          attachPreview(entry.item, decoded.children);
+        } catch (err) {}
+        await new Promise(function (r) { setTimeout(r, 32); });
+      }
 
       await buildMissingPreviews();
     })();
@@ -533,14 +552,23 @@
             foldDims();
             detachModel();
             var gen = createModelSteps();
-            while (!gen.next().done) {}
+            while (!gen.next().done) {
+              if (editorViewOpen || building) { break; }
+              await new Promise(function (r) { setTimeout(r, 0); });
+            }
+            if (editorViewOpen || building) {
+              detachModel();
+              state.product = savedProduct;
+              foldDims();
+              break;
+            }
             var builtChildren = fob.children.slice();
             builtChildren.forEach(function (m) { fob.remove(m); });
             attachPreview(item, builtChildren);
           } catch (err) {}
           state.product = savedProduct;
           foldDims();
-          await new Promise(function (r) { setTimeout(r, 16); });
+          await new Promise(function (r) { setTimeout(r, 32); });
         }
       } finally {
         buildingMissing = false;
@@ -636,7 +664,6 @@
     state.product = productId;
     setProduct();
     renderTplPager(productId);
-    if (!galleryState.started) { startGalleryPreviews(); }
     if (updateUrl !== false && window.history && window.history.replaceState) {
       var u = new URL(window.location.href);
       u.searchParams.set('product', productId);

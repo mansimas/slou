@@ -52,9 +52,9 @@
     var c = document.createElement('canvas'); c.width = c.height = TEX_N;
     var g = c.getContext('2d');
     g.fillStyle = '#808080'; g.fillRect(0, 0, TEX_N, TEX_N);
-    for (var k = 0; k < 70000; k++) {
-      var r = rnd(1, 2.6);
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.11)';
+    for (var k = 0; k < 14000; k++) {
+      var r = rnd(1.4, 3.4);
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.12)';
       g.beginPath(); g.ellipse(rnd(0, TEX_N), rnd(0, TEX_N), r, r * rnd(0.6, 1.2), rnd(0, 3), 0, 7); g.fill();
     }
     g.lineCap = 'round';
@@ -226,21 +226,21 @@
     g.globalAlpha = 1;
     // pull-up: lighter where it has been rubbed, in short wandering scuffs
     g.globalCompositeOperation = 'screen';
-    strokes(g, 900, [20, 90], [0.6, 2.2], function () { return 'rgba(255,214,160,' + rnd(0.04, 0.12) + ')'; });
+    strokes(g, 260, [20, 90], [0.8, 2.4], function () { return 'rgba(255,214,160,' + rnd(0.05, 0.13) + ')'; });
     // fibres, light and dark, short and fine
     g.globalCompositeOperation = 'source-over';
-    strokes(g, 9000, [2, 7], [0.4, 0.9], function () { return Math.random() < 0.5 ? 'rgba(255,230,195,.10)' : 'rgba(40,20,5,.10)'; });
+    strokes(g, 2200, [2, 7], [0.5, 1.0], function () { return Math.random() < 0.5 ? 'rgba(255,230,195,.12)' : 'rgba(40,20,5,.12)'; });
     // pores
-    for (var k = 0; k < 26000; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.08, 0.22) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.6, 1.4), rnd(0.6, 1.4)); }
+    for (var k = 0; k < 6500; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.10, 0.24) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.8, 1.6), rnd(0.8, 1.6)); }
     var colOut = canvas(), go = colOut.getContext('2d');
     go.filter = 'blur(0.5px)'; go.drawImage(col, 0, 0);
     var bump = canvas(), b = bump.getContext('2d');
     b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
     b.globalAlpha = 0.25; b.globalCompositeOperation = 'overlay'; b.drawImage(noise(60), 0, 0, N, N);
     b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
-    strokes(b, 7000, [2, 7], [0.4, 1], function () { return Math.random() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; });
-    for (k = 0; k < 26000; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.15, 0.35) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.6, 1.4), rnd(0.6, 1.4)); }
-    strokes(b, 60, [30, 110], [0.8, 1.8], function () { return 'rgba(0,0,0,.10)'; });   // a few soft creases
+    strokes(b, 1800, [2, 7], [0.5, 1.1], function () { return Math.random() < 0.5 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.14)'; });
+    for (k = 0; k < 6500; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.16, 0.36) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.8, 1.6), rnd(0.8, 1.6)); }
+    strokes(b, 25, [30, 110], [0.8, 1.8], function () { return 'rgba(0,0,0,.11)'; });   // a few soft creases
     var bumpOut = canvas(), bo = bumpOut.getContext('2d');
     bo.filter = 'blur(0.7px)'; bo.drawImage(bump, 0, 0);
     return { col: colOut, bump: bumpOut };

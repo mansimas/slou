@@ -5,15 +5,28 @@
   var building = false;
   async function requestBuild() {
     if (building) { return; }
+    var poster = document.getElementById('kfStagePoster');
     var cacheKey = modelCacheKey(), saved = modelCache.get(cacheKey);
-    if (saved) { useModel(cacheKey, saved); drawMeasures(); return; }
+    if (saved) {
+      if (poster) { poster.classList.add('is-hidden'); }
+      controls.enabled = true;
+      useModel(cacheKey, saved);
+      drawMeasures();
+      return;
+    }
     building = true;
     var overlay = document.getElementById('kfLoading'), progress = document.getElementById('kfProgress');
     var panel = document.querySelector('.kf__panel'), autoRotate = controls.autoRotate;
     panel.inert = true;
     stage.setAttribute('aria-busy', 'true');
-    overlay.hidden = false;
+    if (poster) {
+      var wantSrc = '/images/editor-previews/' + state.product + '.webp';
+      if (poster.getAttribute('src') !== wantSrc) { poster.setAttribute('src', wantSrc); }
+      poster.classList.remove('is-hidden');
+    }
+    overlay.hidden = true;
     progress.value = 0;
+    controls.enabled = false;
     controls.autoRotate = false;
     fob.visible = false;
     var pause = function () { return new Promise(function (resolve) { requestAnimationFrame(function () { setTimeout(resolve, 0); }); }); };
@@ -45,9 +58,12 @@
     } catch (err) {
       console.error(err);
       document.getElementById('kfLoadingText').textContent = I18N.modelError;
+      overlay.hidden = false;
       await new Promise(function (resolve) { setTimeout(resolve, 2500); });
     } finally {
       fob.visible = true;
+      if (poster) { poster.classList.add('is-hidden'); }
+      controls.enabled = true;
       controls.autoRotate = autoRotate && !measures.visible;
       panel.inert = false;
       stage.removeAttribute('aria-busy');
