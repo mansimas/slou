@@ -71,8 +71,8 @@
     .headband--home { background: #efe6d6 url('/images/hero-bg.svg') center / cover no-repeat; }
     .headbar { display: flex; align-items: center; justify-content: space-between; gap: 24px;
       max-width: 1056px; margin: 0 auto; padding: 18px 28px; }
-    .headbar--home { padding: 26px 28px 30px; }
-    .brand { font-family: var(--serif); font-weight: 600; font-size: 30px; letter-spacing: 8px; flex: none; }
+    .headbar--home { padding: 16px 28px; }
+    .brand { font-family: var(--serif); font-weight: 600; font-size: 24px; letter-spacing: 6px; flex: none; }
     .headbar--editor .brand { font-size: 22px; letter-spacing: 5px; }
 
     .headbar__mid { flex: 1 1 auto; min-width: 0; text-align: center; }
@@ -388,7 +388,8 @@
 <body>
 
   <% var isEditor = typeof active !== 'undefined' && active === 'editor'; %>
-  <% if (!isEditor) { %>
+  <% var isHome = typeof active !== 'undefined' && active === 'home'; %>
+  <% if (!isEditor && !isHome) { %>
     <div class="topbar"><%= t.topbar %></div>
   <% } %>
 
@@ -409,22 +410,14 @@
       return flagBody[code] ? '<svg class="flag" viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">' + flagBody[code] + '</svg>' : '';
     }
   %>
-  <% var isHome = typeof active !== 'undefined' && active === 'home'; %>
   <div class="headband<%= isHome ? ' headband--home' : '' %>">
     <div class="headbar<%= isHome ? ' headbar--home' : '' %><%= isEditor ? ' headbar--editor' : '' %>">
       <div class="headbar__left">
-        <a href="/" class="brand"><%= isEditor ? 'SLOU' : 'SLOU.LT' %></a>
+        <a href="/" class="brand">SLOU</a>
         <% if (isEditor) { %>
           <%- include('../partials/editor-chat', { part: 'button' }) %>
         <% } %>
       </div>
-
-      <% if (isHome) { %>
-        <div class="headbar__mid">
-          <p class="eyebrow"><%= t.hero.eyebrow %></p>
-          <h1><%= t.hero.title %></h1>
-        </div>
-      <% } %>
 
       <div class="headbar__right">
         <% if (isEditor) { %>
