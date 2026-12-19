@@ -247,6 +247,19 @@
         doc.line(X(a.x), Y(a.y), X(b.x), Y(b.y));
       }
     }
+    // Uniform dashed guide line for pocket tops & fold lines across every PDF:
+    // drawn as a single continuous path (`doc.lines`) so curved polylines never
+    // reset the dash pattern per segment and turn into solid lines.
+    function dashedGuide(pts) {
+      if (!pts || pts.length < 2) { return; }
+      doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+      var deltas = [];
+      for (var i = 1; i < pts.length; i++) {
+        deltas.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
+      }
+      doc.lines(deltas, pts[0][0], pts[0][1], [1, 1], 'S', false);
+      doc.setLineDashPattern([], 0);
+    }
 
     foldDims();
     var fold3 = state.product === 'card3';

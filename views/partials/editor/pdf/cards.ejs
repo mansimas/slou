@@ -140,14 +140,8 @@
         inside('× 1', 0, -2.5);   // below the pocket edge line
         inside('(' + mm(CARD_BODY) + ')', 0, -2.5 - (20 + 12) * CAP - 0.2 / cfy, 12);
         number(c[2], -2.5 - (20 + 12) * CAP / 2 - 0.1 / cfy);   // between count and thickness, as on the pockets
-        // where the pockets' edge comes, for lining them up when gluing (the
-        // grey line on the owner's drawing)
-        doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
-        cardPocketGuidePts().reduce(function (a, b) {
-          doc.line(X(m * a[0]), Y(a[1]), X(m * b[0]), Y(b[1]));   // the same way round as the piece
-          return b;
-        });
-        doc.setLineDashPattern([], 0);
+        // where the pockets' edge comes, for lining them up when gluing (uniform continuous dashed guide)
+        dashedGuide(cardPocketGuidePts().map(function (p) { return [X(m * p[0]), Y(p[1])]; }));
       });
       // Dimensions (the owner, 2026-10-21): the outer sizes of every piece, the
       // pockets' low side (once, in the gap between them, where both low

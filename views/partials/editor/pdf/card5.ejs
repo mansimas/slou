@@ -4,12 +4,7 @@
       // Rotate the two templates so the long body fits across the A4 sheet.
       function place(p) { return { x: p.y, y: -p.x }; }
       function guide(points) {
-        doc.setDrawColor(115); doc.setLineWidth(0.18); doc.setLineDashPattern([1.4, 1], 0);
-        for (var i = 1; i < points.length; i++) {
-          var a = place(points[i - 1]), b = place(points[i]);
-          doc.line(X(a.x), Y(a.y), X(b.x), Y(b.y));
-        }
-        doc.setLineDashPattern([], 0);
+        dashedGuide(points.map(function (pt) { var q = place(pt); return [X(q.x), Y(q.y)]; }));
       }
       function punch(points, mirror) {
         doc.setDrawColor(0); doc.setLineWidth(0.45 * (cfx + cfy) / 2);

@@ -48,12 +48,10 @@
         OX = cx - sg * mid * 10 * cfx; OY = top + WAL_H / 2 * 10 * cfy;
         outlineOf(walShape('base', sg), 1);
         holesOn(function (k) { return holes[k].x * sg > 0; }, function (k) { return walInSlot(holes[k].x, holes[k].y); }, 1);
-        // where the slot's top goes, for lining it up when gluing
-        doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
+        // where the slot's top goes, for lining it up when gluing (uniform continuous dashed guide)
         var tp = [];
-        for (var t2 = 0; t2 <= WAL_PW + 1e-9; t2 += 0.1) { tp.push([sg * (WAL_W / 2 - t2), -WAL_H / 2 + walSlotTop(t2)]); }
-        tp.reduce(function (a, b) { doc.line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1])); return b; });
-        doc.setLineDashPattern([], 0);
+        for (var t2 = 0; t2 <= WAL_PW + 1e-9; t2 += 0.1) { tp.push([X(sg * (WAL_W / 2 - t2)), Y(-WAL_H / 2 + walSlotTop(t2))]); }
+        dashedGuide(tp);
         marks(c[1], sg * mid, -1.2, WAL_IN);
         // and the slot under it
         OY = slotBot - WAL_H / 2 * 10 * cfy;

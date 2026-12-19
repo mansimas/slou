@@ -94,18 +94,12 @@
       // 5 - Lining (grain side up, with fold and pocket mouth placement guides)
       OX = 105; OY = top2 + hP / 2;
       cutLine(w3Panel(W3_W));
-      doc.setDrawColor(150); doc.setLineWidth(0.2); doc.setLineDashPattern([2, 1.5], 0);
-      doc.line(X(0), Y(W3_H / 2), X(0), Y(-W3_H / 2));
+      dashedGuide([[X(0), Y(W3_H / 2)], [X(0), Y(-W3_H / 2)]]);
       [-1, 1].forEach(function (side) {
         [W3_FRONT, W3_BACK].forEach(function (edge) {
-          var mouth = w3Mouth(edge);
-          for (var i = 1; i < mouth.length; i++) {
-            var a = mouth[i - 1], b = mouth[i];
-            doc.line(X(side * a[0]), Y(a[1]), X(side * b[0]), Y(b[1]));
-          }
+          dashedGuide(w3Mouth(edge).map(function (pt) { return [X(side * pt[0]), Y(pt[1])]; }));
         });
       });
-      doc.setLineDashPattern([], 0);
       seams.forEach(function (run, i) {
         punch(run, function (p) { return p; }, null, i >= 2, true, sharedCorner(i), false);
       });
