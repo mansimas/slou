@@ -294,7 +294,7 @@
           <div class="kf__group">
             <span class="kf__label"><%= e.thread %></span>
             <div class="kf__opts" data-group="thread">
-              <% [['cream', '#eadcbf'], ['white', '#f6f6f2'], ['brown', '#4a2e1a'], ['black', '#1b1b1b'], ['red', '#a32a26']].forEach(function (c, i) { %>
+              <% [['cream', '#eadcbf'], ['white', '#f6f6f2'], ['yellow', '#d9a841'], ['brown', '#4a2e1a'], ['black', '#1b1b1b'], ['red', '#a32a26']].forEach(function (c, i) { %>
                 <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 0 %>"></button>
               <% }); %>
               <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">

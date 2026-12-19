@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 21:03] - Add warm yellow thread color - Add a warm honey-yellow (#d9a841) waxed thread preset swatch to /editor with translations across all 7 locales.
 [2026-12-19 21:02] - Restore concise initials label - Remove the "(Helvetica Neue, 24 pt)" text from the initials UI and PDF labels across all 7 locales while keeping the Helvetica Neue 24 pt font applied to all stamped initials.
 [2026-12-19 21:01] - Add custom spectrum color pickers - Add a rainbow-spectrum round color picker swatch at the end of every /editor color group (leather, pocket, second layer, thread) so users can choose any custom color across all 7 locales.
 [2026-12-19 21:00] - Standardize initials to Helvetica Neue - Set keyfob Nr. 1 initials to Helvetica Neue 24 pt matching all other /editor items, apply Helvetica Neue to the editor text input, and update the initials label across all 7 locales.
