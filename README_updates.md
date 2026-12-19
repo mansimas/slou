@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 22:16] - Remove third-party PDF source notes - Remove third-party pattern reference attributions (Miura Leather, El Toro Goods) from card5.ejs PDF output and all 7 locales of config/content.js so every PDF carries only SLOU branding.
 [2026-12-19 22:13] - Center editor product title - Center the product heading (.kf__ed-head) above the /editor 3D workspace so it matches the centered gallery heading.
 [2026-12-19 22:12] - Remove gallery subtitle text - Remove the instructional subtitle paragraph below the heading on the /editor template gallery view for a cleaner layout.
 [2026-12-19 22:06] - Add bottom back button editor - Add a second "All templates" back button at the bottom-left of the /editor workspace alongside the header back button for easy navigation after scrolling.

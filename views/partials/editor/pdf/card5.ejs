@@ -62,7 +62,7 @@
         }
         var y = Math.max(171, OY + CARD5_W * 5 * cfy + 8);
         [P.cut, P.holes, specs.guides, specs.assembly, M.thickness + ' · ' + mm(CARD5_T),
-          M.inset + ' · ' + mm(STITCH_INSET), specs.source].forEach(function (label) {
+          M.inset + ' · ' + mm(STITCH_INSET)].forEach(function (label) {
           var lines = doc.splitTextToSize(label, 170);
           doc.text(lines, 20, y);
           y += lines.length * 4 + 3;
