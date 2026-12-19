@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 20:36] - Add clearance under demo title - Increase spacing below the homepage editor-demo title and adjust camera distance and target height so the spinning 3D card holder never clips near the heading.
 [2026-12-19 20:35] - Set homepage demo title Helvetica - Change the homepage editor-demo heading font from serif to Helvetica ("Helvetica Neue", Helvetica, Arial, sans-serif) as requested.
 [2026-12-19 20:34] - Align homepage demo with videos - Widen the homepage editor-demo box to max-width 1000px with matching corner radius and shadow so its edges align cleanly with the video row and header.
 [2026-12-19 20:30] - Adjust homepage demo camera tilt - Lower the homepage 3D card holder camera elevation slightly (y = -1.6) so the bottom edge tilts gently forward instead of the top leaning toward the viewer.
