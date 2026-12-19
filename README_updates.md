@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 20:30] - Adjust homepage demo camera tilt - Lower the homepage 3D card holder camera elevation slightly (y = -1.6) so the bottom edge tilts gently forward instead of the top leaning toward the viewer.
 [2026-12-19 20:27] - Match homepage demo leather texture - Replicate /editor's exact 1024px oiled veg-tan leather texture (soft tonal patches, pull-up scuffs, pores, and debossed SLOU stamp) on the homepage 3D card holder preview.
 [2026-12-19 20:20] - Extend grid across homepage demo card - Move the cutting-mat grid background onto the entire homepage editor-demo card (behind title, spinning 3D model, and CTA button) and remove the inner stage box border.
 [2026-12-19 20:15] - Add grid and dimensions to gallery - Place a 5 mm / 10 mm cutting-mat grid behind every /editor gallery 3D template card and display each template's exact millimeter dimensions in a corner badge.
