@@ -20,8 +20,8 @@
     border: 1px solid var(--line); border-radius: 6px;
     box-shadow: 0 20px 50px -34px rgba(70, 48, 25, .65); }
   .edemo__title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 600; font-size: clamp(18px, 2.1vw, 23px);
-    letter-spacing: 2.2px; line-height: 1.2; margin: 0 0 24px; color: var(--ink); }
-  .edemo__stage { position: relative; height: 275px; width: 100%; margin: 0 auto 14px;
+    letter-spacing: 2.2px; line-height: 1.2; margin: 0 0 12px; color: var(--ink); }
+  .edemo__stage { position: relative; height: 330px; width: 100%; margin: 0 auto 12px;
     overflow: hidden; background: transparent; border: 0; }
   .edemo__stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
   .edemo__stage canvas:active { cursor: grabbing; }
@@ -90,7 +90,7 @@
     scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
     var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(5.5, -1.6, 17.5);
+    camera.position.set(5.5, -1.6, 19.8);
 
     var controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;

@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 20:46] - Increase homepage demo stage height - Expand the homepage editor-demo stage height to 330px and adjust camera distance to 19.8 so the spinning 3D card holder stays large with generous top and bottom clearance.
 [2026-12-19 20:43] - Simplify homepage header bar - Remove the announcement topbar and eyebrow label from the homepage header, keeping SLOU, a single light centered tagline line, and the language switcher.
 [2026-12-19 20:38] - Refine demo title spacing and size - Keep the homepage 3D card holder at full size while nudging the Helvetica heading higher (12 px top padding) with clean clearance above the model.
 [2026-12-19 20:35] - Set homepage demo title Helvetica - Change the homepage editor-demo heading font from serif to Helvetica ("Helvetica Neue", Helvetica, Arial, sans-serif) as requested.
