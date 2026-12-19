@@ -11,8 +11,18 @@ var worker;
 function getVersion() {
   if (!version) {
     var hash = crypto.createHash('sha256');
-    ['views/pages/editor.ejs', 'assets/js/editor-model-codec.mjs', 'scripts/editor-models.cjs', 'api/services/EditorModelService.js', 'package.json'].forEach((name) => {
-      hash.update(fs.readFileSync(path.join(root, name)));
+    [
+      'assets/js/editor-model-codec.mjs',
+      'scripts/editor-models.cjs',
+      'api/services/EditorModelService.js',
+      'views/partials/editor/constants.ejs',
+      'views/partials/editor/geometry-core.ejs',
+      'views/partials/editor/geometry-products.ejs',
+      'views/partials/editor/build.ejs',
+      'package.json',
+    ].forEach((name) => {
+      var full = path.join(root, name);
+      if (fs.existsSync(full)) { hash.update(name); hash.update(fs.readFileSync(full)); }
     });
     function hashDir(dir) {
       if (!fs.existsSync(dir)) { return; }
@@ -22,7 +32,7 @@ function getVersion() {
         else { hash.update(path.relative(root, full)); hash.update(fs.readFileSync(full)); }
       });
     }
-    hashDir(path.join(root, 'views/partials/editor'));
+    hashDir(path.join(root, 'views/partials/editor/build'));
     version = hash.digest('hex').slice(0, 16);
   }
   return version;
