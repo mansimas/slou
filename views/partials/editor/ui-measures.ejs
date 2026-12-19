@@ -238,3 +238,226 @@
     state.text = ev.target.value;
     paintTextures();
   });
+
+  // ---------- Template gallery & single-template editor switcher ----------
+  var editorViewOpen = false;
+  var galleryView = document.getElementById('kfGalleryView');
+  var editorView = document.getElementById('kfEditorView');
+  var galleryFilters = document.getElementById('kfGalleryFilters');
+  var galleryGrid = document.getElementById('kfGalleryGrid');
+  var catSoon = document.getElementById('kfCatSoon');
+  var backBtn = document.getElementById('kfBackToGallery');
+
+  var GALLERY_KEYS = {
+    keyfob: 'keyfob-arch-open',
+    keyfob2: 'keyfob2-default-open',
+    card: 'card-default-open',
+    card2: 'card2-default-open',
+    card3: 'card3-curved-shallow-open',
+    wallet: 'wallet-slot-stamp-curved-open',
+    wallet2: 'wallet2-draped-card-curved-open'
+  };
+
+  var galleryState = { started: false, raf: 0, items: [] };
+
+  function filterGallery(cat) {
+    if (!galleryFilters || !galleryGrid) { return; }
+    galleryFilters.querySelectorAll('button[data-cat]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.cat === cat));
+    });
+    var shown = 0;
+    galleryGrid.querySelectorAll('.kf__tcard[data-cat]').forEach(function (card) {
+      var vis = cat === 'all' || card.dataset.cat === cat;
+      card.hidden = !vis;
+      if (vis) { shown++; }
+    });
+    if (catSoon) { catSoon.hidden = shown > 0; }
+  }
+
+  function framePreviewGroup(group) {
+    var box = new THREE.Box3().setFromObject(group);
+    if (box.isEmpty()) { return 18; }
+    var center = box.getCenter(new THREE.Vector3());
+    var size = box.getSize(new THREE.Vector3());
+    group.position.sub(center);
+    var fov = 34 * Math.PI / 180;
+    var distH = (size.y * 0.5) / Math.tan(fov / 2);
+    var distW = (size.x * 0.5) / (Math.tan(fov / 2) * (4 / 3));
+    return Math.max(distH, distW) * 1.38 + size.z * 0.5;
+  }
+
+  function startGalleryPreviews() {
+    if (galleryState.started || !galleryGrid || typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') { return; }
+    galleryState.started = true;
+    var version = stage.dataset.modelVersion;
+    var prevRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    prevRenderer.setPixelRatio(1);
+    prevRenderer.setSize(360, 270, false);
+    prevRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    prevRenderer.toneMappingExposure = 1.05;
+
+    var prevScene = new THREE.Scene();
+    prevScene.environment = new THREE.PMREMGenerator(prevRenderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    var pSun = new THREE.DirectionalLight(0xfff3e0, 2.2); pSun.position.set(5, 8, 10);
+    var pBack = new THREE.DirectionalLight(0xfff3e0, 1.3); pBack.position.set(-4, 5, -10);
+    prevScene.add(pSun, pBack, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
+    var prevCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 120);
+
+    var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
+    cards.forEach(function (card, idx) {
+      var cv = card.querySelector('.kf__tcard-cv');
+      if (!cv) { return; }
+      galleryState.items.push({
+        id: card.dataset.product, card: card, cv: cv, ctx: cv.getContext('2d'),
+        idx: idx, pivot: null, dist: 18
+      });
+    });
+
+    function attachPreview(item, children) {
+      var pivot = new THREE.Group();
+      var inner = new THREE.Group();
+      children.forEach(function (m) { inner.add(m); });
+      item.dist = framePreviewGroup(inner);
+      pivot.add(inner);
+      item.pivot = pivot;
+    }
+
+    // Load prebuilt models in parallel, then locally build card5 & wallet3 previews if still in gallery
+    (async function () {
+      var previewMatState = {
+        leather: '#9a5527', pocket: '#5b5a35', second: '#222020',
+        thread: '#eadcbf', ring: 'silver', text: ''
+      };
+      var mats = editorMaterials();
+      var loadedCodec = null, loadedDecoder = null;
+      if (version) {
+        try {
+          var mods = await Promise.all([
+            import('/js/editor-model-codec.mjs?v=' + version),
+            import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.module.js')
+          ]);
+          loadedCodec = mods[0]; loadedDecoder = mods[1].MeshoptDecoder;
+          await loadedDecoder.ready;
+        } catch (err) {}
+      }
+
+      await Promise.all(galleryState.items.map(async function (item) {
+        var key = GALLERY_KEYS[item.id];
+        if (!key || !version || !loadedCodec) { return; }
+        try {
+          var res = await fetch('/editor-models/' + version + '/' + key + '.bin');
+          if (!res.ok) { return; }
+          var buf = await res.arrayBuffer();
+          var decoded = loadedCodec.decodeModel(THREE, buf, mats, loadedDecoder, previewMatState);
+          attachPreview(item, decoded.children);
+        } catch (err) {}
+      }));
+
+      // Locally build any remaining items (card5, wallet3, or any uncached model)
+      for (var i = 0; i < galleryState.items.length; i++) {
+        var item = galleryState.items[i];
+        if (item.pivot) { continue; }
+        if (editorViewOpen || building) { break; }
+        var savedProduct = state.product;
+        try {
+          state.product = item.id;
+          foldDims();
+          detachModel();
+          var gen = createModelSteps();
+          while (!gen.next().done) {}
+          var builtChildren = fob.children.slice();
+          builtChildren.forEach(function (m) { fob.remove(m); });
+          attachPreview(item, builtChildren);
+        } catch (err) {}
+        state.product = savedProduct;
+        foldDims();
+        await new Promise(function (r) { setTimeout(r, 16); });
+      }
+    })();
+
+    function tick(now) {
+      galleryState.raf = 0;
+      if (editorViewOpen) { return; }
+      var t = now * 0.001;
+      var vh = window.innerHeight || 900;
+      for (var i = 0; i < galleryState.items.length; i++) {
+        var item = galleryState.items[i];
+        if (!item.pivot || item.card.hidden) { continue; }
+        var rect = item.card.getBoundingClientRect();
+        if (rect.bottom < -60 || rect.top > vh + 60) { continue; }
+        item.pivot.rotation.y = 0.22 + Math.sin(t * 0.72 + item.idx * 0.9) * 0.26;
+        item.pivot.rotation.x = 0.08 + Math.sin(t * 0.44 + item.idx * 1.15) * 0.04;
+        prevCam.position.set(0, 0, item.dist);
+        prevCam.lookAt(0, 0, 0);
+        prevScene.add(item.pivot);
+        prevRenderer.render(prevScene, prevCam);
+        prevScene.remove(item.pivot);
+        item.ctx.clearRect(0, 0, item.cv.width, item.cv.height);
+        item.ctx.drawImage(prevRenderer.domElement, 0, 0, item.cv.width, item.cv.height);
+      }
+      galleryState.raf = requestAnimationFrame(tick);
+    }
+    galleryState.resume = function () {
+      if (!galleryState.raf && !editorViewOpen) { galleryState.raf = requestAnimationFrame(tick); }
+    };
+    galleryState.resume();
+  }
+
+  function openEditor(productId, updateUrl) {
+    if (!galleryView || !editorView) { return; }
+    editorViewOpen = true;
+    galleryView.hidden = true;
+    editorView.hidden = false;
+    state.product = productId;
+    setProduct();
+    if (updateUrl !== false && window.history && window.history.replaceState) {
+      var u = new URL(window.location.href);
+      u.searchParams.set('product', productId);
+      window.history.replaceState({ product: productId }, '', u.pathname + u.search);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openGallery(updateUrl) {
+    if (!galleryView || !editorView) { return; }
+    editorViewOpen = false;
+    editorView.hidden = true;
+    galleryView.hidden = false;
+    if (updateUrl !== false && window.history && window.history.replaceState) {
+      var u = new URL(window.location.href);
+      u.searchParams.delete('product');
+      window.history.replaceState({}, '', u.pathname + u.search);
+    }
+    if (!galleryState.started) { startGalleryPreviews(); }
+    else if (galleryState.resume) { galleryState.resume(); }
+  }
+
+  if (galleryFilters) {
+    galleryFilters.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-cat]');
+      if (!btn) { return; }
+      filterGallery(btn.dataset.cat);
+    });
+  }
+  if (galleryGrid) {
+    galleryGrid.addEventListener('click', function (ev) {
+      var card = ev.target.closest('.kf__tcard[data-product]');
+      if (!card) { return; }
+      openEditor(card.dataset.product, true);
+    });
+  }
+  if (backBtn) {
+    backBtn.addEventListener('click', function () { openGallery(true); });
+  }
+
+  // Initial route: open dedicated editor if ?product=<id> is provided, otherwise show Gallery (All)
+  if (galleryView && editorView && typeof window !== 'undefined') {
+    var initProd = null;
+    try { initProd = new URLSearchParams(window.location.search).get('product'); } catch (err) {}
+    if (initProd && galleryGrid && galleryGrid.querySelector('.kf__tcard[data-product="' + initProd + '"]')) {
+      openEditor(initProd, false);
+    } else {
+      filterGallery('all');
+      startGalleryPreviews();
+    }
+  }

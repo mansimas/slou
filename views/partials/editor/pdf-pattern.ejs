@@ -698,6 +698,7 @@
 
   function resize() {
     var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) { return; }
     renderer.setSize(w, h, false);
     labelRenderer.setSize(w, h);
     camera.aspect = w / h;
@@ -706,11 +707,11 @@
   new ResizeObserver(resize).observe(stage);
 
   paintCalib();
-  requestBuild();
+  if (editorViewOpen) { requestBuild(); }
   applyColors();
   resize();
   renderer.setAnimationLoop(function () {
-    if (building) { return; }
+    if (building || !stage.clientWidth) { return; }
     controls.update();
     renderer.render(scene, camera);
     labelRenderer.render(scene, camera);
