@@ -304,13 +304,49 @@
     var prevCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 120);
 
     var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
+    var REST_Y = 0.22, REST_X = 0.08;
+    var hoveredItem = null;
+
+    function renderCard(item) {
+      if (!item || !item.pivot) { return; }
+      item.pivot.rotation.y = item.ry;
+      item.pivot.rotation.x = item.rx;
+      prevCam.position.set(0, 0, item.dist);
+      prevCam.lookAt(0, 0, 0);
+      prevScene.add(item.pivot);
+      prevRenderer.render(prevScene, prevCam);
+      prevScene.remove(item.pivot);
+      item.ctx.clearRect(0, 0, item.cv.width, item.cv.height);
+      item.ctx.drawImage(prevRenderer.domElement, 0, 0, item.cv.width, item.cv.height);
+    }
+
+    function ensureTick() {
+      if (!galleryState.raf && !editorViewOpen) {
+        galleryState.raf = requestAnimationFrame(tick);
+      }
+    }
+
     cards.forEach(function (card, idx) {
       var cv = card.querySelector('.kf__tcard-cv');
       if (!cv) { return; }
-      galleryState.items.push({
+      var item = {
         id: card.dataset.product, card: card, cv: cv, ctx: cv.getContext('2d'),
-        idx: idx, pivot: null, dist: 18
-      });
+        idx: idx, pivot: null, dist: 18, ry: REST_Y, rx: REST_X, hoverStart: 0
+      };
+      galleryState.items.push(item);
+      function onEnter() {
+        hoveredItem = item;
+        item.hoverStart = performance.now();
+        ensureTick();
+      }
+      function onLeave() {
+        if (hoveredItem === item) { hoveredItem = null; }
+        ensureTick();
+      }
+      card.addEventListener('pointerenter', onEnter);
+      card.addEventListener('pointerleave', onLeave);
+      card.addEventListener('focusin', onEnter);
+      card.addEventListener('focusout', onLeave);
     });
 
     function attachPreview(item, children) {
@@ -320,6 +356,7 @@
       item.dist = framePreviewGroup(inner);
       pivot.add(inner);
       item.pivot = pivot;
+      renderCard(item);
     }
 
     // Load prebuilt models in parallel, then locally build card5 & wallet3 previews if still in gallery
@@ -378,29 +415,34 @@
     function tick(now) {
       galleryState.raf = 0;
       if (editorViewOpen) { return; }
-      var t = now * 0.001;
-      var vh = window.innerHeight || 900;
+      var keepGoing = false;
       for (var i = 0; i < galleryState.items.length; i++) {
         var item = galleryState.items[i];
         if (!item.pivot || item.card.hidden) { continue; }
-        var rect = item.card.getBoundingClientRect();
-        if (rect.bottom < -60 || rect.top > vh + 60) { continue; }
-        item.pivot.rotation.y = 0.22 + Math.sin(t * 0.72 + item.idx * 0.9) * 0.26;
-        item.pivot.rotation.x = 0.08 + Math.sin(t * 0.44 + item.idx * 1.15) * 0.04;
-        prevCam.position.set(0, 0, item.dist);
-        prevCam.lookAt(0, 0, 0);
-        prevScene.add(item.pivot);
-        prevRenderer.render(prevScene, prevCam);
-        prevScene.remove(item.pivot);
-        item.ctx.clearRect(0, 0, item.cv.width, item.cv.height);
-        item.ctx.drawImage(prevRenderer.domElement, 0, 0, item.cv.width, item.cv.height);
+        if (item === hoveredItem) {
+          var dt = (now - item.hoverStart) * 0.001;
+          var targetY = REST_Y + Math.sin(dt * 1.4) * 0.34;
+          var targetX = REST_X + Math.sin(dt * 0.9) * 0.06;
+          item.ry += (targetY - item.ry) * 0.18;
+          item.rx += (targetX - item.rx) * 0.18;
+          renderCard(item);
+          keepGoing = true;
+        } else if (Math.abs(item.ry - REST_Y) > 0.002 || Math.abs(item.rx - REST_X) > 0.002) {
+          item.ry += (REST_Y - item.ry) * 0.14;
+          item.rx += (REST_X - item.rx) * 0.14;
+          if (Math.abs(item.ry - REST_Y) <= 0.002) { item.ry = REST_Y; }
+          if (Math.abs(item.rx - REST_X) <= 0.002) { item.rx = REST_X; }
+          renderCard(item);
+          keepGoing = true;
+        }
       }
-      galleryState.raf = requestAnimationFrame(tick);
+      if (keepGoing) { galleryState.raf = requestAnimationFrame(tick); }
     }
     galleryState.resume = function () {
-      if (!galleryState.raf && !editorViewOpen) { galleryState.raf = requestAnimationFrame(tick); }
+      galleryState.items.forEach(function (item) {
+        if (item.pivot) { item.ry = REST_Y; item.rx = REST_X; renderCard(item); }
+      });
     };
-    galleryState.resume();
   }
 
   function openEditor(productId, updateUrl) {
