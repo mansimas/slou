@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 17:08] - Remove editor order button - Remove the "Order this one" CTA link from /editor actions panel as requested, keeping only the pattern PDF and image download buttons.
 [2026-12-19 17:04] - Redesign Wallet 3 PDF pattern - Rebuild Wallet No. 3 PDF to match card holder and wallet style: circled piece numbers 1-6 with counts and thicknesses, 2-page template layout (4 pockets on page 1, horizontal lining and exterior on page 2), red top seams, 3D leader specs, legend, and work process in all 7 locales.
 [2026-12-19 16:41] - Fix Wallet 3 PDF separators - Replace corrupted literal question marks (' ? ') with middle dots (' · ') in Wallet No. 3 PDF piece labels and legend lines so part numbers and specs render cleanly instead of showing stray question marks.
 [2026-12-19 15:38] - Save Wallet 3 pocket technique - Document Wallet No. 3's stacked T-pocket layering method (flush rawEdge butt joint, tapered edgeFade mouth bevel, same-base Z with bridging card relief, and stitch handoff) in CLAUDE.md and GEMINI.md so it is preserved and reused on future multi-pocket items.
