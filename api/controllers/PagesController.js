@@ -412,6 +412,22 @@ module.exports = {
     return res.redirect('/eposts#c-' + id);
   },
 
+  // The subscribe box at the foot of every public page. The email goes to
+  // logs/subscribers.log as `email | locale | ip=…` — that file is the list.
+  // Checked against EMAIL like the order form, and whitespace stripped, so
+  // one sign-up stays one line.
+  subscribe: function (req, res) {
+    var email = String(req.param('email') || '').replace(/\s+/g, '');
+    if (!EMAIL.test(email) || email.length > 200) {
+      return res.badRequest({ error: 'invalid_email' });
+    }
+    var who = describeVisitor(req);
+    var line = email + ' | ' + res.locals.locale + ' | ip=' + who.ip;
+    Log.subscribe(line);
+    console.log('[SUBSCRIBE]', new Date().toISOString(), line);
+    return res.json({ ok: true });
+  },
+
   // A clip was played. Called by the beacon in the video player, not by a
   // person navigating, so it answers with 204 and no body.
   //

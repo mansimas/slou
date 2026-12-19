@@ -32,6 +32,7 @@ module.exports.routes = {
   '/':                     'PagesController.home',
   'GET /language/:locale': 'PagesController.setLang',
   'POST /order':           'PagesController.createOrder',
+  'POST /subscribe':       'PagesController.subscribe',
   'POST /vplay':           'PagesController.videoPlay',
   'POST /vtime':           'PagesController.visitTime',
   'POST /edemo-click':     'PagesController.editorDemoClick',

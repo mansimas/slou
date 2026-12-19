@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+<<<<<<< Updated upstream
 [2026-12-19 22:28] - Use icons for gallery categories - Replace text category filter buttons on the /editor template gallery with crisp minimalist SVG icons (all, wallets, card holders, keyfobs, bags) with accessible tooltips across all 7 locales.
 [2026-12-19 22:22] - Fix mobile fullscreen camera zoom - Compute aspect-aware fitDistance() for every /editor product and re-fit the camera on fullscreen toggle so portrait phone fullscreen frames the entire piece instead of cropping it zoomed in.
 [2026-12-19 22:16] - Remove third-party PDF source notes - Remove third-party pattern reference attributions (Miura Leather, El Toro Goods) from card5.ejs PDF output and all 7 locales of config/content.js so every PDF carries only SLOU branding.
@@ -470,6 +471,9 @@ IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [2026-10-19 13:41] - Open editor on launch - Owner wants the desktop icon (and any new tab the auto-reload opens) to land straight on localhost:1337/editor, since the editor is what he works on.
 [2026-10-19 13:41] - Editor heading set to test - Owner wanted "test" on the editor rather than the homepage. Homepage tab title restored; the editor's keyfob heading (editor.title) now reads "test" in all 7 locales. Card holder heading unchanged.
 [2026-10-19 13:39] - Auto commit, push, reload - Owner asked that every change be committed and pushed automatically, its message taken from this log; editing a line here rewrites that commit and force-pushes. The localhost:1337 server then restarts and the Chrome tab reloads, so the newest version is always on screen.
+=======
+[2026-10-28 11:43] - Email subscribe box added - Owner wants to collect emails of interested visitors. Subscribe box at the very bottom of every public page, in all 7 languages; each email is validated and appended to logs/subscribers.log (email, locale, ip) and printed to pm2 logs.
+>>>>>>> Stashed changes
 [2026-10-14 23:15] - Log every request here - Owner asked that this log be filled in for every request he makes, so the history and the reason behind each change survive. This entry is the first under that rule.
 [2026-10-14 23:05] - Keep calibration in browser - The two calibration numbers are saved in localStorage, so closing the browser and coming back keeps them (tested: written on one load, read back on the next). Deliberately not server-side: another PC means another printer and another pair of numbers.
 [2026-10-14 22:55] - Final calibration sheet layout - Vertical ruler 270 mm, 1 cm from the left, centred vertically; horizontal ruler 180 mm, 4 cm up from the bottom, centred horizontally; 50 x 50 mm square bottom right, its foot 1 cm above the ruler. Owner: "viskas tiksliai atitinka, susikalibruoja tobulai".

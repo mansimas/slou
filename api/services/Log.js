@@ -9,6 +9,7 @@
  *
  *   Log.order(msg, ...)   -> logs/orders.log     every submitted order form
  *   Log.contact(msg, ...) -> logs/contacts.log   non-order enquiries
+ *   Log.subscribe(msg, ...) -> logs/subscribers.log  newsletter sign-ups
  *   Log.req(msg, ...)     -> logs/requests.log   page hits
  *   Log.time(msg, ...)    -> logs/times.log      seconds a visitor spent on a page
  *   Log.err(msg, ...)     -> logs/errors.log     anything that threw
@@ -34,6 +35,11 @@ var Log = {
   // Enquiries that aren't orders, kept apart so orders.log stays purely sales.
   contact: function (msg, ...rest_params) {
     return contact(msg, rest_params);
+  },
+
+  // One line per email left in the subscribe box at the foot of the page.
+  subscribe: function (msg, ...rest_params) {
+    return subscribe(msg, rest_params);
   },
 
   req: function (msg, ...rest_params) {
@@ -93,6 +99,10 @@ function order(msg, rest_params) {
 
 function contact(msg, rest_params) {
   do_log('logs/contacts.log', msg, 'info', '', rest_params);
+}
+
+function subscribe(msg, rest_params) {
+  do_log('logs/subscribers.log', msg, 'info', '', rest_params);
 }
 
 function req(msg, rest_params) {
