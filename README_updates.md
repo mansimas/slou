@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 21:14] - Rename LT initials label - Change the Lithuanian initials label in /editor and PDF legend from "Raidės" to "Inicialai" as requested.
 [2026-12-19 21:14] - Remove editor product descriptions - Remove the product description paragraph (#kfLead) below the heading in the /editor view and guard its update in ui-measures.ejs for a cleaner workspace.
 [2026-12-19 21:12] - Rename leather label to base color - Change the first color selector label in /editor from "Leather colour" to "Base colour" ("Pagrindo spalva") across all 7 locales.
 [2026-12-19 21:10] - Replace shape text with SVG icons - Replace text buttons in all /editor shape and pocket-shape selectors with crisp front-facing SVG silhouette icons so users see each shape immediately.
