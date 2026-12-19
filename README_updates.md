@@ -1,7 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
-[2026-12-19 20:42] - Simplify homepage header bar - Remove the announcement topbar and duplicate middle hero text from the homepage header, leaving a clean minimal bar with SLOU on the left and the language switcher on the right.
+[2026-12-19 20:43] - Simplify homepage header bar - Remove the announcement topbar and eyebrow label from the homepage header, keeping SLOU, a single light centered tagline line, and the language switcher.
 [2026-12-19 20:38] - Refine demo title spacing and size - Keep the homepage 3D card holder at full size while nudging the Helvetica heading higher (12 px top padding) with clean clearance above the model.
 [2026-12-19 20:35] - Set homepage demo title Helvetica - Change the homepage editor-demo heading font from serif to Helvetica ("Helvetica Neue", Helvetica, Arial, sans-serif) as requested.
 [2026-12-19 20:34] - Align homepage demo with videos - Widen the homepage editor-demo box to max-width 1000px with matching corner radius and shadow so its edges align cleanly with the video row and header.

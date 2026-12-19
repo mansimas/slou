@@ -71,13 +71,13 @@
     .headband--home { background: #efe6d6 url('/images/hero-bg.svg') center / cover no-repeat; }
     .headbar { display: flex; align-items: center; justify-content: space-between; gap: 24px;
       max-width: 1056px; margin: 0 auto; padding: 18px 28px; }
-    .headbar--home { padding: 16px 28px; }
+    .headbar--home { padding: 18px 28px; }
     .brand { font-family: var(--serif); font-weight: 600; font-size: 24px; letter-spacing: 6px; flex: none; }
     .headbar--editor .brand { font-size: 22px; letter-spacing: 5px; }
 
     .headbar__mid { flex: 1 1 auto; min-width: 0; text-align: center; }
     .headbar__mid .eyebrow { font-size: 11.5px; letter-spacing: 4px; text-transform: uppercase; color: var(--leather-dark); margin-bottom: 7px; }
-    .headbar__mid h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(24px, 3.4vw, 40px); line-height: 1.06; }
+    .headbar__mid h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(20px, 2.5vw, 30px); line-height: 1.1; }
     .headbar__left { display: flex; align-items: center; gap: 14px; flex: none; }
     .headbar__right { display: flex; align-items: center; gap: 10px; flex: none; }
     .langsw { position: relative; font-size: 13px; flex: none; }
@@ -418,6 +418,12 @@
           <%- include('../partials/editor-chat', { part: 'button' }) %>
         <% } %>
       </div>
+
+      <% if (isHome) { %>
+        <div class="headbar__mid">
+          <h1><%= t.hero.title %></h1>
+        </div>
+      <% } %>
 
       <div class="headbar__right">
         <% if (isEditor) { %>
