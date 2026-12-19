@@ -435,7 +435,7 @@
 
       if (stg) {
         stg.addEventListener('pointerdown', function (ev) {
-          if (ev.button !== 0) { return; }
+          if (ev.button !== 0 || !item.pivot) { return; }
           draggingItem = item;
           item.dragStartX = ev.clientX;
           item.dragStartY = ev.clientY;
@@ -486,6 +486,7 @@
       pivot.add(inner);
       item.pivot = pivot;
       renderCard(item);
+      if (item.stage) { item.stage.classList.add('is-ready'); }
     }
 
     // Load prebuilt models in parallel, then locally build card5 & wallet3 previews if still in gallery
@@ -519,27 +520,37 @@
         } catch (err) {}
       }));
 
-      // Locally build any remaining items (card5, wallet3, or any uncached model)
-      for (var i = 0; i < galleryState.items.length; i++) {
-        var item = galleryState.items[i];
-        if (item.pivot) { continue; }
-        if (editorViewOpen || building) { break; }
-        var savedProduct = state.product;
-        try {
-          state.product = item.id;
-          foldDims();
-          detachModel();
-          var gen = createModelSteps();
-          while (!gen.next().done) {}
-          var builtChildren = fob.children.slice();
-          builtChildren.forEach(function (m) { fob.remove(m); });
-          attachPreview(item, builtChildren);
-        } catch (err) {}
-        state.product = savedProduct;
-        foldDims();
-        await new Promise(function (r) { setTimeout(r, 16); });
-      }
+      await buildMissingPreviews();
     })();
+
+    var buildingMissing = false;
+    async function buildMissingPreviews() {
+      if (buildingMissing) { return; }
+      buildingMissing = true;
+      try {
+        for (var i = 0; i < galleryState.items.length; i++) {
+          var item = galleryState.items[i];
+          if (item.pivot) { continue; }
+          if (editorViewOpen || building) { break; }
+          var savedProduct = state.product;
+          try {
+            state.product = item.id;
+            foldDims();
+            detachModel();
+            var gen = createModelSteps();
+            while (!gen.next().done) {}
+            var builtChildren = fob.children.slice();
+            builtChildren.forEach(function (m) { fob.remove(m); });
+            attachPreview(item, builtChildren);
+          } catch (err) {}
+          state.product = savedProduct;
+          foldDims();
+          await new Promise(function (r) { setTimeout(r, 16); });
+        }
+      } finally {
+        buildingMissing = false;
+      }
+    }
 
     function tick(now) {
       galleryState.raf = 0;
@@ -574,6 +585,7 @@
       galleryState.items.forEach(function (item) {
         if (item.pivot) { item.ry = item.restY; item.rx = REST_X; renderCard(item); }
       });
+      buildMissingPreviews();
     };
   }
 

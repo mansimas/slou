@@ -15,9 +15,12 @@
   .kf__tcard { font: inherit; padding: 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: block; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
   .kf__tcard[hidden] { display: none; }
   .kf__tcard:hover { transform: translateY(-3px); border-color: var(--leather-dark); box-shadow: 0 12px 26px -12px rgba(41, 36, 31, .28); }
-  .kf__tcard-stage { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #fbf6ee, #e6dac5); border: 1px solid rgba(41, 36, 31, .06); cursor: grab; touch-action: pan-y; }
+  .kf__tcard-stage { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #fbf6ee, #e6dac5); border: 1px solid rgba(41, 36, 31, .06); cursor: pointer; touch-action: pan-y; }
+  .kf__tcard-stage.is-ready { cursor: grab; }
   .kf__tcard-stage.is-dragging { cursor: grabbing; }
-  .kf__tcard-cv { display: block; width: 100%; height: 100%; }
+  .kf__tcard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .kf__tcard-stage.is-ready .kf__tcard-img { display: none; }
+  .kf__tcard-cv { position: relative; display: block; width: 100%; height: 100%; }
   .kf__tcard-dim { position: absolute; right: 8px; bottom: 8px; font-size: 11px; line-height: 1; padding: 4px 8px; border-radius: 999px; background: rgba(41, 36, 31, .82); color: #f7f1e6; font-variant-numeric: tabular-nums; pointer-events: none; letter-spacing: .3px; }
   .kf__soon { grid-column: 1 / -1; margin: 0; padding: 48px 16px; text-align: center; font-size: 15px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
   .kf__soon[hidden] { display: none; }
@@ -203,6 +206,7 @@
         <% kfItems.forEach(function (it) { %>
           <button type="button" class="kf__tcard" data-product="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>">
             <span class="kf__tcard-stage">
+              <img class="kf__tcard-img" src="/images/editor-previews/<%= it.id %>.webp" alt="" loading="eager" decoding="async">
               <canvas class="kf__tcard-cv" width="720" height="540" aria-hidden="true"></canvas>
               <span class="kf__tcard-dim" aria-hidden="true"></span>
             </span>
@@ -442,7 +446,7 @@
             <div class="kf__tpager-items" id="kfTplItems">
               <% kfItems.forEach(function (it, idx) { %>
                 <button type="button" class="kf__tpager-item" data-product="<%= it.id %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>"<%= idx >= 3 ? ' hidden' : '' %><%= it.id === p0 ? ' aria-current="true"' : '' %>>
-                  <canvas class="kf__tpager-cv" width="360" height="270" aria-hidden="true"></canvas>
+                  <img class="kf__tpager-cv" src="/images/editor-previews/<%= it.id %>.webp" alt="" loading="lazy" decoding="async">
                 </button>
               <% }); %>
             </div>
