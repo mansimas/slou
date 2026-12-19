@@ -310,7 +310,7 @@
 
     var cards = Array.from(galleryGrid.querySelectorAll('.kf__tcard[data-product]'));
     var REST_Y = 0.22, REST_X = 0.08;
-    var hoveredItem = null;
+    var hoveredItem = null, draggingItem = null;
 
     function renderCard(item) {
       if (!item || !item.pivot) { return; }
@@ -333,14 +333,17 @@
 
     cards.forEach(function (card, idx) {
       var cv = card.querySelector('.kf__tcard-cv');
+      var stg = card.querySelector('.kf__tcard-stage');
       if (!cv) { return; }
       cv.width = pW; cv.height = pH;
       var ctx = cv.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       var item = {
-        id: card.dataset.product, card: card, cv: cv, ctx: ctx,
-        idx: idx, pivot: null, dist: 18, ry: REST_Y, rx: REST_X, hoverStart: 0
+        id: card.dataset.product, card: card, stage: stg, cv: cv, ctx: ctx,
+        idx: idx, pivot: null, dist: 18, ry: REST_Y, rx: REST_X, hoverStart: 0,
+        dragStartX: 0, dragStartY: 0, dragBaseY: REST_Y, dragBaseX: REST_X,
+        userTurned: false, justDragged: false
       };
       galleryState.items.push(item);
       function onEnter() {
@@ -350,12 +353,57 @@
       }
       function onLeave() {
         if (hoveredItem === item) { hoveredItem = null; }
+        if (draggingItem !== item) { item.userTurned = false; }
         ensureTick();
       }
       card.addEventListener('pointerenter', onEnter);
       card.addEventListener('pointerleave', onLeave);
       card.addEventListener('focusin', onEnter);
       card.addEventListener('focusout', onLeave);
+
+      if (stg) {
+        stg.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0) { return; }
+          draggingItem = item;
+          item.dragStartX = ev.clientX;
+          item.dragStartY = ev.clientY;
+          item.dragBaseY = item.ry;
+          item.dragBaseX = item.rx;
+          item.justDragged = false;
+          stg.classList.add('is-dragging');
+          if (stg.setPointerCapture) { try { stg.setPointerCapture(ev.pointerId); } catch (e) {} }
+        });
+        stg.addEventListener('pointermove', function (ev) {
+          if (draggingItem !== item) { return; }
+          var dx = ev.clientX - item.dragStartX;
+          var dy = ev.clientY - item.dragStartY;
+          if (Math.hypot(dx, dy) > 5) {
+            item.justDragged = true;
+            item.userTurned = true;
+          }
+          if (item.justDragged) {
+            item.ry = item.dragBaseY + dx * 0.012;
+            item.rx = Math.max(-1.1, Math.min(1.1, item.dragBaseX + dy * 0.01));
+            renderCard(item);
+          }
+        });
+        function endDrag(ev) {
+          if (draggingItem !== item) { return; }
+          draggingItem = null;
+          stg.classList.remove('is-dragging');
+          if (stg.releasePointerCapture) { try { stg.releasePointerCapture(ev.pointerId); } catch (e) {} }
+          if (item.justDragged) {
+            card.dataset.skipClick = '1';
+            setTimeout(function () { delete card.dataset.skipClick; }, 60);
+          }
+          if (hoveredItem !== item) {
+            item.userTurned = false;
+            ensureTick();
+          }
+        }
+        stg.addEventListener('pointerup', endDrag);
+        stg.addEventListener('pointercancel', endDrag);
+      }
     });
 
     function attachPreview(item, children) {
@@ -428,7 +476,9 @@
       for (var i = 0; i < galleryState.items.length; i++) {
         var item = galleryState.items[i];
         if (!item.pivot || item.card.hidden) { continue; }
-        if (item === hoveredItem) {
+        if (item === draggingItem || item.userTurned) {
+          continue;
+        } else if (item === hoveredItem) {
           var dt = (now - item.hoverStart) * 0.001;
           var targetY = REST_Y + Math.sin(dt * 1.4) * 0.34;
           var targetX = REST_X + Math.sin(dt * 0.9) * 0.06;
@@ -437,9 +487,10 @@
           renderCard(item);
           keepGoing = true;
         } else if (Math.abs(item.ry - REST_Y) > 0.002 || Math.abs(item.rx - REST_X) > 0.002) {
-          item.ry += (REST_Y - item.ry) * 0.14;
+          var diffY = Math.atan2(Math.sin(REST_Y - item.ry), Math.cos(REST_Y - item.ry));
+          item.ry += diffY * 0.14;
           item.rx += (REST_X - item.rx) * 0.14;
-          if (Math.abs(item.ry - REST_Y) <= 0.002) { item.ry = REST_Y; }
+          if (Math.abs(diffY) <= 0.002) { item.ry = REST_Y; }
           if (Math.abs(item.rx - REST_X) <= 0.002) { item.rx = REST_X; }
           renderCard(item);
           keepGoing = true;
@@ -494,6 +545,7 @@
     galleryGrid.addEventListener('click', function (ev) {
       var card = ev.target.closest('.kf__tcard[data-product]');
       if (!card) { return; }
+      if (card.dataset.skipClick) { delete card.dataset.skipClick; return; }
       openEditor(card.dataset.product, true);
     });
   }
