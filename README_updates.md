@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 22:28] - Use icons for gallery categories - Replace text category filter buttons on the /editor template gallery with crisp minimalist SVG icons (all, wallets, card holders, keyfobs, bags) with accessible tooltips across all 7 locales.
 [2026-12-19 22:22] - Fix mobile fullscreen camera zoom - Compute aspect-aware fitDistance() for every /editor product and re-fit the camera on fullscreen toggle so portrait phone fullscreen frames the entire piece instead of cropping it zoomed in.
 [2026-12-19 22:16] - Remove third-party PDF source notes - Remove third-party pattern reference attributions (Miura Leather, El Toro Goods) from card5.ejs PDF output and all 7 locales of config/content.js so every PDF carries only SLOU branding.
 [2026-12-19 22:13] - Center editor product title - Center the product heading (.kf__ed-head) above the /editor 3D workspace so it matches the centered gallery heading.
