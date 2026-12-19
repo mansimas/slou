@@ -82,10 +82,14 @@
     }
   });
 
+  // Card holder Nr. 1 and Nr. 5 carry their front (SLOU) face on -Z; all others on +Z.
+  function frontSign() { return (state.product === 'card' || state.product === 'card5') ? -1 : 1; }
+
   // Face the keyfob straight on so the measurements read true.
   function faceFront() {
     controls.autoRotate = false;
-    camera.position.set(0, 0.3, state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? Math.max(22, fitDistance()) : 22);
+    var dist = state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? Math.max(22, fitDistance()) : 22;
+    camera.position.set(0, 0.3, dist);
     controls.target.set(0, 0.3, 0);
     camera.up.set(0, 1, 0);
   }
@@ -120,7 +124,8 @@
     if (measures.visible) {
       faceFront();
     } else {
-      camera.position.set(4, 2, 19);
+      var s = frontSign();
+      camera.position.set(4 * s, 2, 19 * s);
       controls.target.set(0, centreY(), 0);
       if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { fitView(); }
     }
@@ -230,8 +235,11 @@
       if (el) { el.textContent = el.dataset[state.product]; }
     });
     if (state.text.trim()) { paintTextures(); }   // only initials move; blank grain is already painted
-    controls.target.y = centreY();
+    var s = frontSign();
+    controls.target.set(0, centreY(), 0);
+    camera.position.set(4 * s, 2, 19 * s);
     fitView();
+    controls.update();
     requestBuild();
     drawMeasures();
   }

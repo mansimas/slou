@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 21:34] - Open editor models facing front - Position the /editor camera on each product's front SLOU side (-Z for card and card5, +Z for others) whenever a product opens or is re-centered so every piece greets the user front-first.
 [2026-12-19 21:31] - Render product controls server-side - Set initial visibility of all /editor panel control groups and product title server-side from initialProduct so direct links like /editor?product=card never flash keyfob controls on load.
 [2026-12-19 21:29] - Make SLOU header logo bolder - Increase the .brand header wordmark font-weight from 600 to 800 in slou.ejs so the SLOU logo reads bolder and matches the stamped mark.
 [2026-12-19 21:27] - Remove tagline from homepage header - Remove the centered hero tagline ("Daiktai, kurie gimsta lėtai") from the homepage header bar in slou.ejs, keeping only the SLOU logo and language switcher.
