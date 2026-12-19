@@ -25,7 +25,10 @@
       s.lineTo(cx - cr, cb); s.absarc(cx - cr, cb + cr, cr, -PI / 2, 0);
       if (kind !== 'card') {
         var pk = cardSlotKind();
-        if (pk !== 'slanted') {
+        if (pk === 'ocean') {
+          var oc = cardOceanCurve(), ocScale = cx / (CARD_W / 2);
+          oc.forEach(function (op) { s.lineTo(op.x * ocScale, op.y - i); });
+        } else if (pk !== 'slanted') {
           var pn = 64;
           for (var pj = 0; pj <= pn; pj++) {
             var px = cx - 2 * cx * (pj / pn);

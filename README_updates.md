@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 19:33] - Add ocean wave card pocket - Add a breaking ocean-wave pocket variant ("ocean") to Card Holder Nr. 1 with a rounded curling crest that pulls back near the right edge before sweeping across to the left, across 3D, PDF, cache, and all 7 locales.
 [2026-12-19 19:23] - Add card diagonal dip pocket - Add a fourth Card Holder Nr. 1 pocket shape ("diag") interpreting Card Holder Nr. 3's sleek asymmetric diagonal dip (78 mm level shoulders, 65.5 mm off-center dip) across 3D, PDF, prebuilt cache, and all 7 locales.
 [2026-12-19 19:14] - Refine card holder wavy pockets - Keep approved slanted and S-wave pocket shapes on Card Holder Nr. 1, remove the disliked curved and crest variants, and reshape the slanted wave into a smoother, more fluid cubic-Bezier curve across 3D, PDF, cache, and all 7 locales.
 [2026-12-19 17:58] - Switch local devserver to 1437 - Update local devserver.js and local instructions to run the dev server on port 1437 (matching config/port.js) instead of 1337.

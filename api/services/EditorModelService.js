@@ -46,7 +46,7 @@ function variants() {
   add('wallet2', null, 'curved');
   ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'wallet', 'wallet2'].forEach((product) => {
     if (product === 'keyfob') { ['arch', 'rect', 'point'].forEach((shape) => { add(product, shape); }); }
-    else if (product === 'card') { ['slanted', 'wave', 'swoop', 'diag'].forEach((slot) => { add(product, null, slot); }); }
+    else if (product === 'card') { ['slanted', 'wave', 'swoop', 'diag', 'ocean'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'card3') { ['curved', 'straight', 'u', 'v', 'diagonal'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'wallet' || product === 'wallet2') {
       ['curved', 'straight', 'slanted', 'sloped'].forEach((slot) => {
