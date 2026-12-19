@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 23:58] - Set default branch to main - Update local GEMINI.md instructions so new agent sessions always start on and push to the main branch as requested by the owner.
 <<<<<<< Updated upstream
 [2026-12-19 22:28] - Use icons for gallery categories - Replace text category filter buttons on the /editor template gallery with crisp minimalist SVG icons (all, wallets, card holders, keyfobs, bags) with accessible tooltips across all 7 locales.
 [2026-12-19 22:22] - Fix mobile fullscreen camera zoom - Compute aspect-aware fitDistance() for every /editor product and re-fit the camera on fullscreen toggle so portrait phone fullscreen frames the entire piece instead of cropping it zoomed in.
