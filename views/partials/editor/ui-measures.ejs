@@ -88,7 +88,7 @@
   // Face the keyfob straight on so the measurements read true.
   function faceFront() {
     controls.autoRotate = false;
-    var dist = state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? Math.max(22, fitDistance()) : 22;
+    var dist = Math.max(22, fitDistance());
     camera.position.set(0, 0.3, dist);
     controls.target.set(0, 0.3, 0);
     camera.up.set(0, 1, 0);
@@ -127,7 +127,7 @@
       var s = frontSign();
       camera.position.set(4 * s, -1.4, 19 * s);
       controls.target.set(0, centreY(), 0);
-      if (state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3') { fitView(); }
+      fitView();
     }
     controls.update();
     controls.enableDamping = damping;
@@ -141,6 +141,11 @@
     var label = on ? fullBtn.dataset.exit : fullBtn.dataset.enter;
     fullBtn.setAttribute('aria-label', label);
     fullBtn.title = label;
+    requestAnimationFrame(function () {
+      if (typeof resize === 'function') { resize(); }
+      if (measures.visible) { faceFront(); } else { fitView(); }
+      controls.update();
+    });
   }
   fullBtn.addEventListener('click', function () {
     var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
@@ -210,13 +215,18 @@
   // shape (the owner, 2026-11-08: no zooming out by hand). Switching back, the
   // others get the editor's usual distance again.
   function fitDistance() {
-    var halfW = state.product === 'wallet2' ? 12.6 : 11, halfH = 7.2, t = Math.tan(camera.fov * Math.PI / 360);   // the open wallet and a margin, cm
-    return Math.max(halfH / t, halfW / (t * camera.aspect));
+    var p = state.product;
+    var halfW = p === 'wallet2' ? 12.6 : (p === 'wallet' || p === 'wallet3') ? 11 : (p === 'card3' || p === 'card5') ? 6.2 : (p === 'card' || p === 'card2') ? 4.8 : 2.8;
+    var halfH = (p === 'wallet' || p === 'wallet2' || p === 'wallet3') ? 7.2 : (p === 'card' || p === 'card2') ? 6.4 : (p === 'card3' || p === 'card5') ? 4.8 : 5.4;
+    var t = Math.tan(camera.fov * Math.PI / 360);
+    var aspect = Math.max(0.35, camera.aspect || 1);
+    return Math.max(halfH / t, halfW / (t * aspect));
   }
   function fitView() {
-    var d = state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3' ? fitDistance() : Math.hypot(4, 2, 19);
+    var wal = state.product === 'wallet' || state.product === 'wallet2' || state.product === 'wallet3';
+    var d = Math.max(wal ? 0 : Math.hypot(4, -1.4, 19), fitDistance());
     var dir = camera.position.clone().sub(controls.target).normalize();
-    controls.maxDistance = Math.max(30, d * 1.3);
+    controls.maxDistance = Math.max(36, d * 1.4);
     camera.position.copy(controls.target).addScaledVector(dir, d);
   }
   function syncColorDots() {
