@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 18:03] - Redesign card holder wavy pockets - Replace plain card holder pocket variants with four wavy shapes inspired by Wallet's waves, Card Holder Nr. 3's diagonal swoop, and a sculpted trough-and-crest wave, aligning the thumb window and prebuilt cache across all 7 locales.
 [2026-12-19 17:58] - Switch local devserver to 1437 - Update local devserver.js and local instructions to run the dev server on port 1437 (matching config/port.js) instead of 1337.
 [2026-12-19 17:52] - Configure local Google OAuth - Create gitignored config/secrets.json with the owner's Google OAuth credentials so local Google sign-in works without committing secrets.
 [2026-12-19 17:49] - Remove local server restriction - Delete AGENTS.md at the owner's request so agents can restart the local dev server via devserver.js.

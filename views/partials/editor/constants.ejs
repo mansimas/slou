@@ -81,73 +81,76 @@
   var POCKET_DENT = 0.025;
   var POCKET_CORNER = 0.15;   // the front pocket's high top corner, rounded 1.5 mm in the 3D (sanded flush)
   var POCKET_RAMP = 0.09;   // the pocket edge sloped off 0.9 mm under the threads
-  var CARD_POCKET_SLOTS = { slanted: true, straight: true, curved: true, v: true };
-  var CARD_STR_Y = -CARD_H / 2 + 6.8;                                       // straight pocket: 68 mm
-  var CARD_CRV_HI = -CARD_H / 2 + 7.6, CARD_CRV_LO = -CARD_H / 2 + 5.8, CARD_CRV_X = CARD_W / 2 - 1.2;   // curved dip: 76 mm sides, 58 mm centre
-  var CARD_V_HI = -CARD_H / 2 + 7.6, CARD_V_LO = -CARD_H / 2 + 5.4, CARD_V_X = CARD_W / 2 - 1.1;         // soft V: 76 mm sides, ~56 mm vertex
-  var CARD_V_EASE = 0.25, CARD_V_VEASE = 0.55;
+  var CARD_POCKET_SLOTS = { slanted: true, curved: true, wave: true, swoop: true, crest: true };
+  // Creative wavy pocket variants for Card Holder Nr. 1:
+  // - slanted: original locked straight diagonal (48 -> 88 mm)
+  // - curved: Wallet's classic inflected symmetric wave (78 mm shoulders, 60 mm valley)
+  // - wave: Wallet's flowing slanted S-wave (52 mm left -> 86 mm right)
+  // - swoop: Card Holder Nr. 3's asymmetric diagonal wave (80 mm shoulders, 56 mm off-center trough)
+  // - crest: sculptural asymmetric ocean-wave (66 mm left -> 54 mm trough -> 84 mm crest -> 74 mm right)
+  var CARD_CRV_HI = -CARD_H / 2 + 7.8, CARD_CRV_LO = -CARD_H / 2 + 6.0;
+  var CARD_WAVE_HI = -CARD_H / 2 + 8.6, CARD_WAVE_LO = -CARD_H / 2 + 5.2;
+  var CARD_SWP_HI = -CARD_H / 2 + 8.0, CARD_SWP_DEPTH = 2.4, CARD_SWP_W = 3.05, CARD_SWP_X = -1.25;
+  var CARD_CREST_L = -CARD_H / 2 + 6.6, CARD_CREST_LO = -CARD_H / 2 + 5.4, CARD_CREST_HI = -CARD_H / 2 + 8.4, CARD_CREST_R = -CARD_H / 2 + 7.4;
+  var CARD_CREST_W = 3.0, CARD_CREST_X0 = -1.45, CARD_CREST_X1 = 1.45;
+  function cardSmooth(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
   function cardSlotKind() {
     return (typeof state !== 'undefined' && state && CARD_POCKET_SLOTS[state.cardSlot]) ? state.cardSlot : 'slanted';
   }
   function pocketHi() {
     var k = cardSlotKind();
-    return k === 'straight' ? CARD_STR_Y : (k === 'curved' ? CARD_CRV_HI : (k === 'v' ? CARD_V_HI : POCKET_HI));
+    if (k === 'curved') { return CARD_CRV_HI; }
+    if (k === 'wave') { return CARD_WAVE_HI; }
+    if (k === 'swoop') { return CARD_SWP_HI; }
+    if (k === 'crest') { return CARD_CREST_HI; }
+    return POCKET_HI;
   }
   function pocketLo() {
     var k = cardSlotKind();
-    if (k === 'straight') { return CARD_STR_Y; }
     if (k === 'curved') { return CARD_CRV_LO; }
-    if (k === 'v') {
-      var dl = Math.hypot(CARD_V_X, CARD_V_HI - CARD_V_LO);
-      return CARD_V_LO + 0.5 * (CARD_V_HI - CARD_V_LO) / dl * CARD_V_VEASE;
-    }
+    if (k === 'wave') { return CARD_WAVE_LO; }
+    if (k === 'swoop') { return CARD_SWP_HI - CARD_SWP_DEPTH; }
+    if (k === 'crest') { return CARD_CREST_LO; }
     return POCKET_LO;
   }
   function pocketTop(x) {
     var k = cardSlotKind();
-    if (k === 'straight') { return CARD_STR_Y; }
     if (k === 'curved') {
-      var ax = Math.abs(x);
-      if (ax >= CARD_CRV_X) { return CARD_CRV_HI; }
-      var t = 0.5 - 0.5 * Math.cos(Math.PI * ax / CARD_CRV_X);
-      return CARD_CRV_LO + (CARD_CRV_HI - CARD_CRV_LO) * t;
+      var tc = Math.min(7.2, Math.max(0, (x + CARD_W / 2) * (7.2 / CARD_W)));
+      var nc = (walSlotTop(tc, 'curved') - 7.588) / (8.3 - 7.588);
+      return CARD_CRV_LO + (CARD_CRV_HI - CARD_CRV_LO) * nc;
     }
-    if (k === 'v') {
-      var axv = Math.abs(x);
-      if (axv >= CARD_V_X) { return CARD_V_HI; }
-      var dl = Math.hypot(CARD_V_X, CARD_V_HI - CARD_V_LO);
-      var vx = CARD_V_X / dl * CARD_V_VEASE, vy = (CARD_V_HI - CARD_V_LO) / dl * CARD_V_VEASE;
-      if (axv < vx) {
-        var s = axv / vx;
-        return CARD_V_LO + vy * (1 + s * s) * 0.5;
-      }
-      return CARD_V_LO + (CARD_V_HI - CARD_V_LO) * (axv / CARD_V_X);
+    if (k === 'wave') {
+      var tw = Math.min(7.2, Math.max(0, (CARD_W / 2 - x) * (7.2 / CARD_W)));
+      var nw = (walSlotTop(tw, 'sloped') - 7.5) / (8.7 - 7.5);
+      return CARD_WAVE_LO + (CARD_WAVE_HI - CARD_WAVE_LO) * nw;
+    }
+    if (k === 'swoop') {
+      var sL = cardSmooth((x + CARD_SWP_W) / (CARD_SWP_X + CARD_SWP_W));
+      var sR = cardSmooth((CARD_SWP_W - x) / (CARD_SWP_W - CARD_SWP_X));
+      return CARD_SWP_HI - CARD_SWP_DEPTH * sL * sR;
+    }
+    if (k === 'crest') {
+      if (x <= -CARD_CREST_W) { return CARD_CREST_L; }
+      if (x <= CARD_CREST_X0) { return CARD_CREST_L + (CARD_CREST_LO - CARD_CREST_L) * cardSmooth((x + CARD_CREST_W) / (CARD_CREST_X0 + CARD_CREST_W)); }
+      if (x <= CARD_CREST_X1) { return CARD_CREST_LO + (CARD_CREST_HI - CARD_CREST_LO) * cardSmooth((x - CARD_CREST_X0) / (CARD_CREST_X1 - CARD_CREST_X0)); }
+      if (x <= CARD_CREST_W) { return CARD_CREST_HI + (CARD_CREST_R - CARD_CREST_HI) * cardSmooth((x - CARD_CREST_X1) / (CARD_CREST_W - CARD_CREST_X1)); }
+      return CARD_CREST_R;
     }
     var f = Math.min(1, Math.max(0, (POCKET_X - x) / (2 * POCKET_X)));
     return POCKET_HI + (POCKET_LO - POCKET_HI) * f;
   }
   function cardPocketGuidePts() {
     var k = cardSlotKind(), hw = CARD_W / 2;
-    if (k === 'straight') { return [[-hw, CARD_STR_Y], [hw, CARD_STR_Y]]; }
-    if (k === 'curved') {
-      var pts = [[-hw, CARD_CRV_HI]];
-      for (var j = 0; j <= 32; j++) {
-        var x = -CARD_CRV_X + 2 * CARD_CRV_X * (j / 32);
-        pts.push([x, pocketTop(x)]);
-      }
-      pts.push([hw, CARD_CRV_HI]);
-      return pts;
+    if (k === 'slanted') {
+      return [[-hw, POCKET_LO], [-POCKET_X, POCKET_LO], [POCKET_X, POCKET_HI], [hw, POCKET_HI]];
     }
-    if (k === 'v') {
-      var vpts = [[-hw, CARD_V_HI]];
-      for (var vj = 0; vj <= 32; vj++) {
-        var vx = -CARD_V_X + 2 * CARD_V_X * (vj / 32);
-        vpts.push([vx, pocketTop(vx)]);
-      }
-      vpts.push([hw, CARD_V_HI]);
-      return vpts;
+    var pts = [];
+    for (var j = 0; j <= 48; j++) {
+      var x = -hw + CARD_W * (j / 48);
+      pts.push([x, pocketTop(x)]);
     }
-    return [[-hw, POCKET_LO], [-POCKET_X, POCKET_LO], [POCKET_X, POCKET_HI], [hw, POCKET_HI]];
+    return pts;
   }
 
   // The thumb window, cut in the front pocket only: an arch 40 mm across and
@@ -164,9 +167,16 @@
   // arch (the owner, 2026-10-20).
   // The path is the arch alone, from the bottom edge up, over and back down.
   var WIN_HW = 2.01, WIN_CX = -0.0985, WIN_H = 3.2, WIN_Y = -CARD_H / 2, WIN_TOP = 2.6, WIN_FULL = 2.3;   // 1.9 until the owner asked for the bend to start lower
-  var WIN_SYM_HW = 1.82;   // symmetric pockets: hole inside window sits ~1 mm past each edge
-  function winCx() { return cardSlotKind() === 'slanted' ? WIN_CX : 0; }
-  function winHw() { return cardSlotKind() === 'slanted' ? WIN_HW : WIN_SYM_HW; }
+  // Per-variant window centre & half-width so the hole inside the window always sits ~1 mm past each edge
+  var CARD_WIN = {
+    slanted: { cx: WIN_CX, hw: WIN_HW },
+    curved: { cx: 0, hw: 2.018 },
+    wave: { cx: -0.0374, hw: 2.0305 },
+    swoop: { cx: 0, hw: 1.828 },
+    crest: { cx: 0.0176, hw: 2.0119 }
+  };
+  function winCx() { return (CARD_WIN[cardSlotKind()] || CARD_WIN.slanted).cx; }
+  function winHw() { return (CARD_WIN[cardSlotKind()] || CARD_WIN.slanted).hw; }
   function windowPath(path, cont) {
     // The top is a superellipse (WIN_FULL): fuller in the shoulders than a
     // plain ellipse, which on these proportions came to a point like an egg
@@ -185,7 +195,7 @@
   // inside the window (and below the bottom edge, so the arch is open there)
   var winPolyCache = {};
   function winPolyFor() {
-    var k = cardSlotKind() === 'slanted' ? 'slanted' : 'sym';
+    var k = cardSlotKind();
     if (!winPolyCache[k]) {
       var cx = winCx(), hw = winHw();
       var pts = windowPath(new THREE.Path()).getPoints(24);

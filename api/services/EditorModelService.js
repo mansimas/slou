@@ -32,7 +32,8 @@ function variants() {
   var list = [];
   function add(product, shape, slot, flat) {
     list.push({ product: product, shape: shape || 'arch', slot: slot || 'curved', cardSlot: product === 'card' ? (slot || 'slanted') : 'slanted', card3Slot: product === 'card3' ? slot : 'curved', flat: !!flat,
-      key: product === 'card3' && slot === 'curved' ? 'card3-curved-shallow-open' :
+      key: product === 'card' && slot === 'curved' ? 'card-curved-wave-open' :
+        product === 'card3' && slot === 'curved' ? 'card3-curved-shallow-open' :
         product === 'card3' && slot === 'v' ? 'card3-v-rounded-bottom-open' :
         product === 'card3' && slot === 'u' ? 'card3-u-fold-hole-fillets-open' :
         product === 'wallet' ? 'wallet-slot-stamp-' + slot + '-' + (flat ? 'flat' : 'open') :
@@ -45,7 +46,7 @@ function variants() {
   add('wallet2', null, 'curved');
   ['keyfob', 'keyfob2', 'card', 'card2', 'card3', 'wallet', 'wallet2'].forEach((product) => {
     if (product === 'keyfob') { ['arch', 'rect', 'point'].forEach((shape) => { add(product, shape); }); }
-    else if (product === 'card') { ['slanted', 'straight', 'curved', 'v'].forEach((slot) => { add(product, null, slot); }); }
+    else if (product === 'card') { ['slanted', 'curved', 'wave', 'swoop', 'crest'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'card3') { ['curved', 'straight', 'u', 'v', 'diagonal'].forEach((slot) => { add(product, null, slot); }); }
     else if (product === 'wallet' || product === 'wallet2') {
       ['curved', 'straight', 'slanted', 'sloped'].forEach((slot) => {

@@ -7,6 +7,7 @@
   function preparedModelKey() {
     var p = state.product, wallet = p === 'wallet' || p === 'wallet2';
     // A running server can still serve the previous oval under its old key.
+    if (p === 'card' && state.cardSlot === 'curved') { return 'card-curved-wave-open'; }
     if (p === 'card3' && state.card3Slot === 'curved') { return 'card3-curved-shallow-open'; }
     if (p === 'card3' && state.card3Slot === 'v') { return 'card3-v-rounded-bottom-open'; }
     if (p === 'card3' && state.card3Slot === 'u') { return 'card3-u-fold-hole-fillets-open'; }

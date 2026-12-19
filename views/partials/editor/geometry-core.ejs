@@ -25,27 +25,12 @@
       s.lineTo(cx - cr, cb); s.absarc(cx - cr, cb + cr, cr, -PI / 2, 0);
       if (kind !== 'card') {
         var pk = cardSlotKind();
-        if (pk === 'straight') {
-          var sy = CARD_STR_Y - i;
-          s.lineTo(cx, sy); s.lineTo(-cx, sy);
-        } else if (pk === 'curved') {
-          var chi = CARD_CRV_HI - i;
-          s.lineTo(cx, chi); s.lineTo(CARD_CRV_X, chi);
-          for (var cj = 1; cj <= 48; cj++) {
-            var px = CARD_CRV_X - 2 * CARD_CRV_X * (cj / 48);
+        if (pk !== 'slanted') {
+          var pn = 64;
+          for (var pj = 0; pj <= pn; pj++) {
+            var px = cx - 2 * cx * (pj / pn);
             s.lineTo(px, pocketTop(px) - i);
           }
-          s.lineTo(-cx, chi);
-        } else if (pk === 'v') {
-          var vhi = CARD_V_HI - i, vlo = CARD_V_LO - i, ve = CARD_V_EASE, vv = CARD_V_VEASE;
-          var vdl = Math.hypot(CARD_V_X, vhi - vlo), vux = CARD_V_X / vdl, vuy = (vhi - vlo) / vdl;
-          s.lineTo(cx, vhi); s.lineTo(CARD_V_X + ve, vhi);
-          s.quadraticCurveTo(CARD_V_X, vhi, CARD_V_X - vux * ve, vhi - vuy * ve);
-          s.lineTo(vux * vv, vlo + vuy * vv);
-          s.quadraticCurveTo(0, vlo, -vux * vv, vlo + vuy * vv);
-          s.lineTo(-CARD_V_X + vux * ve, vhi - vuy * ve);
-          s.quadraticCurveTo(-CARD_V_X, vhi, -CARD_V_X - ve, vhi);
-          s.lineTo(-cx, vhi);
         } else {
           // the slant meets the level runs in a soft curve, not a corner, as cut
           // on the owner's piece: each bend eased over POCKET_EASE either side
