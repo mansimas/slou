@@ -252,7 +252,7 @@
     var fold3 = state.product === 'card3';
     var card = state.product === 'card', C = I18N.card, fold = state.product === 'card2' || fold3, C2 = fold3 ? Object.assign({}, I18N.card2, I18N.card3) : I18N.card2;   // Nr. 3: its own texts over Nr. 2's
     var fob2 = state.product === 'keyfob2', K2 = I18N.keyfob2;
-    var wallet = state.product === 'wallet', WL = I18N.wallet;
+    var wallet = state.product === 'wallet', wal2 = state.product === 'wallet2', WL = I18N.wallet;
     var card5 = state.product === 'card5', wal3 = state.product === 'wallet3';
     var holder = wal3 || card5 || card || fold || wallet;   // a card holder or the wallet: centred heading, no "how to"
 

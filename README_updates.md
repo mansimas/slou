@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-19 21:20] - Fix PDF download ReferenceError - Define missing wal2 variable in makePattern() inside pdf-pattern.ejs so saving 1:1 PDF patterns no longer throws ReferenceError: wal2 is not defined.
 [2026-12-19 21:17] - Align and enlarge SLOU header - Widen .headbar--editor to max-width 1140px matching .wrap and enlarge the SLOU brand wordmark to 28-30px so it stands out cleanly along the left edge.
 [2026-12-19 21:14] - Rename LT initials label - Change the Lithuanian initials label in /editor and PDF legend from "Raidės" to "Inicialai" as requested.
 [2026-12-19 21:14] - Remove editor product descriptions - Remove the product description paragraph (#kfLead) below the heading in the /editor view and guard its update in ui-measures.ejs for a cleaner workspace.
