@@ -37,9 +37,21 @@
   .kf__stage canvas:active { cursor: grabbing; }
   .kf__hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
 
-  /* Full-width Print Calibration card below the 3D stage */
-  .kf__calib-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; }
-  .kf__calib-row { display: grid; grid-template-columns: 150px 150px minmax(0, 1fr); gap: 12px 18px; align-items: end; }
+  /* Collapsible under-stage drawers (Colours + Print Calibration) */
+  .kf__fold { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .kf__fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; user-select: none; }
+  .kf__fold > summary::-webkit-details-marker { display: none; }
+  .kf__fold > summary:hover { background: rgba(41, 36, 31, .025); }
+  .kf__fold-head { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+  .kf__fold-title { font-size: 11.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink); font-weight: 600; }
+  .kf__fold-dots { display: inline-flex; align-items: center; gap: 5px; }
+  .kf__fold-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(41, 36, 31, .22); }
+  .kf__fold-dot[hidden] { display: none; }
+  .kf__fold-chev { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s ease; }
+  .kf__fold[open] .kf__fold-chev { transform: rotate(180deg); }
+  .kf__fold-body { padding: 4px 18px 16px; border-top: 1px solid var(--line); }
+  .kf__colors-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 20px; padding-top: 12px; }
+  .kf__calib-row { display: grid; grid-template-columns: 150px 150px minmax(0, 1fr); gap: 12px 18px; align-items: end; padding-top: 12px; }
   .kf__calib-row .kf__note { margin: 0; align-self: center; }
 
   /* Floating Grid & Measurements toolbar in the top-left of the 3D stage */
@@ -210,20 +222,93 @@
             </button>
           </div>
 
-          <div class="kf__calib-card">
-            <span class="kf__label"><%= e.calib.label %></span>
-            <div class="kf__calib-row">
-              <div>
-                <label class="kf__sub" for="kfCalibX"><%= e.calib.x %></label>
-                <input class="kf__input kf__num" id="kfCalibX" type="number" step="0.01" inputmode="decimal" value="18">
+          <details class="kf__fold" id="kfColorsFold">
+            <summary>
+              <span class="kf__fold-head">
+                <span class="kf__fold-title"><%= e.colorsTitle || e.leather %></span>
+                <span class="kf__fold-dots" aria-hidden="true">
+                  <span class="kf__fold-dot" id="kfDotLeather" style="background:#9a5527"></span>
+                  <span class="kf__fold-dot" id="kfDotPocket" style="background:#5b5a35"<%= p0HasPocket ? '' : ' hidden' %>></span>
+                  <span class="kf__fold-dot" id="kfDotSecond" style="background:#222020"<%= p0 === 'keyfob2' ? '' : ' hidden' %>></span>
+                  <span class="kf__fold-dot" id="kfDotThread" style="background:#eadcbf"></span>
+                </span>
+              </span>
+              <svg class="kf__fold-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="kf__fold-body">
+              <div class="kf__colors-grid">
+                <div class="kf__group">
+                  <span class="kf__label"><%= e.leather %></span>
+                  <div class="kf__opts" data-group="leather">
+                    <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
+                      <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 1 %>"></button>
+                    <% }); %>
+                    <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
+                      <input type="color" class="kf__color-input" data-color-group="leather" value="#9a5527">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="kf__group" id="kfPocketBox"<%= p0HasPocket ? '' : ' hidden' %>>
+                  <span class="kf__label"><%= e.card.pocketColor %></span>
+                  <div class="kf__opts" data-group="pocket">
+                    <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
+                      <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 5 %>"></button>
+                    <% }); %>
+                    <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
+                      <input type="color" class="kf__color-input" data-color-group="pocket" value="#5b5a35">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="kf__group" id="kfSecondBox"<%= p0 === 'keyfob2' ? '' : ' hidden' %>>
+                  <span class="kf__label"><%= e.keyfob2.second %></span>
+                  <div class="kf__opts" data-group="second">
+                    <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
+                      <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 3 %>"></button>
+                    <% }); %>
+                    <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
+                      <input type="color" class="kf__color-input" data-color-group="second" value="#222020">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="kf__group">
+                  <span class="kf__label"><%= e.thread %></span>
+                  <div class="kf__opts" data-group="thread">
+                    <% [['cream', '#eadcbf'], ['white', '#f6f6f2'], ['yellow', '#d9a841'], ['brown', '#4a2e1a'], ['black', '#1b1b1b'], ['red', '#a32a26']].forEach(function (c, i) { %>
+                      <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 0 %>"></button>
+                    <% }); %>
+                    <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
+                      <input type="color" class="kf__color-input" data-color-group="thread" value="#eadcbf">
+                    </label>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label class="kf__sub" for="kfCalibY"><%= e.calib.y %></label>
-                <input class="kf__input kf__num" id="kfCalibY" type="number" step="0.01" inputmode="decimal" value="27">
-              </div>
-              <p class="kf__note" id="kfCalibNote"></p>
             </div>
-          </div>
+          </details>
+
+          <details class="kf__fold" id="kfCalibFold">
+            <summary>
+              <span class="kf__fold-head">
+                <span class="kf__fold-title"><%= e.calib.label %></span>
+              </span>
+              <svg class="kf__fold-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="kf__fold-body">
+              <div class="kf__calib-row">
+                <div>
+                  <label class="kf__sub" for="kfCalibX"><%= e.calib.x %></label>
+                  <input class="kf__input kf__num" id="kfCalibX" type="number" step="0.01" inputmode="decimal" value="18">
+                </div>
+                <div>
+                  <label class="kf__sub" for="kfCalibY"><%= e.calib.y %></label>
+                  <input class="kf__input kf__num" id="kfCalibY" type="number" step="0.01" inputmode="decimal" value="27">
+                </div>
+                <p class="kf__note" id="kfCalibNote"></p>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="kf__panel">
@@ -300,54 +385,6 @@
                   <svg viewBox="0 0 40 28" aria-hidden="true"><g transform="translate(40 0) scale(-1 1)"><%- kfWalSlotSvg[k] %></g></svg>
                 </button>
               <% }); %>
-            </div>
-          </div>
-
-          <div class="kf__group">
-            <span class="kf__label"><%= e.leather %></span>
-            <div class="kf__opts" data-group="leather">
-              <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
-                <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 1 %>"></button>
-              <% }); %>
-              <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
-                <input type="color" class="kf__color-input" data-color-group="leather" value="#9a5527">
-              </label>
-            </div>
-          </div>
-
-          <div class="kf__group" id="kfPocketBox"<%= p0HasPocket ? '' : ' hidden' %>>
-            <span class="kf__label"><%= e.card.pocketColor %></span>
-            <div class="kf__opts" data-group="pocket">
-              <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
-                <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 5 %>"></button>
-              <% }); %>
-              <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
-                <input type="color" class="kf__color-input" data-color-group="pocket" value="#5b5a35">
-              </label>
-            </div>
-          </div>
-
-          <div class="kf__group" id="kfSecondBox"<%= p0 === 'keyfob2' ? '' : ' hidden' %>>
-            <span class="kf__label"><%= e.keyfob2.second %></span>
-            <div class="kf__opts" data-group="second">
-              <% [['tan', '#c08a55'], ['cognac', '#9a5527'], ['brown', '#5a3820'], ['black', '#222020'], ['burgundy', '#5e1f24'], ['olive', '#5b5a35']].forEach(function (c, i) { %>
-                <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 3 %>"></button>
-              <% }); %>
-              <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
-                <input type="color" class="kf__color-input" data-color-group="second" value="#222020">
-              </label>
-            </div>
-          </div>
-
-          <div class="kf__group">
-            <span class="kf__label"><%= e.thread %></span>
-            <div class="kf__opts" data-group="thread">
-              <% [['cream', '#eadcbf'], ['white', '#f6f6f2'], ['yellow', '#d9a841'], ['brown', '#4a2e1a'], ['black', '#1b1b1b'], ['red', '#a32a26']].forEach(function (c, i) { %>
-                <button type="button" class="kf__sw" data-value="<%= c[1] %>" style="background:<%= c[1] %>" title="<%= e.colors[c[0]] %>" aria-label="<%= e.colors[c[0]] %>" aria-pressed="<%= i === 0 %>"></button>
-              <% }); %>
-              <label class="kf__sw kf__sw--pick" title="<%= e.customColor || 'Color' %>" aria-label="<%= e.customColor || 'Color' %>">
-                <input type="color" class="kf__color-input" data-color-group="thread" value="#eadcbf">
-              </label>
             </div>
           </div>
 

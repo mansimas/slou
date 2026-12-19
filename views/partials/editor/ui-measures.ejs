@@ -196,6 +196,7 @@
       // the item and the shape are geometry; the rest is colour
       if (grp.dataset.group === 'product') { setProduct(); } else if (['shape', 'slot', 'cardSlot', 'card3Slot'].includes(grp.dataset.group)) { requestBuild(); } else {
         applyColors();
+        syncColorDots();
         // the card holder's burnished edges carry their shades in the geometry
         if (state.product !== 'keyfob' && (grp.dataset.group === 'leather' || grp.dataset.group === 'pocket' || grp.dataset.group === 'second')) { requestBuild(); }
       }
@@ -217,6 +218,14 @@
     var dir = camera.position.clone().sub(controls.target).normalize();
     controls.maxDistance = Math.max(30, d * 1.3);
     camera.position.copy(controls.target).addScaledVector(dir, d);
+  }
+  function syncColorDots() {
+    var dL = document.getElementById('kfDotLeather'), dP = document.getElementById('kfDotPocket'),
+        dS = document.getElementById('kfDotSecond'), dT = document.getElementById('kfDotThread');
+    if (dL) { dL.style.background = state.leather; }
+    if (dP) { dP.style.background = state.pocket; dP.hidden = document.getElementById('kfPocketBox').hidden; }
+    if (dS) { dS.style.background = state.second; dS.hidden = document.getElementById('kfSecondBox').hidden; }
+    if (dT) { dT.style.background = state.thread; }
   }
   function setProduct() {
     foldDims();
@@ -240,6 +249,7 @@
     camera.position.set(4 * s, -1.4, 19 * s);
     fitView();
     controls.update();
+    syncColorDots();
     requestBuild();
     drawMeasures();
   }
@@ -253,6 +263,7 @@
       if (opts) { opts.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); }
       if (wrap) { wrap.dataset.active = 'true'; }
       applyColors();
+      syncColorDots();
       if (rebuild && state.product !== 'keyfob' && (group === 'leather' || group === 'pocket' || group === 'second')) {
         requestBuild();
       }
