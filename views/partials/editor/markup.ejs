@@ -62,6 +62,11 @@
   .kf__btn { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
   .kf__btn:hover { border-color: var(--ink); }
   .kf__btn[aria-pressed="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
+  .kf__shape-btn { width: 52px; height: 38px; padding: 5px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; display: inline-grid; place-items: center; transition: background .15s, border-color .15s, color .15s, transform .12s; }
+  .kf__shape-btn:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .kf__shape-btn[aria-pressed="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
+  .kf__shape-btn svg { width: 38px; height: 26px; display: block; }
+  .kf__shape-fill { fill: currentColor; fill-opacity: .14; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
   .kf__sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; transition: transform .12s, box-shadow .12s; }
   .kf__sw:hover { transform: scale(1.06); }
   .kf__sw[aria-pressed="true"], .kf__sw--pick[data-active="true"] { box-shadow: 0 0 0 2px var(--ink); }
@@ -215,11 +220,41 @@
         </div>
 
         <div class="kf__panel">
+<%
+  var kfShapeSvg = {
+    rect: '<path class="kf__shape-fill" d="M13 3 H27 A2 2 0 0 1 29 5 V23 A2 2 0 0 1 27 25 H13 A2 2 0 0 1 11 23 V5 A2 2 0 0 1 13 3 Z"/><circle cx="20" cy="7.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    arch: '<path class="kf__shape-fill" d="M11 8 A9 6 0 0 1 29 8 V20 A9 6 0 0 1 11 20 Z"/><circle cx="20" cy="7.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    point: '<path class="kf__shape-fill" d="M11 8 A9 6 0 0 1 29 8 V19 L20 25 L11 19 Z"/><circle cx="20" cy="7.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>'
+  };
+  var kfCardSlotSvg = {
+    slanted: '<path class="kf__shape-fill" d="M4 24 V18 H9 L31 6 H36 V24 Z"/>',
+    wave: '<path class="kf__shape-fill" d="M4 24 V18 H8 C16 18 24 6 32 6 H36 V24 Z"/>',
+    swoop: '<path class="kf__shape-fill" d="M4 24 V11 H7 C12 11 13 18 17 18 C24 18 27 7 33 7 H36 V24 Z"/>',
+    diag: '<path class="kf__shape-fill" d="M4 24 V8 H7 C16 8 21 17 26 17 C30 17 31 8 34 8 H36 V24 Z"/>',
+    ocean: '<path class="kf__shape-fill" d="M4 24 V16 H7 C9 16 10 20 13 20 C16 20 17 17 17 14 C17 10 23 7 33 7 H36 V24 Z"/>'
+  };
+  var kfCard3SlotSvg = {
+    curved: '<path class="kf__shape-fill" d="M4 24 V7 H7 C13 7 15 14 20 14 C25 14 27 7 33 7 H36 V24 Z"/>',
+    straight: '<path class="kf__shape-fill" d="M4 24 V7 H8 C10 7 11 12 13 12 H27 C29 12 30 7 32 7 H36 V24 Z"/>',
+    u: '<path class="kf__shape-fill" d="M4 24 V7 H14 A6 7 0 0 0 26 7 H36 V24 Z"/>',
+    v: '<path class="kf__shape-fill" d="M4 24 V7 H8 L20 16 L32 7 H36 V24 Z"/>',
+    diagonal: '<path class="kf__shape-fill" d="M4 24 V7 H7 C16 7 23 15 28 15 C31 15 32 7 34 7 H36 V24 Z"/>'
+  };
+  var kfWalSlotSvg = {
+    straight: '<path class="kf__shape-fill" d="M4 24 V9 H36 V24 Z"/>',
+    curved: '<path class="kf__shape-fill" d="M4 24 V8 H10 C14 8 15 14 20 14 C25 14 26 8 30 8 H36 V24 Z"/>',
+    slanted: '<path class="kf__shape-fill" d="M4 24 V6 L36 15 V24 Z"/>',
+    sloped: '<path class="kf__shape-fill" d="M4 24 V7 H10 C18 7 22 15 30 15 H36 V24 Z"/>'
+  };
+%>
+
           <div class="kf__group" id="kfShapeBox">
             <span class="kf__label"><%= e.shape %></span>
             <div class="kf__opts" data-group="shape">
               <% ['rect', 'arch', 'point'].forEach(function (k, i) { %>
-                <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 1 %>"><%= e.shapes[k] %></button>
+                <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.shapes[k] %>" aria-label="<%= e.shapes[k] %>" aria-pressed="<%= i === 1 %>">
+                  <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfShapeSvg[k] %></svg>
+                </button>
               <% }); %>
             </div>
           </div>
@@ -229,7 +264,9 @@
               <span class="kf__label"><%= e.card.pocketShape %></span>
               <div class="kf__opts" data-group="cardSlot">
                 <% ['slanted', 'wave', 'swoop', 'diag', 'ocean'].forEach(function (k, i) { %>
-                  <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.card.slots[k] %></button>
+                  <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.card.slots[k] %>" aria-label="<%= e.card.slots[k] %>" aria-pressed="<%= i === 0 %>">
+                    <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfCardSlotSvg[k] %></svg>
+                  </button>
                 <% }); %>
               </div>
             <% } %>
@@ -240,7 +277,9 @@
               <span class="kf__label"><%= e.card3.topShape %></span>
               <div class="kf__opts" data-group="card3Slot">
                 <% ['curved', 'straight', 'u', 'v', 'diagonal'].forEach(function (k, i) { %>
-                  <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 0 %>"><%= e.card3.slots[k] %></button>
+                  <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.card3.slots[k] %>" aria-label="<%= e.card3.slots[k] %>" aria-pressed="<%= i === 0 %>">
+                    <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfCard3SlotSvg[k] %></svg>
+                  </button>
                 <% }); %>
               </div>
             <% } %>
@@ -250,7 +289,9 @@
             <span class="kf__label"><%= e.wallet.slotShape %></span>
             <div class="kf__opts" data-group="slot">
               <% ['straight', 'curved', 'slanted', 'sloped'].forEach(function (k, i) { %>
-                <button type="button" class="kf__btn" data-value="<%= k %>" aria-pressed="<%= i === 1 %>"><%= e.wallet.slots[k] %></button>
+                <button type="button" class="kf__shape-btn" data-value="<%= k %>" title="<%= e.wallet.slots[k] %>" aria-label="<%= e.wallet.slots[k] %>" aria-pressed="<%= i === 1 %>">
+                  <svg viewBox="0 0 40 28" aria-hidden="true"><%- kfWalSlotSvg[k] %></svg>
+                </button>
               <% }); %>
             </div>
           </div>
