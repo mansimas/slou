@@ -65,10 +65,10 @@
           pocketGuides();
           seams.forEach(function (run, i) { punch(run, rotate, null, false, sharedCorner(i)); });
         }
-        label(numbered(exterior ? 1 : 2, exterior ? labels.outer : labels.lining) + ' ? ' + mm(t), OX, OY - 5);
+        label(numbered(exterior ? 1 : 2, exterior ? labels.outer : labels.lining) + ' · ' + mm(t), OX, OY - 5);
         dimension(-W3_H / 2, W3_H / 2, width / 2, width);
       }
-      function numbered(number, name) { return number + ' ? ' + name; }
+      function numbered(number, name) { return number + ' · ' + name; }
       function dimension(left, right, top, height) {
         doc.setTextColor(105); doc.setDrawColor(105); doc.setFontSize(8); doc.setLineWidth(0.15);
         dimH(X(left), X(right), Y(top) - 3, mm(right - left), -1);
@@ -114,7 +114,7 @@
       }
       doc.setTextColor(40, 36, 31); doc.setFontSize(9);
       var y = 135;
-      [P.cut + ' ? ' + P.holes, M.inset + ' ? ' + mm(STITCH_INSET) + '   |   ' + P.thread + ' ? ' + mm(2 * THREAD_R),
+      [P.cut + ' · ' + P.holes, M.inset + ' · ' + mm(STITCH_INSET) + '   |   ' + P.thread + ' · ' + mm(2 * THREAD_R),
         labels.guides, labels.assembly, I18N.card.ends, labels.source].forEach(function (value) {
         var lines = doc.splitTextToSize(value, 174);
         doc.text(lines, 19, y);
