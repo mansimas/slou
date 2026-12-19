@@ -227,7 +227,7 @@
     document.getElementById('kfSecondBox').hidden = state.product !== 'keyfob2';
     ['kfTitle', 'kfLead'].forEach(function (id) {
       var el = document.getElementById(id);
-      el.textContent = el.dataset[state.product];
+      if (el) { el.textContent = el.dataset[state.product]; }
     });
     if (state.text.trim()) { paintTextures(); }   // only initials move; blank grain is already painted
     controls.target.y = centreY();
