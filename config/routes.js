@@ -35,6 +35,12 @@ module.exports.routes = {
   'POST /vplay':           'PagesController.videoPlay',
   'POST /vtime':           'PagesController.visitTime',
 
+  'POST /auth/register':        'AuthController.register',
+  'POST /auth/login':           'AuthController.login',
+  'POST /auth/logout':          'AuthController.logout',
+  'GET /auth/google':           'AuthController.google',
+  'GET /auth/google/callback':  'AuthController.googleCallback',
+
   // 3D keyfob designer (three.js, loaded from a CDN by the view itself).
   'GET /editor':           'PagesController.editor',
   'GET /editor/chat':      'EditorChatController.poll',

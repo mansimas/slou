@@ -8,6 +8,7 @@
 
 var fs = require('fs');
 var path = require('path');
+var AuthService = require('../services/AuthService');
 
 var FILE = path.resolve(__dirname, '../../data/editor-chat.json');
 var MAX_MESSAGES = 200;
@@ -66,7 +67,10 @@ module.exports = {
       text = text.slice(0, 400);
     }
 
-    var name = String(req.param('name') || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Guest';
+    var authUser = AuthService.getUserFromReq(req);
+    var name = authUser
+      ? authUser.username
+      : (String(req.param('name') || '').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Guest');
 
     // Ensure strictly increasing timestamps so `since` never skips a message.
     var prevAt = list.length ? list[list.length - 1].at : 0;

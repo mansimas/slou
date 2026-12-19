@@ -72,11 +72,13 @@
     .headbar { display: flex; align-items: center; justify-content: space-between; gap: 24px;
       max-width: 1056px; margin: 0 auto; padding: 18px 28px; }
     .headbar--home { padding: 26px 28px 30px; }
-    .brand { font-family: var(--serif); font-weight: 600; font-size: 30px; letter-spacing: 8px; flex: none; }
+    .brand { font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: 5px; flex: none; }
 
     .headbar__mid { flex: 1 1 auto; min-width: 0; text-align: center; }
     .headbar__mid .eyebrow { font-size: 11.5px; letter-spacing: 4px; text-transform: uppercase; color: var(--leather-dark); margin-bottom: 7px; }
     .headbar__mid h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(24px, 3.4vw, 40px); line-height: 1.06; }
+    .headbar__left { display: flex; align-items: center; gap: 14px; flex: none; }
+    .headbar__right { display: flex; align-items: center; gap: 10px; flex: none; }
     .langsw { position: relative; font-size: 13px; flex: none; }
     .langsw > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 2px; color: var(--ink); background: rgba(247,241,230,.6); user-select: none; letter-spacing: 1px; }
     .langsw > summary::-webkit-details-marker { display: none; }
@@ -332,7 +334,7 @@
          bleeding video row also insets by 28px. */
       .headbar { flex-wrap: wrap; gap: 12px; padding: 12px 28px 14px; }
       .headbar--home { padding: 12px 28px 18px; }
-      .brand { font-size: 24px; letter-spacing: 5px; }
+      .brand { font-size: 19px; letter-spacing: 3px; }
       .headbar__mid { order: 3; flex-basis: 100%; margin-top: 10px; }
       .headbar__mid h1 { font-size: clamp(23px, 6.4vw, 32px); }
       .headbar__mid .eyebrow { margin-bottom: 5px; letter-spacing: 3px; }
@@ -369,15 +371,23 @@
     }
 
     @media (max-width: 460px) {
-      .brand { font-size: 22px; letter-spacing: 4px; }
+      .headbar { padding: 10px 10px; gap: 6px; }
+      .headbar:not(.headbar--home) { flex-wrap: nowrap; }
+      .headbar__left { gap: 6px; }
+      .headbar__right { gap: 5px; }
+      .brand { font-size: 14px; letter-spacing: 2px; }
+      .flag { width: 18px; height: 12px; }
       .langsw > summary span:not(.caret) { display: none; }
-      .langsw > summary { gap: 6px; padding: 8px 10px; }
+      .langsw > summary { gap: 4px; padding: 5px 6px; }
     }
   </style>
 </head>
 <body>
 
-  <div class="topbar"><%= t.topbar %></div>
+  <% var isEditor = typeof active !== 'undefined' && active === 'editor'; %>
+  <% if (!isEditor) { %>
+    <div class="topbar"><%= t.topbar %></div>
+  <% } %>
 
   <% var langNames = { lt: 'Lietuvių', en: 'English', pt: 'Português', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano' }; %>
   <%
@@ -399,7 +409,12 @@
   <% var isHome = typeof active !== 'undefined' && active === 'home'; %>
   <div class="headband<%= isHome ? ' headband--home' : '' %>">
     <div class="headbar<%= isHome ? ' headbar--home' : '' %>">
-      <a href="/" class="brand">SLOU.LT</a>
+      <div class="headbar__left">
+        <a href="/" class="brand">SLOU</a>
+        <% if (isEditor) { %>
+          <%- include('../partials/editor-chat', { part: 'button' }) %>
+        <% } %>
+      </div>
 
       <% if (isHome) { %>
         <div class="headbar__mid">
@@ -408,26 +423,29 @@
         </div>
       <% } %>
 
-      <details class="langsw" id="langsw">
-        <summary>
-          <%- flag(locale) %>
-          <span><%= t.langLabel %></span>
-          <span class="caret">▾</span>
-        </summary>
-        <ul class="langmenu">
-          <% locales.forEach(function(l){ %>
-            <%
-              /* rel="nofollow": these are actions, not content. A crawler that
-                 follows every link on the page turns one visit into eight —
-                 the homepage plus all seven of these — which is exactly what
-                 filled the request log with duplicates. Nothing is lost by
-                 not having them crawled: they redirect straight back to the
-                 page you came from, they are not separate pages. */
-            %>
-            <li><a href="/language/<%= l.code %>" rel="nofollow" class="<%= locale === l.code ? 'active' : '' %>"><%- flag(l.code) %><span class="code"><%= l.label %></span><%= langNames[l.code] || l.label %></a></li>
-          <% }); %>
-        </ul>
-      </details>
+      <div class="headbar__right">
+        <%- include('../partials/auth', { part: 'buttons' }) %>
+        <details class="langsw" id="langsw">
+          <summary>
+            <%- flag(locale) %>
+            <span><%= t.langLabel %></span>
+            <span class="caret">▾</span>
+          </summary>
+          <ul class="langmenu">
+            <% locales.forEach(function(l){ %>
+              <%
+                /* rel="nofollow": these are actions, not content. A crawler that
+                   follows every link on the page turns one visit into eight —
+                   the homepage plus all seven of these — which is exactly what
+                   filled the request log with duplicates. Nothing is lost by
+                   not having them crawled: they redirect straight back to the
+                   page you came from, they are not separate pages. */
+              %>
+              <li><a href="/language/<%= l.code %>" rel="nofollow" class="<%= locale === l.code ? 'active' : '' %>"><%- flag(l.code) %><span class="code"><%= l.label %></span><%= langNames[l.code] || l.label %></a></li>
+            <% }); %>
+          </ul>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -1038,5 +1056,17 @@
     })();
   </script>
 
+  <% if (isEditor) { %>
+    <%- include('../partials/editor-chat', { part: 'panel' }) %>
+    <script>
+      window.addEventListener('DOMContentLoaded', function () {
+        var p = new URLSearchParams(window.location.search).get('product');
+        if (!p) { return; }
+        var btn = document.querySelector('[data-group="product"] [data-value="' + p.replace(/"/g, '') + '"]');
+        if (btn && btn.getAttribute('aria-pressed') !== 'true') { btn.click(); }
+      });
+    </script>
+  <% } %>
+  <%- include('../partials/auth', { part: 'modal' }) %>
 </body>
 </html>

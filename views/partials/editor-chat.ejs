@@ -1,5 +1,6 @@
 <%
-  var c = t.editorChat || {
+  var chatPart = (typeof part !== 'undefined' && part) ? part : 'all';
+  var c = (typeof t !== 'undefined' && t && t.editorChat) ? t.editorChat : {
     title: 'Chat',
     namePh: 'Name',
     msgPh: 'Write a message…',
@@ -7,30 +8,55 @@
     empty: 'No messages yet. Say hello!',
   };
 %>
+
+<% if (chatPart === 'button' || chatPart === 'all') { %>
 <style>
-  .echat { max-width: 1120px; margin: 14px auto 0; padding: 0 24px; }
-  .echat__toggle { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink);
-    font: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer;
-    position: relative; transition: border-color .12s ease, background .12s ease; }
-  .echat__toggle:hover, .echat__toggle[aria-expanded="true"] { border-color: var(--leather-dark); background: #fff; }
-  .echat__dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; flex: none;
+  .echat-open { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+    border: 1px solid var(--line); border-radius: 999px; background: rgba(247,241,230,.82);
+    color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; line-height: 1;
+    white-space: nowrap; cursor: pointer; position: relative;
+    transition: border-color .12s ease, background .12s ease; }
+  .echat-open:hover, .echat-open[aria-expanded="true"] { border-color: var(--leather-dark); background: #fff; }
+  .echat-open__dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; flex: none;
     transition: background .2s ease; }
-  .echat.is-live .echat__dot { background: #16a34a; }
-  .echat__unread { min-width: 18px; padding: 2px 5px; border-radius: 999px;
-    background: #b91c1c; color: #fff; font-size: 11px; line-height: 14px; text-align: center; }
-  .echat__unread[hidden] { display: none; }
-  .echat__panel { margin-top: 10px; background: var(--card); border: 1px solid var(--line);
-    border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
-  .echat__panel[hidden] { display: none; }
-  .echat__log { list-style: none; margin: 0; padding: 10px 14px; height: 150px; overflow-y: auto;
+  .echat-open.is-live .echat-open__dot { background: #16a34a; }
+  .echat-open__unread { position: absolute; top: -5px; right: -5px; min-width: 18px; padding: 2px 5px;
+    border-radius: 999px; background: #b91c1c; color: #fff; font-size: 11px; line-height: 14px; text-align: center; }
+  .echat-open__unread[hidden] { display: none; }
+  @media (max-width: 620px) {
+    .echat-open { padding: 5px 8px; gap: 4px; font-size: 12px; }
+    .echat-open__label { display: none; }
+  }
+</style>
+
+<button type="button" class="echat-open" id="echatToggle" aria-expanded="false" aria-controls="echatPanel" title="<%= c.title %>">
+  <span class="echat-open__dot" aria-hidden="true"></span>
+  <span class="echat-open__label"><%= c.title %></span>
+  <span aria-hidden="true">&#128172;</span>
+  <span class="echat-open__unread" id="echatUnread" hidden>0</span>
+</button>
+<% } %>
+
+<% if (chatPart === 'panel' || chatPart === 'all') { %>
+<style>
+  .echat-panel { position: fixed; top: 0; left: 0; right: 0; z-index: 10001;
+    background: var(--card); border-bottom: 1px solid var(--line);
+    box-shadow: 0 14px 36px -14px rgba(40, 26, 12, .35); color: var(--ink); }
+  .echat-panel[hidden] { display: none; }
+  .echat-panel__inner { max-width: 1120px; margin: 0 auto; padding: 10px 24px 12px; }
+  .echat-panel__top { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+  .echat-panel__close { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+    background: transparent; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+  .echat-panel__close:hover { background: rgba(0,0,0,.05); }
+  .echat__log { list-style: none; margin: 0 0 8px; padding: 8px 12px; height: 145px; overflow-y: auto;
+    background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 10px;
     display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.35; }
   .echat__empty { color: var(--muted); font-size: 13px; margin: auto 0; }
   .echat__msg { word-break: break-word; }
   .echat__time { color: var(--muted); font-size: 11.5px; margin-right: 6px; font-variant-numeric: tabular-nums; }
   .echat__name { font-weight: 600; color: var(--leather-dark); margin-right: 6px; }
-  .echat__form { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line);
-    background: rgba(255, 255, 255, .55); }
+  .echat__form { display: flex; gap: 8px; }
   .echat__input { font: inherit; font-size: 14px; padding: 7px 11px; border: 1px solid var(--line);
     border-radius: 999px; background: #fff; color: var(--ink); min-width: 0; }
   .echat__input--name { width: 130px; flex: none; }
@@ -40,39 +66,38 @@
     color: #f7f1e6; cursor: pointer; flex: none; }
   .echat__send:disabled { opacity: .6; cursor: default; }
   @media (max-width: 600px) {
-    .echat { padding: 0 14px; margin-top: 10px; }
+    .echat-panel__inner { padding: 10px 14px; }
     .echat__log { height: 120px; }
     .echat__input--name { width: 92px; }
   }
 </style>
 
-<section class="echat" id="echatRoot" aria-label="<%= c.title %>">
-  <button type="button" class="echat__toggle" id="echatToggle" aria-expanded="false" aria-controls="echatPanel">
-    <span class="echat__dot" aria-hidden="true"></span>
-    <span><%= c.title %></span>
-    <span aria-hidden="true">&#128172;</span>
-    <span class="echat__unread" id="echatUnread" hidden>0</span>
-  </button>
-
-  <div class="echat__panel" id="echatPanel" hidden>
+<div class="echat-panel" id="echatPanel" hidden role="region" aria-label="<%= c.title %>">
+  <div class="echat-panel__inner">
+    <div class="echat-panel__top">
+      <span><%= c.title %></span>
+      <button type="button" class="echat-panel__close" id="echatClose" aria-label="Close">&times;</button>
+    </div>
     <ol class="echat__log" id="echatLog" aria-live="polite">
       <li class="echat__empty" id="echatEmpty"><%= c.empty %></li>
     </ol>
     <form class="echat__form" id="echatForm" autocomplete="off">
-      <input class="echat__input echat__input--name" id="echatName" type="text" maxlength="30"
-             placeholder="<%= c.namePh %>" aria-label="<%= c.namePh %>">
+      <% if (typeof user === 'undefined' || !user || !user.username) { %>
+        <input class="echat__input echat__input--name" id="echatName" type="text" maxlength="30"
+               placeholder="<%= c.namePh %>" aria-label="<%= c.namePh %>">
+      <% } %>
       <input class="echat__input echat__input--text" id="echatText" type="text" maxlength="400"
              placeholder="<%= c.msgPh %>" aria-label="<%= c.msgPh %>" required>
       <button class="echat__send" id="echatSend" type="submit"><%= c.send %></button>
     </form>
   </div>
-</section>
+</div>
 
 <script>
 (function () {
-  var root = document.getElementById('echatRoot');
   var toggle = document.getElementById('echatToggle');
   var panel = document.getElementById('echatPanel');
+  var closeBtn = document.getElementById('echatClose');
   var unreadEl = document.getElementById('echatUnread');
   var log = document.getElementById('echatLog');
   var empty = document.getElementById('echatEmpty');
@@ -80,11 +105,11 @@
   var nameEl = document.getElementById('echatName');
   var textEl = document.getElementById('echatText');
   var sendEl = document.getElementById('echatSend');
-  if (!root || !toggle || !panel || !log || !form) { return; }
+  if (!toggle || !panel || !log || !form) { return; }
 
   try {
     var saved = localStorage.getItem('slou_chat_name');
-    if (saved) { nameEl.value = saved; }
+    if (saved && nameEl && !nameEl.value) { nameEl.value = saved; }
   } catch (_e) {}
 
   var lastAt = 0;
@@ -99,6 +124,7 @@
 
   function setUnread(n) {
     unread = n;
+    if (!unreadEl) { return; }
     unreadEl.textContent = String(n);
     unreadEl.hidden = n <= 0;
   }
@@ -130,15 +156,20 @@
     if (countUnread && panel.hidden) { setUnread(unread + 1); }
   }
 
-  toggle.addEventListener('click', function () {
-    var opening = panel.hidden;
-    panel.hidden = !opening;
-    toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
-    if (opening) {
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
       setUnread(0);
       log.scrollTop = log.scrollHeight;
       poll();
     }
+  }
+
+  toggle.addEventListener('click', function () { setOpen(panel.hidden); });
+  if (closeBtn) { closeBtn.addEventListener('click', function () { setOpen(false); }); }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !panel.hidden) { setOpen(false); }
   });
 
   function poll() {
@@ -147,20 +178,20 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok) {
-          root.classList.add('is-live');
+          toggle.classList.add('is-live');
           (d.messages || []).forEach(function (m) { append(m, initialLoaded); });
           initialLoaded = true;
         }
       })
-      .catch(function () { root.classList.remove('is-live'); });
+      .catch(function () { toggle.classList.remove('is-live'); });
   }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var text = textEl.value.trim();
     if (!text) { return; }
-    var name = nameEl.value.trim();
-    try { if (name) { localStorage.setItem('slou_chat_name', name); } } catch (_e) {}
+    var name = nameEl ? nameEl.value.trim() : '';
+    try { if (name && nameEl) { localStorage.setItem('slou_chat_name', name); } } catch (_e) {}
 
     sendEl.disabled = true;
     fetch('/editor/chat', {
@@ -187,3 +218,4 @@
   });
 })();
 </script>
+<% } %>

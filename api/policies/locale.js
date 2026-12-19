@@ -54,6 +54,7 @@ module.exports = function (req, res, next) {
 
   res.locals.locale = locale;
   res.locals.t = sails.config.content[locale];
+  res.locals.user = require('../services/AuthService').getUserFromReq(req);
   res.locals.locales = supported.map(function (code) {
     return { code: code, label: sails.config.content[code].langLabel };
   });

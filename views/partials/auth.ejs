@@ -1,0 +1,281 @@
+<%
+  var authPart = (typeof part !== 'undefined' && part) ? part : 'all';
+  var a = (typeof t !== 'undefined' && t && t.auth) ? t.auth : {
+    login: 'Log in',
+    register: 'Register',
+    logout: 'Log out',
+    email: 'Email',
+    username: 'Username',
+    loginId: 'Email or username',
+    password: 'Password',
+    submitLogin: 'Log in',
+    submitRegister: 'Create account',
+    switchRegister: 'Need an account? Register',
+    switchLogin: 'Already have an account? Log in',
+    close: 'Close',
+    google: 'Continue with Google',
+    or: 'or',
+  };
+  var authUser = (typeof user !== 'undefined' && user && user.id) ? user : null;
+%>
+
+<% if (authPart === 'buttons' || authPart === 'all') { %>
+<style>
+  .auth-area { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+  .auth-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(247,241,230,.75); color: var(--ink);
+    cursor: pointer; white-space: nowrap; transition: border-color .15s, background .15s; }
+  .auth-btn:hover { border-color: var(--leather-dark); background: #fff; }
+  .auth-btn--solid { background: var(--leather-dark); border-color: var(--leather-dark); color: #f7f1e6; }
+  .auth-btn--solid:hover { background: var(--ink); border-color: var(--ink); color: #f7f1e6; }
+
+  .auth-user { position: relative; }
+  .auth-user__toggle { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px;
+    border: 1px solid var(--line); border-radius: 999px; background: rgba(247,241,230,.85);
+    color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .auth-user__toggle:hover { border-color: var(--leather-dark); background: #fff; }
+  .auth-user__avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--leather-dark);
+    color: #f7f1e6; display: grid; place-items: center; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  .auth-user__name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .auth-user__menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 160px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px;
+    box-shadow: 0 16px 36px -14px rgba(70,48,25,.45); z-index: 50; }
+  .auth-user__menu[hidden] { display: none; }
+  .auth-user__menu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13.5px;
+    padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: #991b1b; cursor: pointer; }
+  .auth-user__menu button:hover { background: rgba(153,27,27,.08); }
+
+  @media (max-width: 620px) {
+    .auth-area { gap: 4px; }
+    .auth-btn { font-size: 11px; padding: 5px 8px; }
+    .auth-user__name { max-width: 64px; }
+  }
+</style>
+
+<div class="auth-area">
+  <% if (authUser) { %>
+    <div class="auth-user" id="authUser">
+      <button type="button" class="auth-user__toggle" id="authUserToggle" aria-expanded="false">
+        <span class="auth-user__avatar" aria-hidden="true"><%= authUser.username.charAt(0) %></span>
+        <span class="auth-user__name"><%= authUser.username %></span>
+      </button>
+      <div class="auth-user__menu" id="authUserMenu" hidden>
+        <button type="button" id="authLogoutBtn"><%= a.logout %></button>
+      </div>
+    </div>
+  <% } else { %>
+    <button type="button" class="auth-btn" data-auth-open="login"><%= a.login %></button>
+    <button type="button" class="auth-btn auth-btn--solid" data-auth-open="register"><%= a.register %></button>
+  <% } %>
+</div>
+<% } %>
+
+<% if (authPart === 'modal' || authPart === 'all') { %>
+<style>
+  dialog.auth-dlg { padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+    color: var(--ink); width: min(400px, calc(100vw - 28px)); box-shadow: 0 28px 64px -20px rgba(30,20,10,.55);
+    margin: auto; }
+  dialog.auth-dlg::backdrop { background: rgba(25, 18, 12, .55); }
+  .auth-dlg__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--line); }
+  .auth-dlg__tabs { display: flex; gap: 6px; }
+  .auth-dlg__tab { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+  .auth-dlg__tab[aria-selected="true"] { background: var(--leather-dark); color: #f7f1e6; }
+  .auth-dlg__close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+    background: transparent; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+  .auth-dlg__body { padding: 18px 20px 22px; display: grid; gap: 12px; }
+  .auth-dlg__body[hidden] { display: none; }
+  .auth-dlg__field label { display: block; font-size: 12px; letter-spacing: .8px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 5px; }
+  .auth-dlg__field input { width: 100%; font: inherit; font-size: 15px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .auth-dlg__err { font-size: 13px; color: #991b1b; background: rgba(153,27,27,.08);
+    padding: 8px 10px; border-radius: 8px; margin: 0; }
+  .auth-dlg__err[hidden] { display: none; }
+  .auth-dlg__submit { font: inherit; font-size: 14.5px; font-weight: 600; padding: 11px; border-radius: 999px;
+    border: 1px solid var(--leather-dark); background: var(--leather-dark); color: #f7f1e6; cursor: pointer; }
+  .auth-dlg__submit:disabled { opacity: .6; cursor: default; }
+  .auth-dlg__switch { font: inherit; font-size: 13px; border: 0; background: transparent;
+    color: var(--leather-dark); cursor: pointer; text-decoration: underline; padding: 2px; }
+  .auth-dlg__social { padding: 16px 20px 0; }
+  .auth-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+    color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none;
+    transition: border-color .15s, transform .12s; }
+  .auth-google:hover { border-color: var(--leather-dark); transform: translateY(-1px); }
+  .auth-google svg { width: 18px; height: 18px; flex: none; }
+  .auth-dlg__or { display: flex; align-items: center; gap: 10px; margin: 14px 0 0;
+    color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .auth-dlg__or::before, .auth-dlg__or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+</style>
+
+<dialog class="auth-dlg" id="authDialog" aria-label="<%= a.login %>">
+  <div class="auth-dlg__head">
+    <div class="auth-dlg__tabs" role="tablist">
+      <button type="button" class="auth-dlg__tab" id="authTabLogin" role="tab" aria-selected="true"><%= a.login %></button>
+      <button type="button" class="auth-dlg__tab" id="authTabReg" role="tab" aria-selected="false"><%= a.register %></button>
+    </div>
+    <button type="button" class="auth-dlg__close" id="authClose" aria-label="<%= a.close %>">&times;</button>
+  </div>
+
+  <div class="auth-dlg__social">
+    <a class="auth-google" href="/auth/google">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.55-5.17 3.55-8.65z"/>
+        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.09A12 12 0 0 0 12 24z"/>
+        <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.62H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.09z"/>
+        <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.09C6.23 6.87 8.88 4.76 12 4.76z"/>
+      </svg>
+      <span><%= a.google || 'Continue with Google' %></span>
+    </a>
+    <div class="auth-dlg__or"><span><%= a.or || 'or' %></span></div>
+  </div>
+
+  <form class="auth-dlg__body" id="authLoginForm" novalidate>
+    <div class="auth-dlg__field">
+      <label for="authLoginId"><%= a.loginId %></label>
+      <input id="authLoginId" name="identifier" type="text" autocomplete="username" required>
+    </div>
+    <div class="auth-dlg__field">
+      <label for="authLoginPass"><%= a.password %></label>
+      <input id="authLoginPass" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="auth-dlg__err" id="authLoginErr" hidden></p>
+    <button type="submit" class="auth-dlg__submit"><%= a.submitLogin %></button>
+    <button type="button" class="auth-dlg__switch" data-auth-mode="register"><%= a.switchRegister %></button>
+  </form>
+
+  <form class="auth-dlg__body" id="authRegForm" hidden novalidate>
+    <div class="auth-dlg__field">
+      <label for="authRegUser"><%= a.username %></label>
+      <input id="authRegUser" name="username" type="text" minlength="2" maxlength="24" autocomplete="username" required>
+    </div>
+    <div class="auth-dlg__field">
+      <label for="authRegEmail"><%= a.email %></label>
+      <input id="authRegEmail" name="email" type="email" autocomplete="email" required>
+    </div>
+    <div class="auth-dlg__field">
+      <label for="authRegPass"><%= a.password %></label>
+      <input id="authRegPass" name="password" type="password" minlength="6" autocomplete="new-password" required>
+    </div>
+    <p class="auth-dlg__err" id="authRegErr" hidden></p>
+    <button type="submit" class="auth-dlg__submit"><%= a.submitRegister %></button>
+    <button type="button" class="auth-dlg__switch" data-auth-mode="login"><%= a.switchLogin %></button>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  var dlg = document.getElementById('authDialog');
+  var tabLogin = document.getElementById('authTabLogin');
+  var tabReg = document.getElementById('authTabReg');
+  var fLogin = document.getElementById('authLoginForm');
+  var fReg = document.getElementById('authRegForm');
+  var errLogin = document.getElementById('authLoginErr');
+  var errReg = document.getElementById('authRegErr');
+
+  function setMode(mode) {
+    var isReg = mode === 'register';
+    tabLogin.setAttribute('aria-selected', isReg ? 'false' : 'true');
+    tabReg.setAttribute('aria-selected', isReg ? 'true' : 'false');
+    fLogin.hidden = isReg;
+    fReg.hidden = !isReg;
+    errLogin.hidden = true;
+    errReg.hidden = true;
+  }
+
+  function openAuth(mode) {
+    if (!dlg) { return; }
+    setMode(mode);
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+  }
+
+  var loggedIn = <%= authUser ? 'true' : 'false' %>;
+  window.slouAuth = { loggedIn: loggedIn, open: openAuth };
+
+  if (!loggedIn) {
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#kfPattern, #kfShot')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openAuth('login');
+      }
+    }, true);
+  }
+
+  [].slice.call(document.querySelectorAll('[data-auth-open]')).forEach(function (btn) {
+    btn.addEventListener('click', function () { openAuth(btn.dataset.authOpen); });
+  });
+  [].slice.call(document.querySelectorAll('[data-auth-mode]')).forEach(function (btn) {
+    btn.addEventListener('click', function () { setMode(btn.dataset.authMode); });
+  });
+  if (tabLogin) { tabLogin.addEventListener('click', function () { setMode('login'); }); }
+  if (tabReg) { tabReg.addEventListener('click', function () { setMode('register'); }); }
+  var closeBtn = document.getElementById('authClose');
+  if (closeBtn && dlg) { closeBtn.addEventListener('click', function () { dlg.close(); }); }
+  if (dlg) {
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) { dlg.close(); }
+    });
+  }
+
+  function wireForm(form, url, errEl) {
+    if (!form) { return; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      errEl.hidden = true;
+      var btn = form.querySelector('button[type="submit"]');
+      if (btn) { btn.disabled = true; }
+      var payload = {};
+      new FormData(form).forEach(function (v, k) { payload[k] = v; });
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.ok) {
+            window.location.reload();
+          } else {
+            errEl.textContent = (d && d.error) || 'Error';
+            errEl.hidden = false;
+          }
+        })
+        .catch(function () {
+          errEl.textContent = 'Error';
+          errEl.hidden = false;
+        })
+        .finally(function () { if (btn) { btn.disabled = false; } });
+    });
+  }
+  wireForm(fLogin, '/auth/login', errLogin);
+  wireForm(fReg, '/auth/register', errReg);
+
+  // Logged-in user menu
+  var uToggle = document.getElementById('authUserToggle');
+  var uMenu = document.getElementById('authUserMenu');
+  var uLogout = document.getElementById('authLogoutBtn');
+  if (uToggle && uMenu) {
+    uToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = uMenu.hidden;
+      uMenu.hidden = !open;
+      uToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function () {
+      if (!uMenu.hidden) {
+        uMenu.hidden = true;
+        uToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  if (uLogout) {
+    uLogout.addEventListener('click', function () {
+      fetch('/auth/logout', { method: 'POST' }).finally(function () { window.location.reload(); });
+    });
+  }
+})();
+</script>
+<% } %>
