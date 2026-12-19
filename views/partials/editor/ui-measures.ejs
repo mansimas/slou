@@ -387,11 +387,6 @@
       prevScene.remove(item.pivot);
       item.ctx.clearRect(0, 0, item.cv.width, item.cv.height);
       item.ctx.drawImage(prevRenderer.domElement, 0, 0, item.cv.width, item.cv.height);
-      var pcv = tplCanvases[item.id];
-      if (pcv) {
-        pcv.ctx.clearRect(0, 0, pcv.cv.width, pcv.cv.height);
-        pcv.ctx.drawImage(prevRenderer.domElement, 0, 0, pcv.cv.width, pcv.cv.height);
-      }
     }
 
     function ensureTick() {
@@ -593,16 +588,6 @@
   var tplPrev = document.getElementById('kfTplPrev');
   var tplNext = document.getElementById('kfTplNext');
   var tplItems = tplPager ? Array.prototype.slice.call(tplPager.querySelectorAll('.kf__tpager-item')) : [];
-  var tplCanvases = {};
-  tplItems.forEach(function (el) {
-    var cv = el.querySelector('.kf__tpager-cv');
-    if (cv) {
-      var ctx = cv.getContext('2d');
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      tplCanvases[el.dataset.product] = { cv: cv, ctx: ctx };
-    }
-  });
   var tplPage = 0;
   var TPL_PER_PAGE = 3;
 
