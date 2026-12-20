@@ -28,7 +28,7 @@ async function createBuilder(template) {
   const window = { devicePixelRatio: 1, addEventListener: noop };
   const localStorage = { getItem: () => null, setItem: noop };
   THREE.WebGLRenderer = class {
-    constructor() { this.domElement = el(); this.capabilities = { getMaxAnisotropy: () => 1 }; }
+    constructor() { this.domElement = el(); this.capabilities = { getMaxAnisotropy: () => 1 }; this.debug = {}; }
     setSize() {} setPixelRatio() {} setAnimationLoop() {} render() {}
   };
   class OrbitControls { constructor() { this.target = new THREE.Vector3(); this.mouseButtons = {}; } addEventListener() {} update() {} }
