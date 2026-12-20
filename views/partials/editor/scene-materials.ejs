@@ -1,6 +1,7 @@
   // ---------- scene ----------
   var stage = document.getElementById('kfStage');
   var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.debug.checkShaderErrors = false;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   stage.insertBefore(renderer.domElement, stage.firstChild);
@@ -9,7 +10,11 @@
   stage.appendChild(labelRenderer.domElement);
 
   var scene = new THREE.Scene();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  function ensureSceneEnv() {
+    if (!scene.environment) {
+      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    }
+  }
 
   var camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   camera.position.set(4, -1.4, 19);

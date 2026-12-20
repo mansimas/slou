@@ -339,15 +339,20 @@
     galleryState.started = true;
     var version = stage.dataset.modelVersion;
     var pW = 360, pH = 270;
-    var prevRenderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: true });
-    prevRenderer.setPixelRatio(1);
-    prevRenderer.setSize(pW, pH, false);
+    var prevRenderer = null, prevScene = null, prevCam = null;
+    function ensurePrevRenderer() {
+      if (prevRenderer) { return; }
+      prevRenderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+      prevRenderer.debug.checkShaderErrors = false;
+      prevRenderer.setPixelRatio(1);
+      prevRenderer.setSize(pW, pH, false);
 
-    var prevScene = new THREE.Scene();
-    var pSun = new THREE.DirectionalLight(0xfff5e6, 1.8); pSun.position.set(5, 8, 10);
-    var pBack = new THREE.DirectionalLight(0xfff5e6, 1.1); pBack.position.set(-4, 5, -10);
-    prevScene.add(pSun, pBack, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.95));
-    var prevCam = new THREE.PerspectiveCamera(35, 4 / 3, 0.1, 120);
+      prevScene = new THREE.Scene();
+      var pSun = new THREE.DirectionalLight(0xfff5e6, 1.8); pSun.position.set(5, 8, 10);
+      var pBack = new THREE.DirectionalLight(0xfff5e6, 1.1); pBack.position.set(-4, 5, -10);
+      prevScene.add(pSun, pBack, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.95));
+      prevCam = new THREE.PerspectiveCamera(35, 4 / 3, 0.1, 120);
+    }
 
     function productDimText(id) {
       var w = id === 'wallet3' ? W3_W : id === 'card5' ? CARD5_W : id === 'wallet2' ? W2_L : id === 'wallet' ? WAL_W : id === 'keyfob2' ? K2_W : id === 'card3' ? C3_W : id === 'card2' ? 7 : id === 'card' ? CARD_W : KEY_W;
@@ -362,6 +367,7 @@
 
     function renderCard(item) {
       if (!item || !item.pivot) { return; }
+      ensurePrevRenderer();
       item.pivot.rotation.y = item.ry;
       item.pivot.rotation.x = item.rx;
       prevCam.position.set(0, 0, item.dist);
@@ -400,6 +406,7 @@
       function onEnter() {
         hoveredItem = item;
         item.hoverStart = performance.now();
+        if (!item.pivot) { loadCardModel(item); }
         ensureTick();
       }
       function onLeave() {
@@ -495,50 +502,45 @@
       };
     }
 
-    // Load prebuilt models sequentially (aborting immediately if user opens an item)
-    var loadingPrebuilt = false;
-    async function loadGalleryModels() {
-      if (loadingPrebuilt || editorViewOpen) { return; }
-      loadingPrebuilt = true;
+    // Load a single card's prebuilt 3D model on demand (hover/drag) so scrolling stays 60fps
+    var previewMatState = {
+      leather: '#9a5527', pocket: '#5b5a35', second: '#222020',
+      thread: '#eadcbf', ring: 'silver', text: ''
+    };
+    var sharedMats = null, codecPromise = null;
+    function getCodec() {
+      if (codecPromise) { return codecPromise; }
+      if (!version) { return Promise.resolve(null); }
+      codecPromise = Promise.all([
+        import('/js/editor-model-codec.mjs?v=' + version),
+        import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.module.js')
+      ]).then(async function (mods) {
+        await mods[1].MeshoptDecoder.ready;
+        return { codec: mods[0], decoder: mods[1].MeshoptDecoder };
+      }).catch(function () { return null; });
+      return codecPromise;
+    }
+    async function loadCardModel(item) {
+      if (!item || item.pivot || item.loading || editorViewOpen) { return; }
+      var key = GALLERY_KEYS[item.id];
+      if (!key || !version) { return; }
+      item.loading = true;
       try {
-        var previewMatState = {
-          leather: '#9a5527', pocket: '#5b5a35', second: '#222020',
-          thread: '#eadcbf', ring: 'silver', text: ''
-        };
-        var mats = previewMaterials();
-        var loadedCodec = null, loadedDecoder = null;
-        if (version) {
-          try {
-            var mods = await Promise.all([
-              import('/js/editor-model-codec.mjs?v=' + version),
-              import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.module.js')
-            ]);
-            loadedCodec = mods[0]; loadedDecoder = mods[1].MeshoptDecoder;
-            await loadedDecoder.ready;
-          } catch (err) {}
-        }
-
-        for (var fi = 0; fi < galleryState.items.length; fi++) {
-          if (editorViewOpen) { break; }
-          var item = galleryState.items[fi];
-          if (item.pivot) { continue; }
-          var key = GALLERY_KEYS[item.id];
-          if (!key || !version || !loadedCodec) { continue; }
-          try {
-            var res = await fetch('/editor-models/' + version + '/' + key + '.bin');
-            if (!res.ok || editorViewOpen) { continue; }
-            var buf = await res.arrayBuffer();
-            if (editorViewOpen) { break; }
-            var decoded = loadedCodec.decodeModel(THREE, buf, mats, loadedDecoder, previewMatState);
-            attachPreview(item, decoded.children);
-          } catch (err) {}
-          await new Promise(function (r) { setTimeout(r, 16); });
-        }
+        var pair = await getCodec();
+        if (!pair || editorViewOpen) { return; }
+        var res = await fetch('/editor-models/' + version + '/' + key + '.bin');
+        if (!res.ok || editorViewOpen) { return; }
+        var buf = await res.arrayBuffer();
+        if (editorViewOpen || item.pivot) { return; }
+        if (!sharedMats) { sharedMats = previewMaterials(); }
+        var decoded = pair.codec.decodeModel(THREE, buf, sharedMats, pair.decoder, previewMatState);
+        attachPreview(item, decoded.children);
+        if (hoveredItem === item) { ensureTick(); }
+      } catch (err) {
       } finally {
-        loadingPrebuilt = false;
+        item.loading = false;
       }
     }
-    loadGalleryModels();
 
     function tick(now) {
       galleryState.raf = 0;
@@ -573,7 +575,6 @@
       galleryState.items.forEach(function (item) {
         if (item.pivot) { item.ry = item.restY; item.rx = REST_X; renderCard(item); }
       });
-      loadGalleryModels();
     };
   }
 
@@ -623,6 +624,7 @@
   function openEditor(productId, updateUrl) {
     if (!galleryView || !editorView) { return; }
     editorViewOpen = true;
+    ensureSceneEnv();
     galleryView.hidden = true;
     editorView.hidden = false;
     if (backBtn) { backBtn.hidden = false; }

@@ -226,7 +226,7 @@
         <% kfItems.forEach(function (it) { %>
           <button type="button" class="kf__tcard" data-product="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>">
             <span class="kf__tcard-stage">
-              <img class="kf__tcard-img" src="/images/editor-previews/<%= it.id %>.webp" alt="" loading="lazy" decoding="async">
+              <img class="kf__tcard-img" src="/images/editor-previews/<%= it.id %>.webp" alt="" loading="eager" decoding="async">
               <canvas class="kf__tcard-cv" width="360" height="270" aria-hidden="true"></canvas>
               <span class="kf__tcard-dim" aria-hidden="true"></span>
             </span>
