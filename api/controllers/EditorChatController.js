@@ -83,6 +83,7 @@ module.exports = {
     }
     lastPostByIp[ip] = now;
     save();
+    console.log('[CHAT]', new Date().toISOString(), name + ':', text);
 
     return res.json({ ok: true, message: msg });
   },

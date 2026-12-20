@@ -5,10 +5,8 @@
   var building = false;
   async function requestBuild() {
     if (building) { return; }
-    var poster = document.getElementById('kfStagePoster');
     var cacheKey = modelCacheKey(), saved = modelCache.get(cacheKey);
     if (saved) {
-      if (poster) { poster.classList.add('is-hidden'); }
       controls.enabled = true;
       useModel(cacheKey, saved);
       drawMeasures();
@@ -19,11 +17,6 @@
     var panel = document.querySelector('.kf__panel'), autoRotate = controls.autoRotate;
     panel.inert = true;
     stage.setAttribute('aria-busy', 'true');
-    if (poster) {
-      var wantSrc = '/images/editor-previews/' + state.product + '.webp';
-      if (poster.getAttribute('src') !== wantSrc) { poster.setAttribute('src', wantSrc); }
-      poster.classList.remove('is-hidden');
-    }
     overlay.hidden = true;
     progress.value = 0;
     controls.enabled = false;
@@ -62,7 +55,6 @@
       await new Promise(function (resolve) { setTimeout(resolve, 2500); });
     } finally {
       fob.visible = true;
-      if (poster) { poster.classList.add('is-hidden'); }
       controls.enabled = true;
       controls.autoRotate = autoRotate && !measures.visible;
       panel.inert = false;

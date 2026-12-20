@@ -7,6 +7,11 @@
  * /editor-models/:version/card-default-open.bin via editor-model-codec.mjs.
  */
 %>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<% if (typeof modelVersion !== 'undefined' && modelVersion) { %>
+<link rel="preload" as="fetch" href="/editor-models/<%= modelVersion %>/card-default-open.bin" crossorigin>
+<link rel="modulepreload" href="/js/editor-model-codec.mjs?v=<%= modelVersion %>">
+<% } %>
 <style>
   .edemo { max-width: 1000px; margin: 26px auto 0; padding: 12px 28px 28px; text-align: center;
     background:
@@ -23,8 +28,6 @@
     letter-spacing: 2.2px; line-height: 1.2; margin: 0 0 12px; color: var(--ink); }
   .edemo__stage { position: relative; height: 330px; width: 100%; margin: 0 auto 12px;
     overflow: hidden; background: transparent; border: 0; }
-  .edemo__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; transform: scale(1.22); opacity: 1; transition: opacity .18s ease; }
-  .edemo__stage.is-ready .edemo__poster { opacity: 0; }
   .edemo__stage canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
   .edemo__stage.is-ready canvas { cursor: grab; }
   .edemo__stage.is-ready canvas:active { cursor: grabbing; }
@@ -47,7 +50,6 @@
 <section class="edemo" aria-labelledby="edemoTitle">
   <h2 class="edemo__title" id="edemoTitle"><%= t.editorDemo ? t.editorDemo.title : 'FREE LEATHER PATTERNS PDF' %></h2>
   <div class="edemo__stage" id="edemoStage" data-model-version="<%= typeof modelVersion === 'undefined' ? '' : modelVersion %>">
-    <img class="edemo__poster" src="/images/editor-previews/card.webp" alt="" loading="eager" fetchpriority="high" decoding="async">
   </div>
   <a href="/editor?product=card" class="btn solid edemo__cta" id="edemoCta"><%= t.editorDemo ? t.editorDemo.cta : 'PREVIEW' %></a>
 </section>
@@ -62,7 +64,6 @@
 <script type="module">
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   var stage = document.getElementById('edemoStage');
   function logDemoClick(target) {
@@ -113,12 +114,11 @@
     ]);
 
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     stage.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
     var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
     camera.position.set(5.5, -1.6, 19.8);
@@ -133,123 +133,226 @@
     controls.autoRotateSpeed = 1.4;
     controls.addEventListener('start', function () { controls.autoRotate = false; });
 
-    var sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
+    var sun = new THREE.DirectionalLight(0xfff5e6, 2.2);
     sun.position.set(5, 8, 10);
-    var backLight = new THREE.DirectionalLight(0xfff3e0, 1.3);
+    var backLight = new THREE.DirectionalLight(0xfff5e6, 1.4);
     backLight.position.set(-4, 5, -10);
-    scene.add(sun, backLight, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
-
-    // Fast oiled veg-tan leather texture (512px for instant homepage load) + SLOU stamp.
-    var TEX_N = 512, TEX_SPAN = 10;
-    function rnd(a, b) { return a + Math.random() * (b - a); }
-    var natural = (function () {
-      var N = TEX_N;
-      function canvas() { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
-      function noise(n) {
-        var c = document.createElement('canvas'); c.width = c.height = n;
-        var g = c.getContext('2d'), img = g.createImageData(n, n);
-        for (var i = 0; i < n * n; i++) { var v = Math.random() * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
-        g.putImageData(img, 0, 0);
-        return c;
-      }
-      function strokes(g, count, len, width, style) {
-        g.lineCap = 'round';
-        for (var k = 0; k < count; k++) {
-          var x = rnd(0, N), y = rnd(0, N), a = rnd(0, 7), L = rnd(len[0], len[1]);
-          g.strokeStyle = style(); g.lineWidth = rnd(width[0], width[1]);
-          g.beginPath(); g.moveTo(x, y);
-          for (var j = 0; j < 3; j++) { a += rnd(-0.25, 0.25); x += Math.cos(a) * L / 3; y += Math.sin(a) * L / 3; g.lineTo(x, y); }
-          g.stroke();
-        }
-      }
-      var col = canvas(), g = col.getContext('2d');
-      g.fillStyle = 'rgb(206,190,170)'; g.fillRect(0, 0, N, N);
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.globalCompositeOperation = 'overlay';
-      [[5, 0.55], [14, 0.4], [40, 0.22], [100, 0.12]].forEach(function (o) { g.globalAlpha = o[1]; g.drawImage(noise(o[0]), 0, 0, N, N); });
-      g.globalAlpha = 1;
-      g.globalCompositeOperation = 'screen';
-      strokes(g, 240, [10, 45], [0.5, 1.5], function () { return 'rgba(255,214,160,' + rnd(0.04, 0.12) + ')'; });
-      g.globalCompositeOperation = 'source-over';
-      strokes(g, 2000, [1.5, 4], [0.4, 0.8], function () { return Math.random() < 0.5 ? 'rgba(255,230,195,.10)' : 'rgba(40,20,5,.10)'; });
-      for (var k = 0; k < 6000; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.08, 0.22) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.5, 1.1), rnd(0.5, 1.1)); }
-      var colOut = canvas(), go = colOut.getContext('2d');
-      go.filter = 'blur(0.4px)'; go.drawImage(col, 0, 0);
-      var bump = canvas(), b = bump.getContext('2d');
-      b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
-      b.globalAlpha = 0.25; b.globalCompositeOperation = 'overlay'; b.drawImage(noise(48), 0, 0, N, N);
-      b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
-      strokes(b, 1600, [1.5, 4], [0.4, 0.8], function () { return Math.random() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; });
-      for (k = 0; k < 6000; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.15, 0.35) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.5, 1.1), rnd(0.5, 1.1)); }
-      strokes(b, 20, [15, 55], [0.6, 1.2], function () { return 'rgba(0,0,0,.10)'; });
-      var bumpOut = canvas(), bo = bumpOut.getContext('2d');
-      bo.filter = 'blur(0.5px)'; bo.drawImage(bump, 0, 0);
-      return { col: colOut, bump: bumpOut };
-    })();
-
-    function makeTex(src, srgb) {
-      var c = document.createElement('canvas'); c.width = c.height = TEX_N;
-      if (src) { c.getContext('2d').drawImage(src, 0, 0); }
-      var tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(1 / TEX_SPAN, 1 / TEX_SPAN);
-      tex.offset.set(0.5, 0.5);
-      if (srgb) { tex.colorSpace = THREE.SRGBColorSpace; }
-      return tex;
-    }
-    var grainColor = makeTex(natural.col, true), grainBump = makeTex(natural.bump, false);
-
-    // Debossed SLOU stamp on the card holder's front pocket (same position/style as /editor)
-    var logoColor = makeTex(natural.col, true), logoBump = makeTex(null, false), logoRough = makeTex(null, false);
-    (function () {
-      var px = TEX_N / TEX_SPAN, y = -(10 / 2 - 0.85);
-      function letters(g, style, blur) {
-        g.save();
-        g.translate(TEX_N / 2, TEX_N / 2 - y * px);
-        g.scale(-1, 1);
-        g.font = '800 ' + (0.62 * px) + 'px "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif';
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.filter = blur ? 'blur(' + blur + 'px)' : 'none';
-        g.fillStyle = style;
-        g.fillText('SLOU', 0, 0);
-        g.restore();
-      }
-      var c = logoColor.image.getContext('2d'), b = logoBump.image.getContext('2d'), r = logoRough.image.getContext('2d');
-      letters(c, 'rgba(60,32,12,.08)', 3);
-      letters(c, 'rgba(48,24,8,.16)', 0.8);
-      b.fillStyle = '#808080'; b.fillRect(0, 0, TEX_N, TEX_N);
-      b.globalAlpha = 0.4; b.drawImage(natural.bump, 0, 0); b.globalAlpha = 1;
-      letters(b, 'rgba(0,0,0,.30)', 3);
-      letters(b, 'rgba(0,0,0,.35)', 1.6);
-      letters(b, '#262626', 0.6);
-      r.fillStyle = '#fff'; r.fillRect(0, 0, TEX_N, TEX_N);
-      letters(r, '#b8b8b8', 1);
-      logoColor.needsUpdate = logoBump.needsUpdate = logoRough.needsUpdate = true;
-    })();
+    scene.add(sun, backLight, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.95));
 
     var state = { leather: '#9a5527', pocket: '#5b5a35', second: '#222020', thread: '#eadcbf' };
-    var cLeather = new THREE.Color(state.leather);
-    var cPocket = new THREE.Color(state.pocket);
 
-    function burnished() {
-      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.05 });
+    function buildDetailedMaterials() {
+      // Fast oiled veg-tan leather texture (256px for instant homepage load) + SLOU stamp.
+      var TEX_N = 256, TEX_SPAN = 10;
+      function rnd(a, b) { return a + Math.random() * (b - a); }
+      var natural = (function () {
+        var N = TEX_N;
+        function canvas() { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
+        function noise(n) {
+          var c = document.createElement('canvas'); c.width = c.height = n;
+          var g = c.getContext('2d'), img = g.createImageData(n, n);
+          for (var i = 0; i < n * n; i++) { var v = Math.random() * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+          g.putImageData(img, 0, 0);
+          return c;
+        }
+        function strokes(g, count, len, width, style) {
+          g.lineCap = 'round';
+          for (var k = 0; k < count; k++) {
+            var x = rnd(0, N), y = rnd(0, N), a = rnd(0, 7), L = rnd(len[0], len[1]);
+            g.strokeStyle = style(); g.lineWidth = rnd(width[0], width[1]);
+            g.beginPath(); g.moveTo(x, y);
+            for (var j = 0; j < 3; j++) { a += rnd(-0.25, 0.25); x += Math.cos(a) * L / 3; y += Math.sin(a) * L / 3; g.lineTo(x, y); }
+            g.stroke();
+          }
+        }
+        var col = canvas(), g = col.getContext('2d');
+        g.fillStyle = 'rgb(206,190,170)'; g.fillRect(0, 0, N, N);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.globalCompositeOperation = 'overlay';
+        [[5, 0.55], [14, 0.4], [40, 0.22], [100, 0.12]].forEach(function (o) { g.globalAlpha = o[1]; g.drawImage(noise(o[0]), 0, 0, N, N); });
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'screen';
+        strokes(g, 160, [10, 45], [0.5, 1.5], function () { return 'rgba(255,214,160,' + rnd(0.04, 0.12) + ')'; });
+        g.globalCompositeOperation = 'source-over';
+        strokes(g, 1000, [1.5, 4], [0.4, 0.8], function () { return Math.random() < 0.5 ? 'rgba(255,230,195,.10)' : 'rgba(40,20,5,.10)'; });
+        for (var k = 0; k < 2500; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.08, 0.22) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.5, 1.1), rnd(0.5, 1.1)); }
+        var colOut = canvas(), go = colOut.getContext('2d');
+        go.filter = 'blur(0.4px)'; go.drawImage(col, 0, 0);
+        var bump = canvas(), b = bump.getContext('2d');
+        b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
+        b.globalAlpha = 0.25; b.globalCompositeOperation = 'overlay'; b.drawImage(noise(48), 0, 0, N, N);
+        b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+        strokes(b, 800, [1.5, 4], [0.4, 0.8], function () { return Math.random() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; });
+        for (k = 0; k < 2500; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.15, 0.35) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.5, 1.1), rnd(0.5, 1.1)); }
+        strokes(b, 20, [15, 55], [0.6, 1.2], function () { return 'rgba(0,0,0,.10)'; });
+        var bumpOut = canvas(), bo = bumpOut.getContext('2d');
+        bo.filter = 'blur(0.5px)'; bo.drawImage(bump, 0, 0);
+        return { col: colOut, bump: bumpOut };
+      })();
+
+      function makeTex(src, srgb) {
+        var c = document.createElement('canvas'); c.width = c.height = TEX_N;
+        if (src) { c.getContext('2d').drawImage(src, 0, 0); }
+        var tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1 / TEX_SPAN, 1 / TEX_SPAN);
+        tex.offset.set(0.5, 0.5);
+        if (srgb) { tex.colorSpace = THREE.SRGBColorSpace; }
+        return tex;
+      }
+      var grainColor = makeTex(natural.col, true), grainBump = makeTex(natural.bump, false);
+
+      // Debossed SLOU stamp on the card holder's front pocket (same position/style as /editor)
+      var logoColor = makeTex(natural.col, true), logoBump = makeTex(null, false), logoRough = makeTex(null, false);
+      (function () {
+        var px = TEX_N / TEX_SPAN, y = -(10 / 2 - 0.85);
+        function letters(g, style, blur) {
+          g.save();
+          g.translate(TEX_N / 2, TEX_N / 2 - y * px);
+          g.scale(-1, 1);
+          g.font = '800 ' + (0.62 * px) + 'px "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif';
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.filter = blur ? 'blur(' + blur + 'px)' : 'none';
+          g.fillStyle = style;
+          g.fillText('SLOU', 0, 0);
+          g.restore();
+        }
+        var c = logoColor.image.getContext('2d'), b = logoBump.image.getContext('2d'), r = logoRough.image.getContext('2d');
+        letters(c, 'rgba(60,32,12,.08)', 3);
+        letters(c, 'rgba(48,24,8,.16)', 0.8);
+        b.fillStyle = '#808080'; b.fillRect(0, 0, TEX_N, TEX_N);
+        b.globalAlpha = 0.4; b.drawImage(natural.bump, 0, 0); b.globalAlpha = 1;
+        letters(b, 'rgba(0,0,0,.30)', 3);
+        letters(b, 'rgba(0,0,0,.35)', 1.6);
+        letters(b, '#262626', 0.6);
+        r.fillStyle = '#fff'; r.fillRect(0, 0, TEX_N, TEX_N);
+        letters(r, '#b8b8b8', 1);
+        logoColor.needsUpdate = logoBump.needsUpdate = logoRough.needsUpdate = true;
+      })();
+
+      var cLeather = new THREE.Color(state.leather);
+      var cPocket = new THREE.Color(state.pocket);
+
+      function burnished() {
+        return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.05 });
+      }
+      var bodyGrainMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(1.2), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
+      var pocketFrontMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.2), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
+      var pocketBackMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.2), map: logoColor, bumpMap: logoBump, roughnessMap: logoRough, bumpScale: 2, roughness: 0.6 });
+      var pocketFleshMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(0.85), bumpMap: grainBump, bumpScale: 0.8, roughness: 0.85 });
+      var bodyEdgeMat = burnished(), pocketEdgeMat = burnished(), edgeMat = burnished();
+      var threadMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(state.thread), roughness: 0.5 });
+      var holeMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(0.12), roughness: 0.9, side: THREE.DoubleSide });
+      var dimpleMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(0.3), roughness: 0.85 });
+
+      return new Proxy({
+        leatherMat: bodyGrainMat, backMat: pocketFleshMat, edgeMat,
+        bodyGrainMat, bodyEdgeMat, pocketFrontMat, pocketBackMat, pocketEdgeMat, pocketFleshMat,
+        threadMat, holeMat, dimpleMat,
+      }, {
+        get(target, prop) { return prop in target ? target[prop] : bodyGrainMat; }
+      });
     }
-    var bodyGrainMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(1.2), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
-    var pocketFrontMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.2), map: grainColor, bumpMap: grainBump, bumpScale: 0.8, roughness: 0.6 });
-    var pocketBackMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(1.2), map: logoColor, bumpMap: logoBump, roughnessMap: logoRough, bumpScale: 2, roughness: 0.6 });
-    var pocketFleshMat = new THREE.MeshStandardMaterial({ color: cPocket.clone().multiplyScalar(0.85), bumpMap: grainBump, bumpScale: 0.8, roughness: 0.85 });
-    var bodyEdgeMat = burnished(), pocketEdgeMat = burnished(), edgeMat = burnished();
-    var threadMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(state.thread), roughness: 0.5 });
-    var holeMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(0.12), roughness: 0.9, side: THREE.DoubleSide });
-    var dimpleMat = new THREE.MeshStandardMaterial({ color: cLeather.clone().multiplyScalar(0.3), roughness: 0.85 });
 
-    var materials = new Proxy({
-      leatherMat: bodyGrainMat, backMat: pocketFleshMat, edgeMat,
-      bodyGrainMat, bodyEdgeMat, pocketFrontMat, pocketBackMat, pocketEdgeMat, pocketFleshMat,
-      threadMat, holeMat, dimpleMat,
-    }, {
-      get(target, prop) { return prop in target ? target[prop] : bodyGrainMat; }
-    });
+    var materials = buildDetailedMaterials();
+
+    // Instant lightweight 3D placeholder using the exact same leather/pocket/SLOU materials
+    // with angled saddle stitches baked into the pocket texture, swapped out once .bin loads.
+    var proxyGroup = (function () {
+      var g = new THREE.Group();
+      var bw = 7.0, bh = 10.0, br = 1.4, bd = 0.44;
+      var hw = bw / 2, hh = bh / 2;
+      var bodyShape = new THREE.Shape();
+      bodyShape.absarc(hw - br, hh - br, br, 0, Math.PI / 2, false);
+      bodyShape.absarc(-hw + br, hh - br, br, Math.PI / 2, Math.PI, false);
+      bodyShape.absarc(-hw + br, -hh + br, br, Math.PI, Math.PI * 1.5, false);
+      bodyShape.absarc(hw - br, -hh + br, br, Math.PI * 1.5, Math.PI * 2, false);
+      var edgeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(state.leather).multiplyScalar(0.55), roughness: 0.35, metalness: 0.05 });
+      var bodyGeo = new THREE.ExtrudeGeometry(bodyShape, { depth: bd, bevelEnabled: false, curveSegments: 16 });
+      bodyGeo.translate(0, 0, -bd / 2);
+      g.add(new THREE.Mesh(bodyGeo, [materials.bodyGrainMat, edgeMat]));
+
+      var yHi = -hh + 8.8, yLo = -hh + 4.8, pxIn = hw - 1.0;
+      var pocketShape = new THREE.Shape();
+      pocketShape.moveTo(-hw, yLo);
+      pocketShape.lineTo(-pxIn, yLo);
+      pocketShape.lineTo(pxIn, yHi);
+      pocketShape.lineTo(hw, yHi);
+      pocketShape.lineTo(hw, -hh + br);
+      pocketShape.absarc(hw - br, -hh + br, br, 0, -Math.PI / 2, true);
+      pocketShape.lineTo(-hw + br, -hh);
+      pocketShape.absarc(-hw + br, -hh + br, br, -Math.PI / 2, -Math.PI, true);
+      pocketShape.closePath();
+      var pocketGeo = new THREE.ShapeGeometry(pocketShape, 16);
+
+      function withStitches(baseMat, side) {
+        var src = baseMat.map.image;
+        var N = src.width, px = N / 10;
+        var c = document.createElement('canvas'); c.width = c.height = N;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(src, 0, 0);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = '#' + baseMat.color.getHexString();
+        ctx.fillRect(0, 0, N, N);
+        ctx.globalCompositeOperation = 'source-over';
+        function wx(x) { return N / 2 + x * px; }
+        function wy(y) { return N / 2 - y * px; }
+        var inset = 0.35, sr = br - inset;
+        var sp = new THREE.Path();
+        sp.moveTo(-hw + inset, yLo - 0.15);
+        sp.lineTo(-hw + inset, -hh + br);
+        sp.absarc(-hw + br, -hh + br, sr, Math.PI, Math.PI * 1.5, false);
+        sp.lineTo(hw - br, -hh + inset);
+        sp.absarc(hw - br, -hh + br, sr, Math.PI * 1.5, Math.PI * 2, false);
+        sp.lineTo(hw - inset, yHi - 0.15);
+        var totalLen = sp.getLength();
+        var pitch = 0.38;
+        var count = Math.max(2, Math.round(totalLen / pitch));
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (var i = 0; i < count; i++) {
+          var t0 = i / count, t1 = (i + 0.72) / count;
+          var p0 = sp.getPointAt(t0), p1 = sp.getPointAt(Math.min(1, t1));
+          var x0 = wx(p0.x), y0 = wy(p0.y), x1 = wx(p1.x), y1 = wy(p1.y);
+          var dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+          var nx = -dy / len, ny = dx / len, sl = -0.04 * px;
+          var sx0 = x0 - nx * sl, sy0 = y0 - ny * sl;
+          var sx1 = x1 + nx * sl, sy1 = y1 + ny * sl;
+          ctx.fillStyle = 'rgba(18,10,4,0.65)';
+          ctx.beginPath(); ctx.arc(sx0, sy0, 0.055 * px, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(sx1, sy1, 0.055 * px, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(18,10,4,0.45)';
+          ctx.lineWidth = Math.max(2, 0.12 * px);
+          ctx.beginPath(); ctx.moveTo(sx0 + 0.6, sy0 + 0.8); ctx.lineTo(sx1 + 0.6, sy1 + 0.8); ctx.stroke();
+          ctx.strokeStyle = state.thread;
+          ctx.lineWidth = Math.max(1.5, 0.095 * px);
+          ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+        }
+        ctx.restore();
+        var tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1 / 10, 1 / 10);
+        tex.offset.set(0.5, 0.5);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        var mat = baseMat.clone();
+        mat.color = new THREE.Color(0xffffff);
+        mat.map = tex;
+        if (side) { mat.side = side; }
+        return mat;
+      }
+
+      var pocketFront = new THREE.Mesh(pocketGeo, withStitches(materials.pocketFrontMat));
+      pocketFront.position.z = bd / 2 + 0.015;
+      var pocketBack = new THREE.Mesh(pocketGeo, withStitches(materials.pocketBackMat, THREE.BackSide));
+      pocketBack.position.z = -bd / 2 - 0.015;
+      g.add(pocketFront, pocketBack);
+
+      g.rotation.y = Math.PI;
+      return g;
+    })();
+    scene.add(proxyGroup);
+    controls.enabled = true;
+    stage.classList.add('is-ready');
 
     function resize() {
       var w = stage.clientWidth, h = stage.clientHeight;
@@ -292,10 +395,12 @@
         var group = new THREE.Group();
         decoded.children.forEach(function (m) { group.add(m); });
         group.rotation.y = Math.PI;
+        scene.remove(proxyGroup);
+        proxyGroup.traverse(function (obj) {
+          if (obj.geometry) { obj.geometry.dispose(); }
+        });
         scene.add(group);
         renderer.render(scene, camera);
-        controls.enabled = true;
-        stage.classList.add('is-ready');
       } catch (err) {
         console.warn('Editor demo preview unavailable.', err);
       }

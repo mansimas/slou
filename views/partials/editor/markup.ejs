@@ -128,8 +128,6 @@
   .kf__specs { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13.5px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .kf__specs dt { color: var(--muted); }
   .kf__specs dd { font-variant-numeric: tabular-nums; text-align: right; }
-  .kf__stage-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 2; transform: scale(1.25); opacity: 1; transition: opacity .18s ease; }
-  .kf__stage-poster.is-hidden { opacity: 0; }
   .kf__specs[hidden] { display: none; }
 
   .kf__ed-foot { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; grid-column: 1; grid-row: 2; }
@@ -186,7 +184,18 @@
   var p0HasPocket = p0Wal3 || p0Card5 || p0 === 'card' || p0 === 'wallet' || p0 === 'wallet2';
   var p0HasSlot = p0 === 'wallet' || p0 === 'wallet2' || p0Wal3;
   var p0Titles = { keyfob: e.title, keyfob2: e.keyfob2.title, card: e.card.title, card2: e.card2.title, card3: e.card3.title, card5: e.card5 ? e.card5.title : '', wallet: e.wallet.title, wallet2: e.wallet2.title, wallet3: wallet3 ? wallet3.title : '' };
+  var p0ModelKeys = {
+    card: 'card-default-open', card2: 'card2-default-open', card3: 'card3-curved-shallow-open',
+    wallet: 'wallet-slot-stamp-curved-open', wallet2: 'wallet2-draped-card-curved-open',
+    keyfob: 'keyfob-arch-open', keyfob2: 'keyfob2-default-open'
+  };
+  var p0PreloadKey = hasInitProduct && typeof modelVersion !== 'undefined' && modelVersion ? p0ModelKeys[p0] : '';
 %>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<% if (p0PreloadKey) { %>
+<link rel="preload" as="fetch" href="/editor-models/<%= modelVersion %>/<%= p0PreloadKey %>.bin" crossorigin>
+<link rel="modulepreload" href="/js/editor-model-codec.mjs?v=<%= modelVersion %>">
+<% } %>
 
 <section class="kf">
   <div class="wrap">
@@ -217,8 +226,8 @@
         <% kfItems.forEach(function (it) { %>
           <button type="button" class="kf__tcard" data-product="<%= it.id %>" data-cat="<%= it.cat %>" title="<%= e.products[it.id] %>" aria-label="<%= e.products[it.id] %>">
             <span class="kf__tcard-stage">
-              <img class="kf__tcard-img" src="/images/editor-previews/<%= it.id %>.webp" alt="" loading="eager" decoding="async">
-              <canvas class="kf__tcard-cv" width="720" height="540" aria-hidden="true"></canvas>
+              <img class="kf__tcard-img" src="/images/editor-previews/<%= it.id %>.webp" alt="" loading="lazy" decoding="async">
+              <canvas class="kf__tcard-cv" width="360" height="270" aria-hidden="true"></canvas>
               <span class="kf__tcard-dim" aria-hidden="true"></span>
             </span>
           </button>
@@ -235,7 +244,6 @@
       <div class="kf__grid">
         <div class="kf__main">
           <div class="kf__stage" id="kfStage" data-model-version="<%= typeof modelVersion === 'undefined' ? '' : modelVersion %>">
-            <img class="kf__stage-poster" id="kfStagePoster" src="/images/editor-previews/<%= p0 %>.webp" alt="" loading="eager" fetchpriority="high" decoding="async">
             <div class="kf__loading" id="kfLoading" hidden role="status" aria-live="polite">
               <span id="kfLoadingText"><%= e.loadingModel %></span>
               <progress id="kfProgress" max="100" value="0" aria-label="<%= e.loadingModel %>"></progress>
