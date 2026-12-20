@@ -844,8 +844,8 @@ function editor_demo_clicks() {
     var row = counts[key];
     if (!row) { return; }
     row.clicks++; total.clicks++;
-    if (entry.ts >= today) { row.today++; total.today++; }
-    if (entry.ts >= week)  { row.week++;  total.week++;  }
+    if (entry.t >= today) { row.today++; total.today++; }
+    if (entry.t >= week)  { row.week++;  total.week++;  }
   });
 
   return [counts.button, counts.model, total];
