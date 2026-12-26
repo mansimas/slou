@@ -67,6 +67,11 @@ var Log = {
     return download(msg, rest_params);
   },
 
+  // One line per /editor/chat DeepSeek moderation + translation call.
+  chatModeration: function (msg, ...rest_params) {
+    return chatModeration(msg, rest_params);
+  },
+
   // Time spent on a page, reported by the browser when the tab is hidden or
   // closed: `vid | seconds | path`. Summed per visitor on the conversations
   // page.
@@ -123,6 +128,10 @@ function click(msg, rest_params) {
 
 function download(msg, rest_params) {
   do_log('logs/downloads.log', msg, 'info', '', rest_params);
+}
+
+function chatModeration(msg, rest_params) {
+  do_log('logs/chat_moderation.log', msg, 'info', '', rest_params);
 }
 
 function time(msg, rest_params) {

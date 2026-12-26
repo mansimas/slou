@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-26 13:34] - Add chat translation and moderation - Load .env at startup and pass /editor/chat messages through DeepSeek (deepseek-v4-flash) to reject toxic or nonsense lines and translate clean messages into all 7 locales with hover originals, phrase caching, outage fail-open, and localized rejection notices.
 [2026-12-19 23:58] - Set default branch to main - Update local GEMINI.md instructions so new agent sessions always start on and push to the main branch as requested by the owner.
 [2026-12-19 23:44] - Fix gallery grid clipping models - Move the /editor gallery cutting-mat grid from the 3D scene plane (z = -3) to a crisp CSS background layer on .kf__tcard-stage so swaying or rotated 3D models never clip into the grid.
 [2026-12-19 22:28] - Use icons for gallery categories - Replace text category filter buttons on the /editor template gallery with crisp minimalist SVG icons (all, wallets, card holders, keyfobs, bags) with accessible tooltips across all 7 locales.

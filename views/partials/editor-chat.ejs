@@ -65,6 +65,8 @@
     border-radius: 999px; border: 1px solid var(--leather-dark); background: var(--leather-dark);
     color: #f7f1e6; cursor: pointer; flex: none; }
   .echat__send:disabled { opacity: .6; cursor: default; }
+  .echat__err { margin: 6px 2px 0; font-size: 12.5px; color: #b91c1c; }
+  .echat__err[hidden] { display: none; }
   @media (max-width: 600px) {
     .echat-panel__inner { padding: 10px 14px; }
     .echat__log { height: 120px; }
@@ -90,6 +92,7 @@
              placeholder="<%= c.msgPh %>" aria-label="<%= c.msgPh %>" required>
       <button class="echat__send" id="echatSend" type="submit"><%= c.send %></button>
     </form>
+    <p class="echat__err" id="echatErr" role="alert" hidden></p>
   </div>
 </div>
 
@@ -105,6 +108,7 @@
   var nameEl = document.getElementById('echatName');
   var textEl = document.getElementById('echatText');
   var sendEl = document.getElementById('echatSend');
+  var errEl = document.getElementById('echatErr');
   if (!toggle || !panel || !log || !form) { return; }
 
   try {
@@ -129,6 +133,12 @@
     unreadEl.hidden = n <= 0;
   }
 
+  function setError(msg) {
+    if (!errEl) { return; }
+    errEl.textContent = msg || '';
+    errEl.hidden = !msg;
+  }
+
   function append(m, countUnread) {
     if (!m || !m.at || seen[m.at]) { return; }
     seen[m.at] = true;
@@ -138,6 +148,7 @@
     var nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 36;
     var li = document.createElement('li');
     li.className = 'echat__msg';
+    if (m.orig && m.orig !== m.text) { li.title = m.orig; }
 
     var time = document.createElement('span');
     time.className = 'echat__time';
@@ -186,6 +197,8 @@
       .catch(function () { toggle.classList.remove('is-live'); });
   }
 
+  textEl.addEventListener('input', function () { setError(''); });
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var text = textEl.value.trim();
@@ -193,6 +206,7 @@
     var name = nameEl ? nameEl.value.trim() : '';
     try { if (name && nameEl) { localStorage.setItem('slou_chat_name', name); } } catch (_e) {}
 
+    setError('');
     sendEl.disabled = true;
     fetch('/editor/chat', {
       method: 'POST',
@@ -205,6 +219,8 @@
           textEl.value = '';
           append(d.message, false);
           log.scrollTop = log.scrollHeight;
+        } else if (d && d.error) {
+          setError(d.error);
         }
       })
       .catch(function () {})
