@@ -49,6 +49,10 @@ module.exports.bootstrap = async function() {
   sails.on('lifted', function () {
     console.log('lifted on Master  ->  http://localhost:' + sails.config.port);
     require('../api/services/EditorModelService').ensureWarm();
+    require('../api/controllers/EditorChatController').backfillTranslations()
+      .catch(function onBackfillErr(err) {
+        Log.err('EditorChatController.backfillTranslations failed', err && err.message);
+      });
   });
 
 };

@@ -107,7 +107,7 @@ function callCost(usage) {
   return (miss * PRICE_CACHE_MISS + hit * PRICE_CACHE_HIT + out * PRICE_OUTPUT) / 1000000;
 }
 
-function userPrompt(name, text, context, retryLang) {
+function userPrompt(name, text, context, retryLang, skipModeration) {
   var lines = ['Translate into: ' + LOCALES.join(', '), 'Recent chat (oldest first):'];
   if (!context.length) {
     lines.push('(none)');
@@ -117,6 +117,9 @@ function userPrompt(name, text, context, retryLang) {
   }
   lines.push('New message from ' + name + ':');
   lines.push(text);
+  if (skipModeration) {
+    lines.push('This is an existing published message. Always choose verdict "ok" and translate it into every requested locale.');
+  }
   if (retryLang) {
     lines.push(
       'Your previous reply copied this "' + retryLang + '" message unchanged into the other locales. ' +
@@ -243,26 +246,27 @@ async function postDeepSeek(apiKey, payload) {
  *   { verdict: 'nonsense' }
  *   { verdict: 'unavailable' }
  */
-async function moderate(name, text, context) {
+async function moderate(name, text, context, opts) {
   var started = Date.now();
+  var skipModeration = !!(opts && opts.skipModeration);
   var apiKey = getApiKey();
   if (!apiKey) {
     if (!missingKeyLogged) {
       missingKeyLogged = true;
       Log.chatModeration('unavailable: no DEEPSEEK_API_KEY in env');
     }
-    return { verdict: 'unavailable' };
+    return { verdict: 'unavailable', cost: 0 };
   }
   missingKeyLogged = false;
 
   if (aiUnavailable()) {
-    return { verdict: 'unavailable' };
+    return { verdict: 'unavailable', cost: 0 };
   }
 
   var cached = cachedTranslation(text);
   if (cached) {
     Log.chatModeration('[' + name + '] ok lang=' + cached.lang + ' CACHED $0 | ' + String(text).substring(0, 120));
-    return { verdict: 'ok', lang: cached.lang, translations: cached.translations };
+    return { verdict: 'ok', lang: cached.lang, translations: cached.translations, cost: 0 };
   }
 
   var result = null;
@@ -282,7 +286,7 @@ async function moderate(name, text, context) {
         'response_format': { type: 'json_object' },
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt(name, text, context || [], retryLang) },
+          { role: 'user', content: userPrompt(name, text, context || [], retryLang, skipModeration) },
         ],
       };
       var data = await postDeepSeek(apiKey, payload);
@@ -303,6 +307,7 @@ async function moderate(name, text, context) {
   }
 
   if (!result) { result = { verdict: 'unavailable' }; }
+  result.cost = cost;
   if (!copied) { cacheTranslation(text, result); }
   if (requestFailed) { markUnavailable(failure); }
 
@@ -330,9 +335,23 @@ function textFor(msg, locale) {
   return msg ? msg.text : '';
 }
 
+function hasAllLocales(msg) {
+  var t = msg && msg.translations;
+  if (!t || typeof t !== 'object') { return false; }
+  for (var i = 0; i < LOCALES.length; i++) {
+    if (typeof t[LOCALES[i]] !== 'string' || !t[LOCALES[i]].trim()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 module.exports = {
   CONTEXT_LINES: CONTEXT_LINES,
   LOCALES: LOCALES,
+  hasApiKey: function () { return !!getApiKey(); },
+  isUnavailable: aiUnavailable,
+  hasAllLocales: hasAllLocales,
   moderate: moderate,
   textFor: textFor,
 };

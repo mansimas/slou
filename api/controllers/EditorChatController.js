@@ -23,6 +23,7 @@ var COOLDOWN_MS = 1500;
 
 var messages = null;
 var lastPostByIp = Object.create(null);
+var backfillRunning = false;
 
 function load() {
   if (messages !== null) { return messages; }
@@ -39,7 +40,9 @@ function load() {
 function save() {
   try {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
-    fs.writeFileSync(FILE, JSON.stringify(messages), 'utf8');
+    var tmp = FILE + '.' + process.pid + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(messages), 'utf8');
+    fs.renameSync(tmp, FILE);
   } catch (err) {
     sails.log.warn('EditorChatController save failed:', err.message);
   }
@@ -54,14 +57,83 @@ function formatForLocale(msg, locale) {
   return out;
 }
 
-function buildContext(list) {
-  var slice = list.slice(-ChatModerationService.CONTEXT_LINES);
-  return slice.map(function toContext(m) {
+function buildContext(list, endIndex) {
+  var end = typeof endIndex === 'number' ? endIndex : list.length;
+  var start = Math.max(0, end - ChatModerationService.CONTEXT_LINES);
+  return list.slice(start, end).map(function toContext(m) {
     var enText = m.translations && typeof m.translations.en === 'string' && m.translations.en
       ? m.translations.en
       : m.text;
     return { name: m.name, text: enText };
   });
+}
+
+// Translates any existing messages in data/editor-chat.json that are missing
+// translations for all 7 locales. Runs in-process against the shared `messages`
+// array so live sends never overwrite its progress.
+async function backfillTranslations() {
+  if (backfillRunning || !ChatModerationService.hasApiKey()) {
+    return;
+  }
+  var list = load();
+  var pending = list.filter(function needsTranslation(m) {
+    return m && typeof m.text === 'string' && m.text.trim() && !ChatModerationService.hasAllLocales(m);
+  });
+  if (!pending.length) {
+    return;
+  }
+
+  backfillRunning = true;
+  var translated = 0;
+  var skipped = 0;
+  var totalCost = 0;
+  var stopped = false;
+
+  try {
+    Log.chatModeration('[backfill] translating ' + pending.length + ' existing message(s)');
+    for (var i = 0; i < pending.length; i++) {
+      if (ChatModerationService.isUnavailable()) {
+        stopped = true;
+        break;
+      }
+      var msg = pending[i];
+      if (ChatModerationService.hasAllLocales(msg)) {
+        continue;
+      }
+      var idx = list.indexOf(msg);
+      if (idx < 0) {
+        continue;
+      }
+      var mod = await ChatModerationService.moderate(
+        msg.name,
+        msg.text,
+        buildContext(list, idx),
+        { skipModeration: true }
+      );
+      totalCost += mod.cost || 0;
+      if (mod.verdict === 'ok' && mod.translations) {
+        if (list.indexOf(msg) >= 0) {
+          msg.lang = mod.lang || '';
+          msg.translations = mod.translations;
+          translated++;
+          save();
+        }
+      } else if (mod.verdict === 'unavailable') {
+        stopped = true;
+        break;
+      } else {
+        skipped++;
+      }
+    }
+    Log.chatModeration(
+      '[backfill] ' + (stopped ? 'STOPPED EARLY (DeepSeek unavailable)' : 'done') +
+      ': ' + translated + '/' + pending.length + ' translated' +
+      (skipped ? ', ' + skipped + ' left untranslated' : '') +
+      ', $' + totalCost.toFixed(6)
+    );
+  } finally {
+    backfillRunning = false;
+  }
 }
 
 module.exports = {
@@ -141,5 +213,7 @@ module.exports = {
 
     return res.json({ ok: true, message: formatForLocale(msg, locale) });
   },
+
+  backfillTranslations: backfillTranslations,
 
 };
