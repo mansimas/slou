@@ -403,6 +403,21 @@
     var p = clientToMM(ev);
     var u = (p.x + state.w / 2) / state.w;
     var v = (p.y + state.h / 2) / state.h;
+    if (activeHandle === 'p0' || activeHandle === 'p3') {
+      // If manual holes exist along this side edge, gently snap the pocket edge to 1 mm
+      // below the highest manual hole so the top wrap stitch matches the standard project
+      var dSide = clamp(state.inset, 1.5, Math.min(8, state.w / 4));
+      var targetX = activeHandle === 'p0' ? (-state.w / 2 + dSide) : (state.w / 2 - dSide);
+      var bestY = null, bestDy = 3.5;
+      for (var si = 0; si < state.extraHoles.length; si++) {
+        var sh = state.extraHoles[si];
+        if (Math.abs(sh.x - targetX) > 2.5) { continue; }
+        var snapY = sh.y - 1.0;
+        var dy = Math.abs(p.y - snapY);
+        if (dy < bestDy) { bestDy = dy; bestY = snapY; }
+      }
+      if (bestY !== null) { v = (bestY + state.h / 2) / state.h; }
+    }
     if (activeHandle === 'p0') { state.curve.p0y = v; }
     else if (activeHandle === 'p3') { state.curve.p3y = v; }
     else if (activeHandle === 'c1') { state.curve.c1x = u; state.curve.c1y = v; }

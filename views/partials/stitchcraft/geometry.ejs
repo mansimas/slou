@@ -321,10 +321,20 @@
     }
 
     var extraHoles = [];
+    var minDupAuto = Math.max(1.8, pitch * 0.65);
     if (Array.isArray(s.extraHoles)) {
       for (var eh = 0; eh < s.extraHoles.length; eh++) {
         var e = s.extraHoles[eh];
         if (!e || !isFinite(e.x) || !isFinite(e.y) || !inBodyMM(s, e.x, e.y, 1.0)) { continue; }
+        // If the pocket seam was pulled over a manual hole, let the auto seam take over cleanly
+        var coveredByAuto = false;
+        for (var ah = 0; ah < autoHoles.length; ah++) {
+          if (!autoHoles[ah].removed && Math.hypot(e.x - autoHoles[ah].x, e.y - autoHoles[ah].y) < minDupAuto) {
+            coveredByAuto = true;
+            break;
+          }
+        }
+        if (coveredByAuto) { continue; }
         var el = Math.hypot(e.tx || 0, e.ty || 0);
         var etx = el > 1e-4 ? e.tx / el : 0;
         var ety = el > 1e-4 ? e.ty / el : 1;
