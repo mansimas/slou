@@ -10,7 +10,7 @@
  *   2. Otherwise, auto-detect from the visitor's browser locale
  *      (`Accept-Language` header) on the first visit, and remember it in the
  *      cookie so it persists.
- *   3. Fallback to `lt`.
+ *   3. Fallback to `en`.
  *
  * A cookie, not a session: the language is the only thing this site ever
  * remembered about a visitor, and express-session's MemoryStore never evicts,
@@ -48,7 +48,7 @@ module.exports = function (req, res, next) {
     // First visit: detect from the browser locale, then remember it. Also the
     // path taken when the cookie holds a locale that is no longer supported,
     // which re-detects rather than leaving the visitor on a dead value.
-    locale = detectFromHeader(req, supported) || 'lt';
+    locale = detectFromHeader(req, supported) || 'en';
     res.cookie(cookie.name, locale, cookie.options);
   }
 
