@@ -71,14 +71,104 @@
     return clamp(s.cornerR, 1, Math.min(s.w / 2 - 4, s.h / 3));
   }
 
-  // Clamp curve handles so the pocket leather never narrows to an unsewable tip,
-  // stays cleanly above the thumb cutout, and keeps every seam stitch on the pocket
-  function clampCurve(s, movedHandle) {
+  // ---------- Per-state geometry cache (zero-allocation numeric comparison) ----------
+  var _gData = null;
+  var _gkW = NaN, _gkH = NaN, _gkR = NaN, _gkIn = NaN, _gkP = NaN;
+  var _gkWE = -1, _gkWW = NaN;
+  var _gkU1 = NaN, _gkU2 = NaN, _gkY1 = NaN, _gkY2 = NaN;
+  var _gkP0 = NaN, _gkC1X = NaN, _gkC1Y = NaN, _gkC2X = NaN, _gkC2Y = NaN, _gkP3 = NaN;
+
+  function _invalidateGeom() {
+    _gData = null;
+    _gkW = NaN;
+  }
+
+  function _storeGeomKey(s) {
+    var c = s.curve || CURVE_PRESETS.slanted;
+    var wc = s.winCurve || WIN_PRESETS.arch;
+    _gkW = s.w; _gkH = s.h; _gkR = s.cornerR; _gkIn = s.inset; _gkP = s.pitch;
+    _gkWE = s.winShape === 'none' ? 0 : 1; _gkWW = s.winW;
+    _gkU1 = wc.u1; _gkU2 = wc.u2; _gkY1 = wc.y1; _gkY2 = wc.y2;
+    _gkP0 = c.p0y; _gkC1X = c.c1x; _gkC1Y = c.c1y; _gkC2X = c.c2x; _gkC2Y = c.c2y; _gkP3 = c.p3y;
+  }
+
+  function _geomMatches(s) {
+    var c = s.curve || CURVE_PRESETS.slanted;
+    var wc = s.winCurve || WIN_PRESETS.arch;
+    return s.w === _gkW && s.h === _gkH && s.cornerR === _gkR && s.inset === _gkIn && s.pitch === _gkP &&
+      (s.winShape === 'none' ? 0 : 1) === _gkWE && s.winW === _gkWW &&
+      wc.u1 === _gkU1 && wc.u2 === _gkU2 && wc.y1 === _gkY1 && wc.y2 === _gkY2 &&
+      c.p0y === _gkP0 && c.c1x === _gkC1X && c.c1y === _gkC1Y && c.c2x === _gkC2X && c.c2y === _gkC2Y && c.p3y === _gkP3;
+  }
+
+  function _samplePolyY(pts, x) {
+    var n = pts.length;
+    if (!n) { return 0; }
+    if (x <= pts[0].x) { return pts[0].y; }
+    if (x >= pts[n - 1].x) { return pts[n - 1].y; }
+    // Handle vertical segments cleanly & binary-search monotonic x when possible
+    var lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+      var mid = (lo + hi) >> 1;
+      if (pts[mid].x <= x) { lo = mid; } else { hi = mid; }
+    }
+    var a = pts[lo], b = pts[hi];
+    var dx = b.x - a.x;
+    return dx < 1e-6 ? b.y : a.y + (b.y - a.y) * (x - a.x) / dx;
+  }
+
+  function _buildGeom(s, movedHandle) {
     var r = effCornerR(s);
     var d = clamp(s.inset, 1.5, Math.min(8, s.w / 4));
-    var wm = windowMetrics(s);
+    var enabled = s.winShape !== 'none';
+    var flatHalf = Math.max(4, s.w / 2 - r);
+    var maxHW = Math.max(4, flatHalf);
+    var rawW = isFinite(s.winW) ? s.winW : 40.2;
+    var hw = clamp(rawW / 2, 4, maxHW);
+    s.winX = 0;
+    var maxH = Math.max(8, Math.min(s.h * 0.58, s.h - r - 14));
+    var legH = clamp(d + 3.2, 5.0, Math.min(7.5, maxH - 2));
+    var y0 = -s.h / 2;
 
-    // Side endpoints: wide freedom from low minimalist pockets (28%) up into top rounded corners (95%)
+    if (!s.winCurve || typeof s.winCurve !== 'object') {
+      s.winCurve = Object.assign({}, WIN_PRESETS[s.winShape] || WIN_PRESETS.arch);
+    }
+    var wc = s.winCurve;
+    var rawU1 = isFinite(wc.u1) ? wc.u1 : 0.06;
+    var rawU2 = isFinite(wc.u2) ? wc.u2 : 0.94;
+    var rawY1 = isFinite(wc.y1) ? wc.y1 : 34.67;
+    var rawY2 = isFinite(wc.y2) ? wc.y2 : 34.67;
+    var uSym = clamp((rawU1 + (1 - rawU2)) * 0.5, 0.0, 0.48);
+    var maxArchCtrlY = Math.max(0, (maxH - legH) / 0.75);
+    var ySym = clamp((rawY1 + rawY2) * 0.5, 0, maxArchCtrlY);
+    wc.u1 = uSym;
+    wc.u2 = 1 - uSym;
+    wc.y1 = ySym;
+    wc.y2 = ySym;
+
+    var winH = legH + 0.75 * ySym;
+    var wm = { enabled: enabled, cx: 0, maxOffset: 0, hw: hw, maxHW: maxHW, h: winH, legH: legH, maxH: maxH, y0: y0 };
+
+    var xL = -hw, xR = hw, span = hw * 2, yLeg = y0 + legH;
+    var winHdl = {
+      w0:  { x: xL, y: y0 },
+      wL:  { x: xL, y: yLeg },
+      wc1: { x: xL + wc.u1 * span, y: yLeg + wc.y1 },
+      wc2: { x: xL + wc.u2 * span, y: yLeg + wc.y2 },
+      wR:  { x: xR, y: yLeg },
+      w3:  { x: xR, y: y0 },
+    };
+
+    var winArch = [];
+    if (enabled) {
+      winArch.push(winHdl.w0, winHdl.wL);
+      for (var wi = 1; wi < 40; wi++) {
+        winArch.push(evalCubic(winHdl.wL, winHdl.wc1, winHdl.wc2, winHdl.wR, wi / 40));
+      }
+      winArch.push(winHdl.wR, winHdl.w3);
+    }
+
+    // Clamp pocket curve handles using the precomputed winArch (zero recursion!)
     var minEndMM = Math.max(s.h * 0.28, r + 10);
     var maxEndMM = Math.max(minEndMM + 6, Math.min(s.h * 0.95, s.h - d - 2.0));
     var minFrac = minEndMM / s.h;
@@ -87,16 +177,12 @@
     s.curve.p0y = clamp(s.curve.p0y, minFrac, maxFrac);
     s.curve.p3y = clamp(s.curve.p3y, minFrac, maxFrac);
 
-    // Horizontal handle bounds: wide travel across the full width; c1 and c2 may cross freely
     var minEdgeX = Math.max(0.10, (d * 2.2) / s.w);
     s.curve.c1x = clamp(s.curve.c1x, minEdgeX, 1 - minEdgeX);
     s.curve.c2x = clamp(s.curve.c2x, minEdgeX, 1 - minEdgeX);
 
-    // Edge entry slope limits: keep corner angles safe & stitches on the pocket while giving
-    // wide vertical range in the middle for dramatic arches, waves, and scoops
     var maxDownSlope = clamp(Math.min(0.88, Math.max(0.8, s.pitch - 1.2) / Math.max(d, 1.5)), 0.35, 0.88);
     var maxUpSlope = 1.25;
-
     var minHandleFrac = 0.05;
     var maxHandleFrac = 1.25;
 
@@ -110,9 +196,6 @@
     var c2Hi = Math.min(maxHandleFrac, s.curve.p3y + (maxUpSlope * dx2) / s.h);
     s.curve.c2y = clamp(s.curve.c2y, c2Lo, Math.max(c2Lo, c2Hi));
 
-    // Ensure the actual Bezier curve stays safely above the thumb cutout (only where it passes over the cutout!)
-    // and inside the card holder's top & bottom bounds
-    var y0 = -s.h / 2;
     var baseMinY = y0 + Math.max(r + 4, s.h * 0.22);
     var maxCurveY = s.h / 2 - 2.5;
     for (var pass = 0; pass < 4; pass++) {
@@ -122,8 +205,8 @@
         var a0 = mt * mt * mt, a1 = 3 * mt * mt * t, a2 = 3 * mt * t * t, a3 = t * t * t;
         var bx = -s.w / 2 + (a1 * s.curve.c1x + a2 * s.curve.c2x + a3) * s.w;
         var by = y0 + (a0 * s.curve.p0y + a1 * s.curve.c1y + a2 * s.curve.c2y + a3 * s.curve.p3y) * s.h;
-        var overWin = wm.enabled && Math.abs(bx - wm.cx) < wm.hw + 4;
-        var reqMinY = overWin ? Math.max(baseMinY, windowTopY(s, clamp(bx, wm.cx - wm.hw, wm.cx + wm.hw)) + 7) : baseMinY;
+        var overWin = enabled && Math.abs(bx) < hw + 4;
+        var reqMinY = overWin ? Math.max(baseMinY, _samplePolyY(winArch, clamp(bx, -hw, hw)) + 7) : baseMinY;
         if (by < reqMinY) { needLift = Math.max(needLift, reqMinY - by); }
         if (by > maxCurveY) { needDrop = Math.max(needDrop, by - maxCurveY); }
       }
@@ -139,6 +222,35 @@
         break;
       }
     }
+
+    var p0 = bodyPerimeterPoint(-1, y0 + s.curve.p0y * s.h, s);
+    var p3 = bodyPerimeterPoint( 1, y0 + s.curve.p3y * s.h, s);
+    var spanX = Math.max(10, p3.x - p0.x);
+    var curveH = {
+      p0: p0,
+      c1: { x: p0.x + s.curve.c1x * spanX, y: y0 + s.curve.c1y * s.h },
+      c2: { x: p0.x + s.curve.c2x * spanX, y: y0 + s.curve.c2y * s.h },
+      p3: p3,
+    };
+
+    var curvePts = [];
+    for (var ci = 0; ci <= 48; ci++) {
+      curvePts.push(evalCubic(curveH.p0, curveH.c1, curveH.c2, curveH.p3, ci / 48));
+    }
+
+    _gData = { wm: wm, winHdl: winHdl, winArch: winArch, curveH: curveH, curvePts: curvePts };
+    _storeGeomKey(s);
+    return _gData;
+  }
+
+  function _ensureGeom(s) {
+    if (s === state && _gData && _geomMatches(s)) { return _gData; }
+    return _buildGeom(s);
+  }
+
+  function clampCurve(s, movedHandle) {
+    _invalidateGeom();
+    _buildGeom(s, movedHandle);
   }
 
   // Point on the left (side=-1) or right (side=+1) body perimeter at height yMM,
@@ -161,17 +273,7 @@
 
   // Convert normalized curve handles to mm coordinates (centered at 0,0; +y is up)
   function curveHandlesMM(s) {
-    clampCurve(s);
-    var y0 = -s.h / 2;
-    var p0 = bodyPerimeterPoint(-1, y0 + s.curve.p0y * s.h, s);
-    var p3 = bodyPerimeterPoint( 1, y0 + s.curve.p3y * s.h, s);
-    var spanX = Math.max(10, p3.x - p0.x);
-    return {
-      p0: p0,
-      c1: { x: p0.x + s.curve.c1x * spanX, y: y0 + s.curve.c1y * s.h },
-      c2: { x: p0.x + s.curve.c2x * spanX, y: y0 + s.curve.c2y * s.h },
-      p3: p3,
-    };
+    return _ensureGeom(s).curveH;
   }
 
   function evalCubic(p0, c1, c2, p3, t) {
@@ -185,27 +287,18 @@
   }
 
   function pocketCurvePoints(s, steps) {
-    var n = steps || 48;
-    var h = curveHandlesMM(s);
-    var pts = [];
-    for (var i = 0; i <= n; i++) {
-      pts.push(evalCubic(h.p0, h.c1, h.c2, h.p3, i / n));
+    var g = _ensureGeom(s);
+    if (!steps || steps === 48) { return g.curvePts; }
+    var h = g.curveH, pts = [];
+    for (var i = 0; i <= steps; i++) {
+      pts.push(evalCubic(h.p0, h.c1, h.c2, h.p3, i / steps));
     }
     return pts;
   }
 
-  // Sample pocket top Y at arbitrary x (mm) by interpolating pocketCurvePoints
+  // Sample pocket top Y at arbitrary x (mm) using cached curve polyline (O(log n), zero allocations)
   function pocketTopY(s, x) {
-    var pts = pocketCurvePoints(s, 48);
-    if (x <= pts[0].x) { return pts[0].y; }
-    for (var i = 1; i < pts.length; i++) {
-      if (x <= pts[i].x) {
-        var a = pts[i - 1], b = pts[i];
-        var dx = b.x - a.x;
-        return dx < 1e-6 ? b.y : a.y + (b.y - a.y) * (x - a.x) / dx;
-      }
-    }
-    return pts[pts.length - 1].y;
+    return _samplePolyY(_ensureGeom(s).curvePts, x);
   }
 
   function arcPoints(cx, cy, r, a0, a1, segs) {
@@ -220,91 +313,38 @@
   // Bottom thumb niche: locked centered base with straight vertical legs past the stitch line
   // and a symmetrically mirrored cubic Bezier top arch (wc1, wc2)
   function windowMetrics(s) {
-    var r = effCornerR(s);
-    var d = clamp(s.inset, 1.5, Math.min(8, s.w / 4));
-    var enabled = s.winShape !== 'none';
-    var flatHalf = Math.max(4, s.w / 2 - r);
-    var maxHW = Math.max(4, flatHalf);
-    var rawW = isFinite(s.winW) ? s.winW : 40.2;
-    var hw = clamp(rawW / 2, 4, maxHW);
-    var cx = 0;
-    s.winX = 0;
-    var maxH = Math.max(8, Math.min(s.h * 0.58, s.h - r - 14));
-    // Fixed vertical base clears the bottom stitch line so stitches always cross a crisp vertical edge
-    var legH = clamp(d + 3.2, 5.0, Math.min(7.5, maxH - 2));
-    var y0 = -s.h / 2;
-
-    if (!s.winCurve || typeof s.winCurve !== 'object') {
-      s.winCurve = Object.assign({}, WIN_PRESETS[s.winShape] || WIN_PRESETS.arch);
-    }
-    var wc = s.winCurve;
-    var rawU1 = isFinite(wc.u1) ? wc.u1 : 0.06;
-    var rawU2 = isFinite(wc.u2) ? wc.u2 : 0.94;
-    var rawY1 = isFinite(wc.y1) ? wc.y1 : 34.67;
-    var rawY2 = isFinite(wc.y2) ? wc.y2 : 34.67;
-
-    // Keep left and right arch handles perfectly mirrored around the vertical center axis
-    var uSym = clamp((rawU1 + (1 - rawU2)) * 0.5, 0.0, 0.48);
-    var maxArchCtrlY = Math.max(0, (maxH - legH) / 0.75);
-    var ySym = clamp((rawY1 + rawY2) * 0.5, 0, maxArchCtrlY);
-    wc.u1 = uSym;
-    wc.u2 = 1 - uSym;
-    wc.y1 = ySym;
-    wc.y2 = ySym;
-
-    var winH = legH + 0.75 * ySym;
-    return { enabled: enabled, cx: cx, maxOffset: 0, hw: hw, maxHW: maxHW, h: winH, legH: legH, maxH: maxH, y0: y0 };
+    return _ensureGeom(s).wm;
   }
 
   function winHandlesMM(s) {
-    var wm = windowMetrics(s);
-    var wc = s.winCurve;
-    var xL = wm.cx - wm.hw, xR = wm.cx + wm.hw, span = wm.hw * 2;
-    var yLeg = wm.y0 + wm.legH;
-    return {
-      w0:  { x: xL, y: wm.y0 },
-      wL:  { x: xL, y: yLeg },
-      wc1: { x: xL + wc.u1 * span, y: yLeg + wc.y1 },
-      wc2: { x: xL + wc.u2 * span, y: yLeg + wc.y2 },
-      wR:  { x: xR, y: yLeg },
-      w3:  { x: xR, y: wm.y0 },
-    };
+    return _ensureGeom(s).winHdl;
   }
 
   // Straight vertical base legs + symmetric cubic Bezier arch from (cx - hw, y0) to (cx + hw, y0)
   function windowArchPoints(s, segs) {
-    var wm = windowMetrics(s);
-    if (!wm.enabled) { return []; }
-    var h = winHandlesMM(s);
-    var n = segs || 40;
-    var pts = [h.w0, h.wL];
-    for (var i = 1; i < n; i++) {
-      pts.push(evalCubic(h.wL, h.wc1, h.wc2, h.wR, i / n));
+    var g = _ensureGeom(s);
+    if (!segs || segs === 40) { return g.winArch; }
+    if (!g.wm.enabled) { return []; }
+    var h = g.winHdl, pts = [h.w0, h.wL];
+    for (var i = 1; i < segs; i++) {
+      pts.push(evalCubic(h.wL, h.wc1, h.wc2, h.wR, i / segs));
     }
     pts.push(h.wR, h.w3);
     return pts;
   }
 
-  // Sample bottom niche arch Y at arbitrary x (mm)
+  // Sample bottom niche arch Y at arbitrary x (mm) using cached arch polyline
   function windowTopY(s, x) {
-    var pts = windowArchPoints(s, 40);
-    if (!pts.length) { return -s.h / 2; }
-    if (x <= pts[0].x) { return pts[0].y; }
-    for (var i = 1; i < pts.length; i++) {
-      if (x <= pts[i].x) {
-        var a = pts[i - 1], b = pts[i];
-        var dx = b.x - a.x;
-        return dx < 1e-6 ? b.y : a.y + (b.y - a.y) * (x - a.x) / dx;
-      }
-    }
-    return pts[pts.length - 1].y;
+    var g = _ensureGeom(s);
+    if (!g.winArch.length) { return -s.h / 2; }
+    return _samplePolyY(g.winArch, x);
   }
 
   // Point-in-window test (mm)
   function inWindowMM(s, x, y) {
-    var wm = windowMetrics(s);
+    var g = _ensureGeom(s), wm = g.wm;
     if (!wm.enabled || Math.abs(x - wm.cx) >= wm.hw || y < wm.y0) { return false; }
-    return y < windowTopY(s, x);
+    return y < _samplePolyY(g.winArch, x);
   }
 
   // Point-in-body test (mm) with small safety margin from outer cut edge

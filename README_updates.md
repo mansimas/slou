@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 19:53] - Fix severe StitchCraft 3D lag - Replace recursive pocketTopY/windowTopY calls with a zero-alloc numeric geometry cache, pre-sample curves in rebuild3D, optimize k2Split loops (skipping side rings), remove O(n^2) concat in k2Geo, and render 3D on demand to eliminate multi-second freezes.
 [2026-12-29 19:50] - Stabilize and center bottom niche - Keep straight vertical base legs clearing the stitch line, lock the bottom niche to center x=0, mirror Bezier handles (wc1, wc2) symmetrically, and add a subtle vertical center axis guide in StitchCraft so shaping the oval stays balanced and centered.
 [2026-12-29 19:43] - Add Bezier handles to bottom niche - Upgrade StitchCraft's bottom thumb niche to a full cubic Bezier arch with two draggable control handles (wc1, wc2) and base width handles (winL, winR) matching the pocket curve UX across 2D, 3D, and 1:1 PDF/SVG.
 [2026-12-29 19:30] - Expand pocket and cutout ranges - Widen StitchCraft pocket endpoint (28%-95%), curve handle, body size, and bottom cutout ranges (8 mm+ width, 6-58 mm height, pointed arch shape, left/right offset with center snap) across all 7 locales while keeping edge corners and stitch clearances safe.

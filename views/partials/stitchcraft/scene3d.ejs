@@ -189,58 +189,73 @@
 
   // ---------- SLOU k2Split & k2Geo (subdivision for realistic card fullness) ----------
   function k2Split(src, need) {
-    var P = Array.prototype.slice.call(src.attributes.position.array);
-    var Nm = Array.prototype.slice.call(src.attributes.normal.array);
-    var U = Array.prototype.slice.call(src.attributes.uv.array);
-    var Cl = Array.prototype.slice.call(src.attributes.color.array);
-    var ix = src.index.array, tris = [];
-    src.groups.forEach(function (g) {
-      for (var i = g.start; i < g.start + g.count; i += 3) {
-        tris.push([ix[i], ix[i + 1], ix[i + 2], g.materialIndex]);
+    var pArr = src.attributes.position.array, nArr = src.attributes.normal.array;
+    var uArr = src.attributes.uv.array, cArr = src.attributes.color.array;
+    var P = new Array(pArr.length), Nm = new Array(nArr.length);
+    var U = new Array(uArr.length), Cl = new Array(cArr.length);
+    var pi;
+    for (pi = 0; pi < pArr.length; pi++) { P[pi] = pArr[pi]; Nm[pi] = nArr[pi]; Cl[pi] = cArr[pi]; }
+    for (pi = 0; pi < uArr.length; pi++) { U[pi] = uArr[pi]; }
+    var ix = src.index.array, tris = [], doneTris = [];
+    var groups = src.groups;
+    for (var gi = 0; gi < groups.length; gi++) {
+      var gr = groups[gi], gEnd = gr.start + gr.count, gMi = gr.materialIndex;
+      for (var i = gr.start; i < gEnd; i += 3) {
+        var i0 = ix[i], i1 = ix[i + 1], i2 = ix[i + 2];
+        var t = [i0, i1, i2, gMi];
+        if (gMi === 1) { doneTris.push(t); } else { tris.push(t); }
       }
-    });
-    for (var round = 0; need && round < 8; round++) {
+    }
+    for (var round = 0; need && round < 8 && tris.length; round++) {
       var stride = P.length / 3, mids = new Map(), any = false;
-      tris.forEach(function (t) {
+      for (var ti = 0; ti < tris.length; ti++) {
+        var tr = tris[ti];
         for (var e = 0; e < 3; e++) {
-          var a = t[e], b = t[(e + 1) % 3];
-          var k = Math.min(a, b) * stride + Math.max(a, b);
+          var a = tr[e], b = tr[e === 2 ? 0 : e + 1];
+          var k = a < b ? a * stride + b : b * stride + a;
           if (mids.has(k)) { continue; }
-          mids.set(k, undefined);
-          if (!need(P[a * 3 + 1], P[b * 3 + 1], P[a * 3], P[b * 3])) { continue; }
+          var a3 = a * 3, b3 = b * 3;
+          if (!need(P[a3 + 1], P[b3 + 1], P[a3], P[b3])) { mids.set(k, -1); continue; }
           var v = P.length / 3;
-          for (var j = 0; j < 3; j++) {
-            P.push((P[a * 3 + j] + P[b * 3 + j]) / 2);
-            Cl.push((Cl[a * 3 + j] + Cl[b * 3 + j]) / 2);
-          }
-          var nx = Nm[a * 3] + Nm[b * 3], ny = Nm[a * 3 + 1] + Nm[b * 3 + 1], nz = Nm[a * 3 + 2] + Nm[b * 3 + 2];
-          var nl = Math.hypot(nx, ny, nz) || 1;
-          Nm.push(nx / nl, ny / nl, nz / nl);
-          U.push((U[a * 2] + U[b * 2]) / 2, (U[a * 2 + 1] + U[b * 2 + 1]) / 2);
+          P.push((P[a3] + P[b3]) * 0.5, (P[a3 + 1] + P[b3 + 1]) * 0.5, (P[a3 + 2] + P[b3 + 2]) * 0.5);
+          Cl.push((Cl[a3] + Cl[b3]) * 0.5, (Cl[a3 + 1] + Cl[b3 + 1]) * 0.5, (Cl[a3 + 2] + Cl[b3 + 2]) * 0.5);
+          var nx = Nm[a3] + Nm[b3], ny = Nm[a3 + 1] + Nm[b3 + 1], nz = Nm[a3 + 2] + Nm[b3 + 2];
+          var inv = 1 / (Math.hypot(nx, ny, nz) || 1);
+          Nm.push(nx * inv, ny * inv, nz * inv);
+          var a2 = a * 2, b2 = b * 2;
+          U.push((U[a2] + U[b2]) * 0.5, (U[a2 + 1] + U[b2 + 1]) * 0.5);
           mids.set(k, v); any = true;
         }
-      });
+      }
       if (!any) { break; }
       var next = [];
-      tris.forEach(function (t) {
-        var m = [0, 1, 2].map(function (e) {
-          var a = t[e], b = t[(e + 1) % 3];
-          return mids.get(Math.min(a, b) * stride + Math.max(a, b));
-        });
-        var c = m.filter(function (q) { return q !== undefined; }).length, g = t[3];
-        if (!c) { next.push(t); return; }
-        var r = 0;
-        if (c === 1) { r = m[0] !== undefined ? 0 : m[1] !== undefined ? 1 : 2; }
-        if (c === 2) { r = m[2] === undefined ? 0 : m[0] === undefined ? 1 : 2; }
-        var A = t[r], B = t[(r + 1) % 3], C = t[(r + 2) % 3];
-        var mab = m[r], mbc = m[(r + 1) % 3], mca = m[(r + 2) % 3];
-        if (c === 1) { next.push([A, mab, C, g], [mab, B, C, g]); }
-        else if (c === 2) { next.push([mab, B, mbc, g], [A, mab, mbc, g], [A, mbc, C, g]); }
-        else { next.push([A, mab, mca, g], [mab, B, mbc, g], [mca, mbc, C, g], [mab, mbc, mca, g]); }
-      });
+      for (ti = 0; ti < tris.length; ti++) {
+        tr = tris[ti];
+        var ta = tr[0], tb = tr[1], tc = tr[2], g = tr[3];
+        var m0 = mids.get(ta < tb ? ta * stride + tb : tb * stride + ta);
+        var m1 = mids.get(tb < tc ? tb * stride + tc : tc * stride + tb);
+        var m2 = mids.get(tc < ta ? tc * stride + ta : ta * stride + tc);
+        var cnt = (m0 >= 0 ? 1 : 0) + (m1 >= 0 ? 1 : 0) + (m2 >= 0 ? 1 : 0);
+        if (!cnt) { doneTris.push(tr); continue; }
+        var A, B, C, mab, mbc, mca;
+        if (cnt === 1) {
+          if (m0 >= 0) { A = ta; B = tb; C = tc; mab = m0; }
+          else if (m1 >= 0) { A = tb; B = tc; C = ta; mab = m1; }
+          else { A = tc; B = ta; C = tb; mab = m2; }
+          next.push([A, mab, C, g], [mab, B, C, g]);
+        } else if (cnt === 2) {
+          if (m2 < 0) { A = ta; B = tb; C = tc; mab = m0; mbc = m1; }
+          else if (m0 < 0) { A = tb; B = tc; C = ta; mab = m1; mbc = m2; }
+          else { A = tc; B = ta; C = tb; mab = m2; mbc = m0; }
+          next.push([mab, B, mbc, g], [A, mab, mbc, g], [A, mbc, C, g]);
+        } else {
+          next.push([ta, m0, m2, g], [m0, tb, m1, g], [m2, m1, tc, g], [m0, m1, m2, g]);
+        }
+      }
       tris = next;
     }
-    return { P: P, Nm: Nm, U: U, Cl: Cl, tris: tris };
+    for (var di = 0; di < tris.length; di++) { doneTris.push(tris[di]); }
+    return { P: P, Nm: Nm, U: U, Cl: Cl, tris: doneTris };
   }
 
   function k2Geo(d) {
@@ -251,7 +266,10 @@
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(d.Nm, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(d.U, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(d.Cl, 3));
-    byMat.forEach(function (list, mi) { geo.addGroup(idx.length, list.length, mi); idx = idx.concat(list); });
+    byMat.forEach(function (list, mi) {
+      geo.addGroup(idx.length, list.length, mi);
+      for (var ii = 0; ii < list.length; ii++) { idx.push(list[ii]); }
+    });
     geo.setIndex(idx);
     geo.computeBoundingSphere();
     return geo;
@@ -749,6 +767,22 @@
     var wm = windowMetrics(state);
     var wcxCM = wm.cx * 0.1, whwCM = wm.hw * 0.1, wyCM = wm.y0 * 0.1;
 
+    // Pre-cache pocket curve lookup in cm for zero-overhead vertex & fill sampling
+    var curvePts = pocketCurvePoints(state, 48);
+    var cLen = curvePts.length;
+    function topYCM(xCM) {
+      var xMM = xCM * 10;
+      if (xMM <= curvePts[0].x) { return curvePts[0].y * 0.1; }
+      if (xMM >= curvePts[cLen - 1].x) { return curvePts[cLen - 1].y * 0.1; }
+      var lo = 0, hi = cLen - 1;
+      while (hi - lo > 1) {
+        var mid = (lo + hi) >> 1;
+        if (curvePts[mid].x <= xMM) { lo = mid; } else { hi = mid; }
+      }
+      var a = curvePts[lo], b = curvePts[hi], dx = b.x - a.x;
+      return (dx < 1e-6 ? b.y : a.y + (b.y - a.y) * (xMM - a.x) / dx) * 0.1;
+    }
+
     // SLOU fuller() - 0.76 mm seated bank card fullness + gentle unsewn top opening
     var cardHalf = 0.076 / 2;
     var xs0 = Math.max(0.6, hwCM - insetCM - 0.1);
@@ -762,7 +796,7 @@
       return ease((xs0 - Math.abs(x)) / sideEase) * ease((y - bottom) / bottomEase);
     }
     function cardFill(x, y) {
-      var aboveSeam = y - (pocketTopY(state, x * 10) * 0.1 + 0.1);
+      var aboveSeam = y - (topYCM(x) + 0.1);
       var highSide = ease(1 - (xs0 - x) / 1.2);
       var gradual = ease(aboveSeam / 6);
       var mouth = gradual + (ease(aboveSeam / 1.2) - gradual) * highSide;
@@ -778,14 +812,14 @@
     buildStitches3D(seam, bT, pT, crossings, cardHalf, cardFill, pocketFill);
 
     function bodyStack(p) {
-      var topCM = pocketTopY(state, p.x * 10) * 0.1;
+      var topCM = topYCM(p.x);
       return 1 - ease((p.y - topCM) / 0.12);
     }
     function stackTop(p) {
       return (wm.enabled && Math.abs(p.x - wcxCM) < whwCM && p.y < wyCM + 0.02) ? bT : halfStack;
     }
     function pocketStack(p) {
-      var topCM = pocketTopY(state, p.x * 10) * 0.1;
+      var topCM = topYCM(p.x);
       return (!inBodyMM(state, p.x * 10, p.y * 10, 0.25) || p.y < topCM - 0.15) ? 1 : 0;
     }
     function frontStack(p) {
@@ -824,9 +858,10 @@
 
     function fuller(mesh, amt, fillFn) {
       var d = k2Split(mesh.geometry, function (ya, yb, xa, xb) {
-        var insideSeams = Math.min(xa, xb) < xs0 && Math.max(xa, xb) > -xs0;
-        var reachesOpening = Math.max(ya, yb) > pocketTopY(state, Math.min(xa, xb) * 10) * 0.1 + 0.1;
-        return (insideSeams || reachesOpening) && Math.max(ya, yb) > yb0 && Math.hypot(xa - xb, ya - yb) > 0.32;
+        var insideSeams = (xa < xs0 || xb < xs0) && (xa > -xs0 || xb > -xs0);
+        var maxY = ya > yb ? ya : yb;
+        var reachesOpening = maxY > topYCM(xa < xb ? xa : xb) + 0.1;
+        return (insideSeams || reachesOpening) && maxY > yb0 && Math.hypot(xa - xb, ya - yb) > 0.32;
       });
       for (var v = 0; v < d.P.length / 3; v++) {
         var x = d.P[v * 3], y = d.P[v * 3 + 1], f = fillFn(x, y);
@@ -852,15 +887,18 @@
     productGroup.add(fuller(leatherPiece(backPockPts, pT, -zp, pocketStack, [pocketFleshMat, pocketEdgeMat, pocketBackMat], pocketEdgeCol, halfStack, stackTop, pocketDent(-1), pocketRamp(-1)), -cardHalf, pocketFill));
   }
 
+  var needsRender = true;
+  controls.addEventListener('change', function () { needsRender = true; });
+
   var rebuildTimer = null;
   function scheduleRebuild3D(immediate) {
     if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = null; }
-    if (immediate) { rebuild3D(); return; }
-    rebuildTimer = setTimeout(rebuild3D, 90);
+    if (immediate) { rebuild3D(); needsRender = true; return; }
+    rebuildTimer = setTimeout(function () { rebuild3D(); needsRender = true; }, 60);
   }
 
   onUpdate(function (source) {
-    if (source === 'color') { rebuild3D(); return; }
+    if (source === 'color') { rebuild3D(); needsRender = true; return; }
     if (source === 'drag' || source === 'range') { scheduleRebuild3D(false); }
     else { scheduleRebuild3D(true); }
   });
@@ -871,13 +909,17 @@
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    needsRender = true;
   }
   window.addEventListener('resize', resize3D);
   resize3D();
   rebuild3D();
+  needsRender = true;
 
   (function animate() {
     requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
+    if (controls.update() || needsRender) {
+      needsRender = false;
+      renderer.render(scene, camera);
+    }
   })();
