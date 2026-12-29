@@ -343,15 +343,25 @@
 
       var s = stackFn(p), ex = rampFn ? rampFn(p) : 0;
       var det = n1.x * n2.y - n1.y * n2.x;
-      var corner = n1.dot(n2) < Math.cos(Math.PI / 6) && Math.abs(det) > 0.15;
+      // Only use exact edge-intersection miter on safe convex corners (det >= 0.35);
+      // concave kinks and very acute corners fall back to a clamped inward bisector so no spikes can protrude
+      var corner = n1.dot(n2) < Math.cos(Math.PI / 6) && det >= 0.35;
       var sA = corner ? stackFn(a) : s, sB = corner ? stackFn(b) : s;
 
       function setIn(zz, d) {
-        if (!corner) { return new THREE.Vector2(p.x - nb.x * d * miter, p.y - nb.y * d * miter); }
+        if (!corner) {
+          var md = Math.min(miter, 1.4);
+          return new THREE.Vector2(p.x - nb.x * d * md, p.y - nb.y * d * md);
+        }
         var extra = d - inset(zz, s, ex);
         var dA = inset(zz, sA, ex) + extra;
         var dB = inset(zz, sB, ex) + extra;
-        return new THREE.Vector2(p.x - (dA * n2.y - n1.y * dB) / det, p.y - (n1.x * dB - dA * n2.x) / det);
+        var ox = -(dA * n2.y - n1.y * dB) / det;
+        var oy = -(n1.x * dB - dA * n2.x) / det;
+        var maxOff = Math.max(Math.abs(dA), Math.abs(dB), Math.abs(d)) * 1.45;
+        var len = Math.hypot(ox, oy);
+        if (len > maxOff && len > 1e-6) { ox *= maxOff / len; oy *= maxOff / len; }
+        return new THREE.Vector2(p.x + ox, p.y + oy);
       }
 
       var ring = [];

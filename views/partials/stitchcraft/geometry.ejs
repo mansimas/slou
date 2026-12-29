@@ -257,26 +257,33 @@
       if (topR < targetR) { defR = targetR - topR; }
     }
     if (defL > 0.02 || defR > 0.02) {
+      var spanL = Math.max(0.5, xStL - p0.x);
+      var spanR = Math.max(0.5, p3.x - xStR);
       for (var li = 1; li < curvePts.length - 1; li++) {
-        var cp = curvePts[li], lift = 0;
+        var cp = curvePts[li], yNew = cp.y, lift = 0;
         if (defL > 0.02) {
           var distL = cp.x - p0.x;
-          if (distL > 0 && distL <= d) {
-            lift += defL * _easeLift(distL / Math.max(0.5, xStL - p0.x));
-          } else if (distL > d && distL < d + fadeW) {
-            lift += defL * _easeLift(1 - (distL - d) / fadeW);
+          if (distL > 0 && distL <= spanL) {
+            var floorL = p0.y - maxDrop * (distL / spanL);
+            if (yNew < floorL) { yNew = floorL; }
+          } else if (distL > spanL && distL < spanL + fadeW) {
+            lift += defL * _easeLift(1 - (distL - spanL) / fadeW);
           }
         }
         if (defR > 0.02) {
           var distR = p3.x - cp.x;
-          if (distR > 0 && distR <= d) {
-            lift += defR * _easeLift(distR / Math.max(0.5, p3.x - xStR));
-          } else if (distR > d && distR < d + fadeW) {
-            lift += defR * _easeLift(1 - (distR - d) / fadeW);
+          if (distR > 0 && distR <= spanR) {
+            var floorR = p3.y - maxDrop * (distR / spanR);
+            if (yNew < floorR) { yNew = floorR; }
+          } else if (distR > spanR && distR < spanR + fadeW) {
+            lift += defR * _easeLift(1 - (distR - spanR) / fadeW);
           }
         }
-        if (lift > 0) {
-          curvePts[li] = { x: cp.x, y: Math.min(maxYAllowed, cp.y + lift) };
+        if (lift > 0 || yNew !== cp.y) {
+          var capY = maxYAllowed;
+          if (defL > 0.02 && cp.x - p0.x < spanL + fadeW) { capY = Math.min(capY, p0.y); }
+          if (defR > 0.02 && p3.x - cp.x < spanR + fadeW) { capY = Math.min(capY, p3.y); }
+          curvePts[li] = { x: cp.x, y: Math.min(capY, yNew + lift) };
         }
       }
     }
