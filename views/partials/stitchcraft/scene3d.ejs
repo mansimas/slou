@@ -141,29 +141,18 @@
     return new THREE.CanvasTexture(c);
   })();
 
-  // SLOU waxed braided thread ply-twist maps (color shading + bump)
-  var threadMaps = (function () {
-    var w = 128, h = 128;
-    var cc = document.createElement('canvas'); cc.width = w; cc.height = h;
-    var bc = document.createElement('canvas'); bc.width = w; bc.height = h;
-    var cg = cc.getContext('2d'), bg = bc.getContext('2d');
-    cg.fillStyle = '#dcdcdc'; cg.fillRect(0, 0, w, h);
-    bg.fillStyle = '#808080'; bg.fillRect(0, 0, w, h);
-    for (var y = -h; y < h * 2; y += 22) {
-      cg.strokeStyle = 'rgba(255,255,255,0.22)'; cg.lineWidth = 8;
-      cg.beginPath(); cg.moveTo(0, y); cg.lineTo(w, y + 64); cg.stroke();
-      cg.strokeStyle = 'rgba(0,0,0,0.22)'; cg.lineWidth = 3;
-      cg.beginPath(); cg.moveTo(0, y + 10); cg.lineTo(w, y + 74); cg.stroke();
-
-      bg.strokeStyle = '#d4d4d4'; bg.lineWidth = 9;
-      bg.beginPath(); bg.moveTo(0, y); bg.lineTo(w, y + 64); bg.stroke();
-      bg.strokeStyle = '#383838'; bg.lineWidth = 4;
-      bg.beginPath(); bg.moveTo(0, y + 10); bg.lineTo(w, y + 74); bg.stroke();
-    }
-    var ct = new THREE.CanvasTexture(cc), bt = new THREE.CanvasTexture(bc);
-    ct.colorSpace = THREE.SRGBColorSpace;
-    ct.wrapS = ct.wrapT = bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
-    return { col: ct, bump: bt };
+  // Exact /editor twisted waxed thread ply map (white base, subtle diagonal plies)
+  var plyTex = (function () {
+    var c = document.createElement('canvas'); c.width = 48; c.height = 48;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 48, 48);
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 5;
+    for (var k = -48; k < 96; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 48, 48); g.stroke(); }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1.2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   })();
 
   // ---------- SLOU Materials ----------
@@ -179,10 +168,10 @@
   var pocketEdgeMat = burnished();
   var threadMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(state.threadColor),
-    map: threadMaps.col, bumpMap: threadMaps.bump, bumpScale: 0.04,
-    roughness: 0.68, metalness: 0.0,
+    map: plyTex, bumpMap: plyTex, bumpScale: 0.25,
+    roughness: 0.5, metalness: 0.0,
   });
-  var holeMat = new THREE.MeshStandardMaterial({ color: 0x140e0a, roughness: 0.96, side: THREE.DoubleSide });
+  var holeMat = new THREE.MeshStandardMaterial({ color: 0x120b06, roughness: 0.9, side: THREE.DoubleSide });
   var dimpleMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, alphaMap: slitAlpha, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
 
   var productGroup = new THREE.Group();
@@ -483,9 +472,15 @@
     }
 
     function slitDir(tx, ty, side) {
-      var a = Math.atan2(ty, tx) + side * (Math.PI / 4);
-      return { x: Math.cos(a) * slantScale, y: Math.sin(a) * slantScale };
+      var a = side * (Math.PI / 4), c = Math.cos(a), s = Math.sin(a);
+      return { x: (tx * c - ty * s) * slantScale, y: (tx * s + ty * c) * slantScale };
     }
+
+    var chords = [];
+    for (var ci0 = 0; ci0 < n - 1; ci0++) {
+      chords.push(new THREE.Vector2(holes[ci0 + 1].x - holes[ci0].x, holes[ci0 + 1].y - holes[ci0].y).normalize());
+    }
+    chords.push(chords[chords.length - 1]);
 
     var holeInst = new THREE.InstancedMesh(holeGeo, holeMat, n * 2);
     var dimpleInst = new THREE.InstancedMesh(dimpleGeo, dimpleMat, n * 2);
@@ -495,25 +490,29 @@
     for (var i = 0; i < n; i++) {
       var h = holes[i];
       var hx = h.x * 0.1, hy = h.y * 0.1;
-      var baseAng = Math.atan2(h.ty, h.tx) - Math.PI / 2;
-      var slitAng = style === 'round' ? 0 : Math.PI / 4;
+      var chPrev = i === 0 ? chords[0] : chords[i - 1];
+      var dh = chPrev.clone().add(chords[i]).normalize();
 
-      var zF = faceZ(hx, hy, 1) + 0.0025;
-      dummy.position.set(hx, hy, zF);
-      dummy.rotation.set(0, 0, baseAng + slitAng);
+      var shF = slitDir(dh.x, dh.y, 1);
+      var angF = style === 'round' ? 0 : Math.atan2(shF.y, shF.x) - Math.PI / 2;
+      var zF = faceZ(hx, hy, 1);
+      dummy.position.set(hx, hy, zF + 0.004);
+      dummy.rotation.set(0, 0, angF);
       dummy.updateMatrix();
       holeInst.setMatrixAt(hIdx, dummy.matrix);
-      dummy.position.set(hx, hy, zF - 0.001);
+      dummy.position.set(hx, hy, zF + 0.002);
       dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       dimpleInst.setMatrixAt(hIdx++, dummy.matrix);
 
-      var zB = faceZ(hx, hy, -1) - 0.0025;
-      dummy.position.set(hx, hy, zB);
-      dummy.rotation.set(0, 0, baseAng - slitAng);
+      var shB = slitDir(dh.x, dh.y, -1);
+      var angB = style === 'round' ? 0 : Math.atan2(shB.y, shB.x) - Math.PI / 2;
+      var zB = faceZ(hx, hy, -1);
+      dummy.position.set(hx, hy, zB - 0.004);
+      dummy.rotation.set(0, 0, angB);
       dummy.updateMatrix();
       holeInst.setMatrixAt(hIdx, dummy.matrix);
-      dummy.position.set(hx, hy, zB + 0.001);
+      dummy.position.set(hx, hy, zB - 0.002);
       dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       dimpleInst.setMatrixAt(hIdx++, dummy.matrix);
@@ -638,8 +637,11 @@
 
       [1, -1].forEach(function (side) {
         var sl = slitDir(chord.x, chord.y, side);
-        var fa = new THREE.Vector3(a.x * 0.1 - sl.x * slitHalf, a.y * 0.1 - sl.y * slitHalf, 0);
-        var tb = new THREE.Vector3(b.x * 0.1 + sl.x * slitHalf, b.y * 0.1 + sl.y * slitHalf, 0);
+        // Exact /editor rule: run between the INNER tips of two consecutive slits
+        // (`a + sl * slitHalf` -> `b - sl * slitHalf`) so stitches sit cleanly
+        // between holes with the authentic ~13 deg saddle-stitch slant.
+        var fa = new THREE.Vector3(a.x * 0.1 + sl.x * slitHalf, a.y * 0.1 + sl.y * slitHalf, 0);
+        var tb = new THREE.Vector3(b.x * 0.1 - sl.x * slitHalf, b.y * 0.1 - sl.y * slitHalf, 0);
         var za = faceZ(a.x * 0.1, a.y * 0.1, side);
         var zb = faceZ(b.x * 0.1, b.y * 0.1, side);
         if (isEnd) {

@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 14:55] - Fix StitchCraft saddle stitch slant - Fix inverted slit-tip signs in StitchCraft buildStitches3D() so stitches run between inner slit tips with authentic ~13 deg saddle-stitch slant, exact /editor plyTex waxed sheen, and averaged hole angles matching /editor.
 [2026-12-29 14:52] - Port full SLOU 3D techniques - Bring /editor's complete Card Holder Nr. 1 3D techniques into StitchCraft: diving-end waxed stitchGeo, tight bent over-the-edge stitches, converged layPair backstitches, pocketDent and pocketRamp leather compression, braided thread ply maps, and fuller() seated-card relief.
 [2026-12-29 14:48] - Center StitchCraft 3D front view - Set the StitchCraft 3D camera straight-on at (0, 0, 18.5) and disable auto-rotate so the right-hand 3D preview opens facing the front cleanly without tilting.
 [2026-12-29 14:46] - Match Card Holder Nr 1 - Upgrade StitchCraft to replicate SLOU Card Holder Nr. 1 faithfully with its bottom thumb window, natural veg-tan leather texture, debossed SLOU stamp, burnished domed stack edges with glue lines, and stepped 3D saddle stitch across window and pocket edges.
