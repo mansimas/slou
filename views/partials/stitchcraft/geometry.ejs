@@ -13,6 +13,13 @@
     straight: { p0y: 0.68, c1x: 0.33, c1y: 0.68, c2x: 0.67, c2y: 0.68, p3y: 0.68 },
   };
 
+  var WIN_PRESETS = {
+    arch:    { u1: 0.02, y1: 42.7, u2: 0.98, y2: 42.7 },
+    round:   { u1: 0.16, y1: 42.7, u2: 0.84, y2: 42.7 },
+    pointed: { u1: 0.38, y1: 42.7, u2: 0.62, y2: 42.7 },
+    square:  { u1: 0.00, y1: 46.0, u2: 1.00, y2: 46.0 },
+  };
+
   function defaultState() {
     return {
       w: 70,
@@ -34,6 +41,7 @@
       winW: 40.2,
       winH: 32.0,
       winX: 0,
+      winCurve: Object.assign({}, WIN_PRESETS.arch),
       extraHoles: [],
       removedHoles: [],
     };
@@ -46,6 +54,8 @@
     if (saved && typeof saved === 'object') {
       Object.assign(state, saved);
       if (saved.curve) { state.curve = Object.assign({}, CURVE_PRESETS.slanted, saved.curve); }
+      if (saved.winCurve) { state.winCurve = Object.assign({}, WIN_PRESETS.arch, saved.winCurve); }
+      else { state.winCurve = Object.assign({}, WIN_PRESETS[state.winShape] || WIN_PRESETS.arch); }
       if (!Array.isArray(state.extraHoles)) { state.extraHoles = []; }
       if (!Array.isArray(state.removedHoles)) { state.removedHoles = []; }
     }
@@ -103,7 +113,6 @@
     // Ensure the actual Bezier curve stays safely above the thumb cutout (only where it passes over the cutout!)
     // and inside the card holder's top & bottom bounds
     var y0 = -s.h / 2;
-    var winClearY = wm.enabled ? (wm.y0 + wm.h + 7) : (y0 + r + 6);
     var baseMinY = y0 + Math.max(r + 4, s.h * 0.22);
     var maxCurveY = s.h / 2 - 2.5;
     for (var pass = 0; pass < 4; pass++) {
@@ -113,8 +122,8 @@
         var a0 = mt * mt * mt, a1 = 3 * mt * mt * t, a2 = 3 * mt * t * t, a3 = t * t * t;
         var bx = -s.w / 2 + (a1 * s.curve.c1x + a2 * s.curve.c2x + a3) * s.w;
         var by = y0 + (a0 * s.curve.p0y + a1 * s.curve.c1y + a2 * s.curve.c2y + a3 * s.curve.p3y) * s.h;
-        var overWin = wm.enabled && Math.abs(bx - wm.cx) < wm.hw + 5;
-        var reqMinY = overWin ? winClearY : baseMinY;
+        var overWin = wm.enabled && Math.abs(bx - wm.cx) < wm.hw + 4;
+        var reqMinY = overWin ? Math.max(baseMinY, windowTopY(s, clamp(bx, wm.cx - wm.hw, wm.cx + wm.hw)) + 7) : baseMinY;
         if (by < reqMinY) { needLift = Math.max(needLift, reqMinY - by); }
         if (by > maxCurveY) { needDrop = Math.max(needDrop, by - maxCurveY); }
       }
@@ -208,8 +217,7 @@
     return pts;
   }
 
-  // Card Holder Nr. 1 bottom thumb window (customizable width, height, horizontal offset, shape, or disabled)
-  var WIN_FULL_MAP = { arch: 2.3, round: 1.7, pointed: 1.15, square: 3.8 };
+  // Bottom thumb niche: cubic Bezier arch with two draggable control points (wc1, wc2)
   function windowMetrics(s) {
     var r = effCornerR(s);
     var enabled = s.winShape !== 'none';
@@ -220,42 +228,79 @@
     var maxOffset = Math.max(0, flatHalf - hw);
     var cx = clamp(isFinite(s.winX) ? s.winX : 0, -maxOffset, maxOffset);
     var maxH = Math.max(8, Math.min(s.h * 0.58, s.h - r - 14));
-    var rawH = isFinite(s.winH) ? s.winH : 32.0;
-    var winH = clamp(rawH, 6, maxH);
-    var winTop = Math.min(winH * 0.85, Math.max(4, winH - 1.5));
-    var full = WIN_FULL_MAP[s.winShape] || 2.3;
     var y0 = -s.h / 2;
-    return { enabled: enabled, cx: cx, maxOffset: maxOffset, hw: hw, maxHW: maxHW, h: winH, maxH: maxH, top: winTop, y0: y0, full: full };
+
+    if (!s.winCurve || typeof s.winCurve !== 'object') {
+      s.winCurve = Object.assign({}, WIN_PRESETS[s.winShape] || WIN_PRESETS.arch);
+    }
+    var wc = s.winCurve;
+    wc.u1 = clamp(isFinite(wc.u1) ? wc.u1 : 0.02, 0.0, 1.0);
+    wc.u2 = clamp(isFinite(wc.u2) ? wc.u2 : 0.98, 0.0, 1.0);
+    var maxCtrlY = maxH * 1.45;
+    wc.y1 = clamp(isFinite(wc.y1) ? wc.y1 : 42.7, 4, maxCtrlY);
+    wc.y2 = clamp(isFinite(wc.y2) ? wc.y2 : 42.7, 4, maxCtrlY);
+
+    // Measure actual Bezier peak height and gently scale down if it exceeds maxH
+    var peakH = 0;
+    for (var ti = 1; ti < 24; ti++) {
+      var t = ti / 24, mt = 1 - t;
+      var yh = 3 * mt * mt * t * wc.y1 + 3 * mt * t * t * wc.y2;
+      if (yh > peakH) { peakH = yh; }
+    }
+    if (peakH > maxH && peakH > 1e-4) {
+      var sc = maxH / peakH;
+      wc.y1 *= sc; wc.y2 *= sc;
+      peakH = maxH;
+    }
+    var winH = Math.max(6, peakH);
+    return { enabled: enabled, cx: cx, maxOffset: maxOffset, hw: hw, maxHW: maxHW, h: winH, maxH: maxH, y0: y0 };
   }
 
-  // Superellipse arch points from left foot (cx - hw, y0) up, over, down to right foot (cx + hw, y0)
+  function winHandlesMM(s) {
+    var wm = windowMetrics(s);
+    var wc = s.winCurve;
+    var xL = wm.cx - wm.hw, span = wm.hw * 2;
+    return {
+      w0:  { x: xL, y: wm.y0 },
+      wc1: { x: xL + wc.u1 * span, y: wm.y0 + wc.y1 },
+      wc2: { x: xL + wc.u2 * span, y: wm.y0 + wc.y2 },
+      w3:  { x: wm.cx + wm.hw, y: wm.y0 },
+    };
+  }
+
+  // Cubic Bezier arch points from left foot (cx - hw, y0) up, over, down to right foot (cx + hw, y0)
   function windowArchPoints(s, segs) {
     var wm = windowMetrics(s);
     if (!wm.enabled) { return []; }
+    var h = winHandlesMM(s);
     var n = segs || 40;
-    var topY = wm.y0 + wm.h;
-    var pts = [{ x: wm.cx - wm.hw, y: wm.y0 }, { x: wm.cx - wm.hw, y: topY - wm.top }];
-    for (var i = 1; i <= n; i++) {
-      var a = Math.PI * (1 - i / n);
-      var c = Math.cos(a), sn = Math.sin(a);
-      pts.push({
-        x: wm.cx + wm.hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / wm.full),
-        y: topY - wm.top + wm.top * Math.pow(sn, 2 / wm.full),
-      });
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      pts.push(evalCubic(h.w0, h.wc1, h.wc2, h.w3, i / n));
     }
-    pts.push({ x: wm.cx + wm.hw, y: wm.y0 });
     return pts;
+  }
+
+  // Sample bottom niche arch Y at arbitrary x (mm)
+  function windowTopY(s, x) {
+    var pts = windowArchPoints(s, 40);
+    if (!pts.length) { return -s.h / 2; }
+    if (x <= pts[0].x) { return pts[0].y; }
+    for (var i = 1; i < pts.length; i++) {
+      if (x <= pts[i].x) {
+        var a = pts[i - 1], b = pts[i];
+        var dx = b.x - a.x;
+        return dx < 1e-6 ? b.y : a.y + (b.y - a.y) * (x - a.x) / dx;
+      }
+    }
+    return pts[pts.length - 1].y;
   }
 
   // Point-in-window test (mm)
   function inWindowMM(s, x, y) {
     var wm = windowMetrics(s);
-    if (!wm.enabled) { return false; }
-    if (Math.abs(x - wm.cx) >= wm.hw || y > wm.y0 + wm.h) { return false; }
-    if (y <= wm.y0 + wm.h - wm.top) { return true; }
-    var nx = Math.abs(x - wm.cx) / wm.hw;
-    var ny = (y - (wm.y0 + wm.h - wm.top)) / wm.top;
-    return Math.pow(nx, wm.full) + Math.pow(ny, wm.full) < 1.0;
+    if (!wm.enabled || Math.abs(x - wm.cx) >= wm.hw || y < wm.y0) { return false; }
+    return y < windowTopY(s, x);
   }
 
   // Point-in-body test (mm) with small safety margin from outer cut edge

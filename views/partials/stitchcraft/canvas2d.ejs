@@ -199,9 +199,26 @@
     ];
     var wm2d = windowMetrics(state);
     if (wm2d.enabled) {
+      var wh = winHandlesMM(state);
+      // Dashed Bezier tangent arms for the bottom niche (matching the pocket curve style)
+      gCtrl.appendChild(svgEl('line', {
+        x1: wh.w0.x, y1: -wh.w0.y, x2: wh.wc1.x, y2: -wh.wc1.y,
+        stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
+      }));
+      gCtrl.appendChild(svgEl('line', {
+        x1: wh.w3.x, y1: -wh.w3.y, x2: wh.wc2.x, y2: -wh.wc2.y,
+        stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
+      }));
+      var archPts = windowArchPoints(state, 40);
+      gCtrl.appendChild(svgEl('path', {
+        d: ptsToPath(archPts, false),
+        fill: 'none', stroke: '#b55228', 'stroke-width': '0.95', 'stroke-linecap': 'round',
+      }));
       hList.push(
-        { id: 'winH', pt: { x: wm2d.cx, y: wm2d.y0 + wm2d.h }, anchor: false },
-        { id: 'winW', pt: { x: wm2d.cx + wm2d.hw, y: wm2d.y0 + wm2d.h * 0.35 }, anchor: false }
+        { id: 'winL', pt: wh.w0, anchor: true },
+        { id: 'wc1',  pt: wh.wc1, anchor: false },
+        { id: 'wc2',  pt: wh.wc2, anchor: false },
+        { id: 'winR', pt: wh.w3, anchor: true }
       );
     }
     hList.forEach(function (item) {
@@ -408,14 +425,17 @@
     }
     if (!activeHandle) { return; }
     var p = clientToMM(ev);
-    if (activeHandle === 'winH' || activeHandle === 'winW') {
+    if (activeHandle === 'winL' || activeHandle === 'winR' || activeHandle === 'wc1' || activeHandle === 'wc2') {
       var wmNow = windowMetrics(state);
-      if (activeHandle === 'winH') {
-        state.winH = Math.round(clamp(p.y - wmNow.y0, 6, wmNow.maxH));
-        var rawX = clamp(p.x, -wmNow.maxOffset, wmNow.maxOffset);
-        state.winX = Math.abs(rawX) < 2.5 ? 0 : +rawX.toFixed(1);
-      } else {
+      if (activeHandle === 'winL' || activeHandle === 'winR') {
         state.winW = snapWinWidthToStitches(state, Math.abs(p.x - wmNow.cx) * 2);
+      } else {
+        var spanW = Math.max(4, wmNow.hw * 2);
+        var uW = clamp((p.x - (wmNow.cx - wmNow.hw)) / spanW, 0.0, 1.0);
+        var yW = clamp(p.y - wmNow.y0, 4, wmNow.maxH * 1.45);
+        if (activeHandle === 'wc1') { state.winCurve.u1 = uW; state.winCurve.y1 = yW; }
+        else { state.winCurve.u2 = uW; state.winCurve.y2 = yW; }
+        state.winShape = 'custom';
       }
       syncWinControls();
       notify('drag', activeHandle);
@@ -608,7 +628,15 @@
   document.getElementById('scWinChips').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-win]');
     if (!b) { return; }
-    state.winShape = b.getAttribute('data-win');
+    var sh = b.getAttribute('data-win');
+    state.winShape = sh;
+    if (WIN_PRESETS[sh]) {
+      var curH = windowMetrics(state).h;
+      var pBase = WIN_PRESETS[sh];
+      var basePeak = 0.75 * pBase.y1;
+      var sc = basePeak > 1 ? (curH / basePeak) : 1;
+      state.winCurve = { u1: pBase.u1, y1: pBase.y1 * sc, u2: pBase.u2, y2: pBase.y2 * sc };
+    }
     syncWinControls();
     notify('ui');
   });
@@ -619,7 +647,18 @@
     notify('range');
   });
   elWinW.addEventListener('change', function () { notify('ui'); });
-  bindRange(elWinH, 'winH', elWinHVal, ' mm', 0);
+
+  elWinH.addEventListener('input', function () {
+    var targetH = parseFloat(elWinH.value);
+    var curH = Math.max(1, windowMetrics(state).h);
+    var scale = targetH / curH;
+    state.winCurve.y1 *= scale;
+    state.winCurve.y2 *= scale;
+    state.winH = targetH;
+    elWinHVal.textContent = Math.round(targetH) + ' mm';
+    notify('range');
+  });
+  elWinH.addEventListener('change', function () { notify('ui'); });
 
   document.getElementById('scPaperChips').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-paper]');
