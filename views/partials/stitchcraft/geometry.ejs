@@ -426,6 +426,35 @@
     return { holes: holes, autoHoles: autoHoles, extraHoles: extraHoles, poly: poly, totalLen: totalLen, actualPitch: actualPitch };
   }
 
+  // Snap a desired bottom cutout width (mm) to the most favorable position right between
+  // bottom stitch holes on both left and right sides so stitches step cleanly over the cutout
+  function snapWinWidthToStitches(s, desiredW) {
+    var wm = windowMetrics(s);
+    var desiredHW = clamp(desiredW / 2, 7, wm.maxHW);
+    var seam = computeStitchHoles(s);
+    var hh = s.h / 2, r = effCornerR(s);
+    var bot = seam.autoHoles.filter(function (h) { return !h.removed && h.y < -hh + r + 2; });
+    if (bot.length < 2) { return +(desiredHW * 2).toFixed(1); }
+
+    var span = Math.max(2.0, s.pitch * 0.55);
+    var lo = Math.max(7, desiredHW - span);
+    var hi = Math.min(wm.maxHW, desiredHW + span);
+    var bestHW = desiredHW, bestScore = -1e9;
+
+    for (var hw = lo; hw <= hi + 1e-4; hw += 0.05) {
+      var cL = 1e9, cR = 1e9;
+      for (var i = 0; i < bot.length; i++) {
+        var dL = Math.abs(-hw - bot[i].x);
+        var dR = Math.abs( hw - bot[i].x);
+        if (dL < cL) { cL = dL; }
+        if (dR < cR) { cR = dR; }
+      }
+      var score = Math.min(cL, cR) * 10 + (cL + cR) * 0.5 - Math.abs(hw - desiredHW) * 0.08;
+      if (score > bestScore) { bestScore = score; bestHW = hw; }
+    }
+    return +(bestHW * 2).toFixed(1);
+  }
+
   // Event bus between UI, 2D canvas, 3D scene, and exporters
   var listeners = [];
   function onUpdate(fn) { listeners.push(fn); }

@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 19:20] - Snap bottom cutout between stitches - Add snapWinWidthToStitches() in StitchCraft geometry.ejs and wire it to both the 2D width handle and width slider so the bottom cutout edges always stop cleanly mid-way between bottom stitch holes on both sides.
 [2026-12-29 19:18] - Make bottom thumb cutout adjustable - Add shape presets (arch, round, wide U, none), width/height sliders, and interactive 2D drag handles for StitchCraft's bottom thumb cutout across all 7 locales, updating 2D, 3D, and 1:1 PDF/SVG output live.
 [2026-12-29 19:09] - Clean leftover stitches lowering pocket - Absorb manual StitchCraft holes covered by the auto seam and trim stray side-rail manual holes above p0/p3 when pulling a pocket corner downward in canvas2d.ejs so old stitches never stay behind above the lowered pocket.
 [2026-12-29 19:03] - Expand StitchCraft curve shaping range - Widen c1/c2 horizontal travel across the full pocket width without blocking at the center, raise maxUpSlope to 0.85, and check actual Bezier clearance in geometry.ejs so users can freely sculpt arches, waves, and dips while keeping corners and stitches safe.

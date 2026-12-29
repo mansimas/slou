@@ -413,7 +413,7 @@
       if (activeHandle === 'winH') {
         state.winH = Math.round(clamp(p.y - wmNow.y0, 10, wmNow.maxH));
       } else {
-        state.winW = Math.round(clamp(Math.abs(p.x - wmNow.cx) * 2, 14, wmNow.maxHW * 2));
+        state.winW = snapWinWidthToStitches(state, Math.abs(p.x - wmNow.cx) * 2);
       }
       syncWinControls();
       notify('drag', activeHandle);
@@ -521,8 +521,8 @@
     if (elWinSliders) { elWinSliders.style.display = wm.enabled ? '' : 'none'; }
     if (elWinW) {
       elWinW.max = String(Math.floor(wm.maxHW * 2));
-      elWinW.value = String(Math.round(wm.hw * 2));
-      elWinWVal.textContent = Math.round(wm.hw * 2) + ' mm';
+      elWinW.value = String((wm.hw * 2).toFixed(1));
+      elWinWVal.textContent = (wm.hw * 2).toFixed(1) + ' mm';
     }
     if (elWinH) {
       elWinH.max = String(Math.floor(wm.maxH));
@@ -611,7 +611,12 @@
     notify('ui');
   });
 
-  bindRange(elWinW, 'winW', elWinWVal, ' mm', 0);
+  elWinW.addEventListener('input', function () {
+    state.winW = snapWinWidthToStitches(state, parseFloat(elWinW.value));
+    elWinWVal.textContent = state.winW.toFixed(1) + ' mm';
+    notify('range');
+  });
+  elWinW.addEventListener('change', function () { notify('ui'); });
   bindRange(elWinH, 'winH', elWinHVal, ' mm', 0);
 
   document.getElementById('scPaperChips').addEventListener('click', function (ev) {
