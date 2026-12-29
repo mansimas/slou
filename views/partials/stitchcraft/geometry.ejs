@@ -238,6 +238,49 @@
       curvePts.push(evalCubic(curveH.p0, curveH.c1, curveH.c2, curveH.p3, ci / 48));
     }
 
+    // If a pocket curve dips steeply down inside the outer side seam, minimally lift
+    // the edge locally at the stitch line so it crosses cleanly through the middle of
+    // the top reinforcing stitch instead of leaving a long exposed thread over the body
+    function _easeLift(u) { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }
+    var maxDrop = Math.max(0.2, clamp(s.pitch, 1.5, 10) * 0.5 - 1.0);
+    var hw = s.w / 2, maxYAllowed = s.h / 2 - 2.5, fadeW = Math.max(10, d * 4);
+    var xStL = -hw + d, xStR = hw - d;
+    var defL = 0, defR = 0;
+    if (p0.x < xStL - 0.5) {
+      var topL = _samplePolyY(curvePts, xStL);
+      var targetL = p0.y - maxDrop;
+      if (topL < targetL) { defL = targetL - topL; }
+    }
+    if (p3.x > xStR + 0.5) {
+      var topR = _samplePolyY(curvePts, xStR);
+      var targetR = p3.y - maxDrop;
+      if (topR < targetR) { defR = targetR - topR; }
+    }
+    if (defL > 0.02 || defR > 0.02) {
+      for (var li = 1; li < curvePts.length - 1; li++) {
+        var cp = curvePts[li], lift = 0;
+        if (defL > 0.02) {
+          var distL = cp.x - p0.x;
+          if (distL > 0 && distL <= d) {
+            lift += defL * _easeLift(distL / Math.max(0.5, xStL - p0.x));
+          } else if (distL > d && distL < d + fadeW) {
+            lift += defL * _easeLift(1 - (distL - d) / fadeW);
+          }
+        }
+        if (defR > 0.02) {
+          var distR = p3.x - cp.x;
+          if (distR > 0 && distR <= d) {
+            lift += defR * _easeLift(distR / Math.max(0.5, p3.x - xStR));
+          } else if (distR > d && distR < d + fadeW) {
+            lift += defR * _easeLift(1 - (distR - d) / fadeW);
+          }
+        }
+        if (lift > 0) {
+          curvePts[li] = { x: cp.x, y: Math.min(maxYAllowed, cp.y + lift) };
+        }
+      }
+    }
+
     _gData = { wm: wm, winHdl: winHdl, winArch: winArch, curveH: curveH, curvePts: curvePts };
     _storeGeomKey(s);
     return _gData;
