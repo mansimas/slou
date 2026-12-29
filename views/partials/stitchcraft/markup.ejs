@@ -1,0 +1,321 @@
+<style>
+  .sc { padding: 22px 0 64px; }
+  .sc__head { text-align: center; max-width: 760px; margin: 0 auto 20px; }
+  .sc__head h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.15; letter-spacing: 1px; margin-bottom: 6px; }
+  .sc__head p { color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+
+  /* Split-screen workspace: 2D + 3D side-by-side on desktop, controls sidebar on right */
+  .sc__layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+  .sc__views { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
+
+  .sc__card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .sc__card-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.55); }
+  .sc__card-title { font-size: 11.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink); }
+  .sc__card-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sc__mini-btn { font: inherit; font-size: 11.5px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
+  .sc__mini-btn:hover { border-color: var(--ink); }
+
+  /* 2D interactive SVG stage */
+  .sc__stage2d { position: relative; height: min(64vh, 560px); background:
+      linear-gradient(to right, rgba(168, 145, 114, .18) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(168, 145, 114, .18) 1px, transparent 1px),
+      radial-gradient(circle at 50% 45%, #fdfaf4, #eee4d2);
+    background-size: 28px 28px, 28px 28px, 100% 100%;
+    user-select: none; -webkit-user-select: none; touch-action: none; }
+  .sc__stage2d svg { display: block; width: 100%; height: 100%; }
+  .sc__handle { cursor: grab; }
+  .sc__handle:active { cursor: grabbing; }
+  .sc__hint { position: absolute; left: 10px; right: 10px; bottom: 10px; text-align: center; font-size: 11.5px; color: var(--muted); pointer-events: none; }
+
+  /* 3D Three.js stage */
+  .sc__stage3d { position: relative; height: min(64vh, 560px); background: radial-gradient(circle at 50% 40%, #fbf6ee, #e6dac5); }
+  .sc__stage3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .sc__stage3d canvas:active { cursor: grabbing; }
+
+  /* Live spec strip under stages */
+  .sc__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .sc__stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .sc__stat-k { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .sc__stat-v { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  /* Controls sidebar */
+  .sc__panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 14px; }
+  .sc__sec { display: grid; gap: 10px; }
+  .sc__sec-title { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--leather-dark); padding-bottom: 4px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+
+  .sc__field { display: grid; gap: 5px; }
+  .sc__field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink); }
+  .sc__val { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--leather-dark); font-size: 12.5px; }
+
+  .sc__chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sc__chip { font: inherit; font-size: 12px; font-weight: 500; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: border-color .14s, background .14s, color .14s; }
+  .sc__chip:hover { border-color: var(--ink); }
+  .sc__chip[aria-pressed="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
+
+  .sc__range { width: 100%; accent-color: var(--leather-dark); cursor: pointer; height: 20px; }
+  .sc__num { font: inherit; font-size: 12.5px; width: 68px; padding: 4px 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+  .sc__row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .sc__colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sc__color-item { display: grid; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  .sc__color-input { width: 100%; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
+
+  .sc__fold { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .sc__fold > summary { list-style: none; cursor: pointer; padding: 8px 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+  .sc__fold > summary::-webkit-details-marker { display: none; }
+  .sc__fold-body { padding: 8px 10px 10px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .sc__note { font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+
+  .sc__actions { display: grid; gap: 8px; }
+  .sc__cta { font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #f7f1e6; cursor: pointer; transition: background .15s, border-color .15s; }
+  .sc__cta:hover { background: var(--leather-dark); border-color: var(--leather-dark); }
+  .sc__cta:disabled { opacity: .6; cursor: wait; }
+  .sc__cta--ghost { background: #fff; color: var(--ink); }
+  .sc__cta--ghost:hover { background: var(--paper-2); border-color: var(--ink); color: var(--ink); }
+
+  /* Mobile view toggle */
+  .sc__mtabs { display: none; gap: 6px; margin-bottom: 10px; }
+  .sc__mtabs .sc__chip { flex: 1; text-align: center; padding: 8px 10px; }
+
+  @media (max-width: 1120px) {
+    .sc__layout { grid-template-columns: 1fr; }
+    .sc__views { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 780px) {
+    .sc__mtabs { display: flex; }
+    .sc__views { grid-template-columns: 1fr; }
+    .sc__card[data-mhidden="true"] { display: none; }
+    .sc__stage2d, .sc__stage3d { height: 420px; }
+    .sc__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+
+<section class="sc">
+  <div class="wrap" style="max-width: 1320px;">
+    <header class="sc__head">
+      <h1><%= sc.title %></h1>
+      <p><%= sc.lead %></p>
+    </header>
+
+    <div class="sc__mtabs" id="scMobileTabs">
+      <button type="button" class="sc__chip" data-mtab="2d" aria-pressed="true"><%= sc.view2d %></button>
+      <button type="button" class="sc__chip" data-mtab="3d" aria-pressed="false"><%= sc.view3d %></button>
+    </div>
+
+    <div class="sc__layout">
+      <div>
+        <div class="sc__views">
+          <div class="sc__card" id="scCard2d">
+            <div class="sc__card-bar">
+              <span class="sc__card-title"><%= sc.view2d %></span>
+              <button type="button" class="sc__mini-btn" id="scResetCurve"><%= sc.resetCurve %></button>
+            </div>
+            <div class="sc__stage2d" id="scStage2d">
+              <svg id="scSvg2d" viewBox="-55 -70 110 140" xmlns="http://www.w3.org/2000/svg" aria-label="<%= sc.view2d %>"></svg>
+              <div class="sc__hint"><%= sc.hint2d %></div>
+            </div>
+          </div>
+
+          <div class="sc__card" id="scCard3d" data-mhidden="true">
+            <div class="sc__card-bar">
+              <span class="sc__card-title"><%= sc.view3d %></span>
+              <span class="sc__card-meta" id="sc3dMeta"></span>
+            </div>
+            <div class="sc__stage3d" id="scStage3d">
+              <div class="sc__hint"><%= sc.hint3d %></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sc__stats">
+          <div class="sc__stat">
+            <div class="sc__stat-k"><%= sc.width %> / <%= sc.height %></div>
+            <div class="sc__stat-v" id="scStatSize">70 × 100 mm</div>
+          </div>
+          <div class="sc__stat">
+            <div class="sc__stat-k"><%= sc.holeCount %></div>
+            <div class="sc__stat-v" id="scStatHoles">0</div>
+          </div>
+          <div class="sc__stat">
+            <div class="sc__stat-k"><%= sc.pitch %></div>
+            <div class="sc__stat-v" id="scStatPitch">3.85 mm</div>
+          </div>
+          <div class="sc__stat">
+            <div class="sc__stat-k"><%= sc.edgeThick %></div>
+            <div class="sc__stat-v" id="scStatEdge">5.4 mm</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sc__panel" id="scPanel">
+        <!-- 1. Pricking irons & stitch -->
+        <div class="sc__sec">
+          <div class="sc__sec-title">
+            <span><%= sc.toolsTitle %></span>
+            <button type="button" class="sc__mini-btn" id="scResetAll"><%= sc.resetAll %></button>
+          </div>
+
+          <div class="sc__field">
+            <div class="sc__field-head">
+              <label for="scPitchNum"><%= sc.pitch %></label>
+              <input type="number" id="scPitchNum" class="sc__num" min="2.0" max="7.0" step="0.05" value="3.85">
+            </div>
+            <div class="sc__chips" id="scPitchChips">
+              <button type="button" class="sc__chip" data-pitch="2.7">2.7</button>
+              <button type="button" class="sc__chip" data-pitch="3.0">3.0</button>
+              <button type="button" class="sc__chip" data-pitch="3.38">3.38</button>
+              <button type="button" class="sc__chip" data-pitch="3.85" aria-pressed="true">3.85</button>
+              <button type="button" class="sc__chip" data-pitch="4.0">4.0</button>
+              <button type="button" class="sc__chip" data-pitch="5.0">5.0</button>
+            </div>
+          </div>
+
+          <div class="sc__field">
+            <div class="sc__field-head"><span><%= sc.ironStyle %></span></div>
+            <div class="sc__chips" id="scStyleChips">
+              <button type="button" class="sc__chip" data-style="french" aria-pressed="true"><%= sc.styles.french %></button>
+              <button type="button" class="sc__chip" data-style="diamond" aria-pressed="false"><%= sc.styles.diamond %></button>
+              <button type="button" class="sc__chip" data-style="round" aria-pressed="false"><%= sc.styles.round %></button>
+            </div>
+          </div>
+
+          <div class="sc__field">
+            <div class="sc__field-head">
+              <label for="scInset"><%= sc.inset %></label>
+              <span class="sc__val" id="scInsetVal">2.8 mm</span>
+            </div>
+            <input type="range" id="scInset" class="sc__range" min="1.8" max="5.0" step="0.1" value="2.8">
+          </div>
+
+          <div class="sc__field">
+            <div class="sc__field-head">
+              <label for="scThreadD"><%= sc.threadThick %></label>
+              <span class="sc__val" id="scThreadDVal">0.55 mm</span>
+            </div>
+            <input type="range" id="scThreadD" class="sc__range" min="0.30" max="1.20" step="0.05" value="0.55">
+          </div>
+        </div>
+
+        <!-- 2. Shape & leather -->
+        <div class="sc__sec">
+          <div class="sc__sec-title"><span><%= sc.sizeTitle %></span></div>
+
+          <div class="sc__field">
+            <div class="sc__field-head"><span><%= sc.pocketPreset %></span></div>
+            <div class="sc__chips" id="scPresetChips">
+              <button type="button" class="sc__chip" data-preset="slanted" aria-pressed="true"><%= sc.presets.slanted %></button>
+              <button type="button" class="sc__chip" data-preset="wave" aria-pressed="false"><%= sc.presets.wave %></button>
+              <button type="button" class="sc__chip" data-preset="dip" aria-pressed="false"><%= sc.presets.dip %></button>
+              <button type="button" class="sc__chip" data-preset="straight" aria-pressed="false"><%= sc.presets.straight %></button>
+            </div>
+          </div>
+
+          <div class="sc__row2">
+            <div class="sc__field">
+              <div class="sc__field-head">
+                <label for="scWidth"><%= sc.width %></label>
+                <span class="sc__val" id="scWidthVal">70</span>
+              </div>
+              <input type="range" id="scWidth" class="sc__range" min="62" max="92" step="1" value="70">
+            </div>
+            <div class="sc__field">
+              <div class="sc__field-head">
+                <label for="scHeight"><%= sc.height %></label>
+                <span class="sc__val" id="scHeightVal">100</span>
+              </div>
+              <input type="range" id="scHeight" class="sc__range" min="86" max="120" step="1" value="100">
+            </div>
+          </div>
+
+          <div class="sc__field">
+            <div class="sc__field-head">
+              <label for="scCornerR"><%= sc.cornerR %></label>
+              <span class="sc__val" id="scCornerRVal">14 mm</span>
+            </div>
+            <input type="range" id="scCornerR" class="sc__range" min="2" max="24" step="1" value="14">
+          </div>
+
+          <div class="sc__row2">
+            <div class="sc__field">
+              <div class="sc__field-head">
+                <label for="scBodyT"><%= sc.bodyThick %></label>
+                <span class="sc__val" id="scBodyTVal">1.5</span>
+              </div>
+              <input type="range" id="scBodyT" class="sc__range" min="0.8" max="2.5" step="0.1" value="1.5">
+            </div>
+            <div class="sc__field">
+              <div class="sc__field-head">
+                <label for="scPocketT"><%= sc.pocketThick %></label>
+                <span class="sc__val" id="scPocketTVal">1.2</span>
+              </div>
+              <input type="range" id="scPocketT" class="sc__range" min="0.6" max="2.2" step="0.1" value="1.2">
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Colours -->
+        <div class="sc__sec">
+          <div class="sc__sec-title"><span><%= sc.colorsTitle %></span></div>
+          <div class="sc__colors">
+            <label class="sc__color-item">
+              <span><%= sc.bodyColor %></span>
+              <input type="color" id="scBodyColor" class="sc__color-input" value="#8b5a2b">
+            </label>
+            <label class="sc__color-item">
+              <span><%= sc.pocketColor %></span>
+              <input type="color" id="scPocketColor" class="sc__color-input" value="#3d5a45">
+            </label>
+            <label class="sc__color-item">
+              <span><%= sc.threadColor %></span>
+              <input type="color" id="scThreadColor" class="sc__color-input" value="#efe5d0">
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. Export -->
+        <div class="sc__sec">
+          <div class="sc__sec-title"><span><%= sc.exportTitle %></span></div>
+
+          <div class="sc__field">
+            <div class="sc__field-head"><span><%= sc.paperSize %></span></div>
+            <div class="sc__chips" id="scPaperChips">
+              <button type="button" class="sc__chip" data-paper="a4" aria-pressed="true">A4 (210 × 297 mm)</button>
+              <button type="button" class="sc__chip" data-paper="letter" aria-pressed="false">US Letter</button>
+            </div>
+          </div>
+
+          <details class="sc__fold">
+            <summary><%= sc.calibTitle %> <span>▾</span></summary>
+            <div class="sc__fold-body">
+              <div class="sc__row2">
+                <label class="sc__field">
+                  <span class="sc__note"><%= sc.calibX %></span>
+                  <input type="number" id="scCalibX" class="sc__num" style="width:100%" step="0.05" value="18">
+                </label>
+                <label class="sc__field">
+                  <span class="sc__note"><%= sc.calibY %></span>
+                  <input type="number" id="scCalibY" class="sc__num" style="width:100%" step="0.05" value="24">
+                </label>
+              </div>
+              <p class="sc__note" id="scCalibNote"><%= sc.calibHint %></p>
+            </div>
+          </details>
+
+          <div class="sc__actions">
+            <button type="button" class="sc__cta" id="scBtnPdf"><%= sc.btnPdf %></button>
+            <button type="button" class="sc__cta sc__cta--ghost" id="scBtnSvg"><%= sc.btnSvg %></button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="scI18n"><%- JSON.stringify(sc).replace(/</g, '\\u003c') %></script>
+
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+</script>

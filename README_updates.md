@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 13:45] - Add StitchCraft parametric pattern studio - Create standalone /stitchcraft page on slou.lt with navigation link and 7-locale copy so leatherworkers can customize pricking iron spacing/style, stitch inset, thread/leather thickness, and 2D Bezier pocket curves with live 3D preview and 1:1 PDF/SVG export.
 [2026-12-26 13:38] - Backfill editor chat translations - Auto-translate existing untranslated /editor/chat messages on startup inside EditorChatController (skipModeration, chronological context, atomic temp-file saves, early stop on DeepSeek outage, logged totals) so live sends never overwrite progress.
 [2026-12-26 13:34] - Add chat translation and moderation - Load .env at startup and pass /editor/chat messages through DeepSeek (deepseek-v4-flash) to reject toxic or nonsense lines and translate clean messages into all 7 locales with hover originals, phrase caching, outage fail-open, and localized rejection notices.
 [2026-12-19 23:58] - Set default branch to main - Update local GEMINI.md instructions so new agent sessions always start on and push to the main branch as requested by the owner.

@@ -1,0 +1,200 @@
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  var SC_I18N = JSON.parse(document.getElementById('scI18n').textContent);
+
+  // ---------- Presets & parametric state (all dimensions in mm) ----------
+  var CURVE_PRESETS = {
+    slanted:  { p0y: 0.48, c1x: 0.32, c1y: 0.48, c2x: 0.68, c2y: 0.88, p3y: 0.88 },
+    wave:     { p0y: 0.54, c1x: 0.38, c1y: 0.54, c2x: 0.56, c2y: 0.86, p3y: 0.86 },
+    dip:      { p0y: 0.78, c1x: 0.30, c1y: 0.56, c2x: 0.70, c2y: 0.56, p3y: 0.78 },
+    straight: { p0y: 0.68, c1x: 0.33, c1y: 0.68, c2x: 0.67, c2y: 0.68, p3y: 0.68 },
+  };
+
+  function defaultState() {
+    return {
+      w: 70,
+      h: 100,
+      cornerR: 14,
+      bodyT: 1.5,
+      pocketT: 1.2,
+      pitch: 3.85,
+      ironStyle: 'french',
+      inset: 2.8,
+      threadD: 0.55,
+      bodyColor: '#8b5a2b',
+      pocketColor: '#3d5a45',
+      threadColor: '#efe5d0',
+      paper: 'a4',
+      preset: 'slanted',
+      curve: Object.assign({}, CURVE_PRESETS.slanted),
+    };
+  }
+
+  var STORAGE_KEY = 'slou_stitchcraft_v1';
+  var state = defaultState();
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      Object.assign(state, saved);
+      if (saved.curve) { state.curve = Object.assign({}, CURVE_PRESETS.slanted, saved.curve); }
+    }
+  } catch (e) {}
+
+  function saveState() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function effCornerR(s) {
+    return clamp(s.cornerR, 1, Math.min(s.w / 2 - 4, s.h / 3));
+  }
+
+  // Clamp curve handles so the pocket never collapses or breaks the seam
+  function clampCurve(s) {
+    var minFrac = Math.max(0.22, (effCornerR(s) + 8) / s.h);
+    var maxFrac = Math.min(0.93, (s.h - 6) / s.h);
+    s.curve.p0y = clamp(s.curve.p0y, minFrac, maxFrac);
+    s.curve.p3y = clamp(s.curve.p3y, minFrac, maxFrac);
+    s.curve.c1x = clamp(s.curve.c1x, 0.05, 0.95);
+    s.curve.c2x = clamp(s.curve.c2x, 0.05, 0.95);
+    s.curve.c1y = clamp(s.curve.c1y, minFrac - 0.08, maxFrac + 0.04);
+    s.curve.c2y = clamp(s.curve.c2y, minFrac - 0.08, maxFrac + 0.04);
+  }
+
+  // Convert normalized curve handles to mm coordinates (centered at 0,0; +y is up)
+  function curveHandlesMM(s) {
+    clampCurve(s);
+    var x0 = -s.w / 2, y0 = -s.h / 2;
+    return {
+      p0: { x: x0, y: y0 + s.curve.p0y * s.h },
+      c1: { x: x0 + s.curve.c1x * s.w, y: y0 + s.curve.c1y * s.h },
+      c2: { x: x0 + s.curve.c2x * s.w, y: y0 + s.curve.c2y * s.h },
+      p3: { x: x0 + s.w, y: y0 + s.curve.p3y * s.h },
+    };
+  }
+
+  function evalCubic(p0, c1, c2, p3, t) {
+    var mt = 1 - t;
+    var mt2 = mt * mt, t2 = t * t;
+    var a = mt2 * mt, b = 3 * mt2 * t, c = 3 * mt * t2, d = t2 * t;
+    return {
+      x: a * p0.x + b * c1.x + c * c2.x + d * p3.x,
+      y: a * p0.y + b * c1.y + c * c2.y + d * p3.y,
+    };
+  }
+
+  function pocketCurvePoints(s, steps) {
+    var n = steps || 48;
+    var h = curveHandlesMM(s);
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      pts.push(evalCubic(h.p0, h.c1, h.c2, h.p3, i / n));
+    }
+    return pts;
+  }
+
+  function arcPoints(cx, cy, r, a0, a1, segs) {
+    var pts = [];
+    for (var i = 0; i <= segs; i++) {
+      var a = a0 + (a1 - a0) * (i / segs);
+      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+    }
+    return pts;
+  }
+
+  // Body outline (CCW, in mm, centered at 0,0)
+  function bodyOutline(s) {
+    var hw = s.w / 2, hh = s.h / 2;
+    var r = effCornerR(s);
+    var tr = Math.min(2.0, r);
+    var pts = [];
+    // Top-left arc -> left edge -> bottom-left arc -> bottom -> bottom-right arc -> right edge -> top-right arc
+    pts = pts.concat(arcPoints(-hw + tr, hh - tr, tr, Math.PI / 2, Math.PI, 6));
+    pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
+    pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
+    pts = pts.concat(arcPoints(hw - tr, hh - tr, tr, 0, Math.PI / 2, 6));
+    return pts;
+  }
+
+  // Pocket outline (CCW, in mm, centered at 0,0)
+  function pocketOutline(s) {
+    var hw = s.w / 2, hh = s.h / 2;
+    var r = effCornerR(s);
+    var curve = pocketCurvePoints(s, 48); // left (p0) to right (p3)
+    var pts = [];
+    pts.push(curve[0]);
+    pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
+    pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
+    for (var i = curve.length - 1; i >= 1; i--) {
+      pts.push(curve[i]);
+    }
+    return pts;
+  }
+
+  // U-shaped stitch polyline & evenly spaced stitch holes at `s.pitch`
+  function computeStitchHoles(s) {
+    var hw = s.w / 2, hh = s.h / 2;
+    var d = clamp(s.inset, 1.5, Math.min(8, s.w / 4));
+    var r = effCornerR(s);
+    var ri = Math.max(1.2, r - d);
+    var handles = curveHandlesMM(s);
+    var maxY = hh - d - 1.5;
+    var yL = clamp(handles.p0.y + 1.0, -hh + r + 1, maxY);
+    var yR = clamp(handles.p3.y + 1.0, -hh + r + 1, maxY);
+
+    // Dense U-polyline from top-left down -> bottom-left arc -> bottom -> bottom-right arc -> top-right
+    var poly = [];
+    poly.push({ x: -hw + d, y: yL });
+    var blCx = -hw + d + ri, blCy = -hh + d + ri;
+    var brCx =  hw - d - ri, brCy = -hh + d + ri;
+    var blArc = arcPoints(blCx, blCy, ri, Math.PI, Math.PI * 1.5, 24);
+    var brArc = arcPoints(brCx, brCy, ri, Math.PI * 1.5, Math.PI * 2, 24);
+    poly = poly.concat(blArc, brArc);
+    poly.push({ x: hw - d, y: yR });
+
+    // Cumulative arc length
+    var cum = [0];
+    for (var i = 1; i < poly.length; i++) {
+      var dx = poly[i].x - poly[i - 1].x;
+      var dy = poly[i].y - poly[i - 1].y;
+      cum.push(cum[i - 1] + Math.hypot(dx, dy));
+    }
+    var totalLen = cum[cum.length - 1];
+    var pitch = clamp(s.pitch, 1.5, 10);
+    var segCount = Math.max(4, Math.round(totalLen / pitch));
+    var actualPitch = totalLen / segCount;
+
+    var holes = [];
+    var idx = 0;
+    for (var k = 0; k <= segCount; k++) {
+      var dist = (k === segCount) ? totalLen : k * actualPitch;
+      while (idx < cum.length - 2 && cum[idx + 1] < dist) { idx++; }
+      var segLen = cum[idx + 1] - cum[idx] || 1e-6;
+      var t = clamp((dist - cum[idx]) / segLen, 0, 1);
+      var a = poly[idx], b = poly[idx + 1];
+      var x = a.x + (b.x - a.x) * t;
+      var y = a.y + (b.y - a.y) * t;
+      var ddx = b.x - a.x, ddy = b.y - a.y;
+      var dl = Math.hypot(ddx, ddy) || 1;
+      var tx = ddx / dl, ty = ddy / dl;
+      // Outward normal for CCW U-path (right-hand normal of tangent)
+      var nx = ty, ny = -tx;
+      holes.push({ x: x, y: y, tx: tx, ty: ty, nx: nx, ny: ny });
+    }
+    return { holes: holes, poly: poly, totalLen: totalLen, actualPitch: actualPitch };
+  }
+
+  // Event bus between UI, 2D canvas, 3D scene, and exporters
+  var listeners = [];
+  function onUpdate(fn) { listeners.push(fn); }
+  function notify(source) {
+    clampCurve(state);
+    saveState();
+    for (var i = 0; i < listeners.length; i++) {
+      listeners[i](source);
+    }
+  }

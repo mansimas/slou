@@ -1,0 +1,316 @@
+  // ---------- Calibration + 1:1 PDF & SVG Exporters ----------
+  var scCalibX = document.getElementById('scCalibX');
+  var scCalibY = document.getElementById('scCalibY');
+  var scCalibNote = document.getElementById('scCalibNote');
+
+  function calibVal(el, nom) {
+    var v = parseFloat(el.value);
+    return (isFinite(v) && v > nom * 0.7 && v < nom * 1.4) ? v : nom;
+  }
+  function calibXf() { return 18 / calibVal(scCalibX, 18); }
+  function calibYf() { return 24 / calibVal(scCalibY, 24); }
+  function paintCalib() {
+    scCalibNote.textContent = SC_I18N.calibHint + ' · × ' + calibXf().toFixed(3) + ' / × ' + calibYf().toFixed(3);
+  }
+
+  [['scCalibX', scCalibX], ['scCalibY', scCalibY]].forEach(function (pair) {
+    try {
+      var saved = window.localStorage.getItem(pair[0]);
+      if (saved) { pair[1].value = saved; }
+    } catch (e) {}
+    function keep() {
+      try { window.localStorage.setItem(pair[0], pair[1].value); } catch (e) {}
+      paintCalib();
+    }
+    pair[1].addEventListener('input', keep);
+    pair[1].addEventListener('change', keep);
+  });
+  paintCalib();
+
+  // ---- 1:1 SVG Export (instant, millimeter units, laser/plotter friendly) ----
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 500);
+  }
+
+  function svgHoleMarkup(h, ox, oy, style, pitch, threadD) {
+    var sx = ox + h.x;
+    var sy = oy - h.y;
+    var tx = h.tx, ty = -h.ty;
+    var nx = h.nx, ny = -h.ny;
+    if (style === 'round') {
+      var r = clamp(threadD * 0.72, 0.42, 0.85);
+      return '<circle cx="' + sx.toFixed(3) + '" cy="' + sy.toFixed(3) + '" r="' + r.toFixed(3) + '" fill="none" stroke="#111" stroke-width="0.2"/>';
+    }
+    var cos45 = Math.SQRT1_2, sin45 = Math.SQRT1_2;
+    var vx = tx * cos45 + nx * sin45;
+    var vy = ty * cos45 + ny * sin45;
+    var halfLen = clamp(pitch * 0.17, 0.45, 0.85);
+    if (style === 'diamond') {
+      var px = -vy, py = vx, hw = halfLen * 0.46;
+      var pts = [
+        (sx + vx * halfLen).toFixed(3) + ',' + (sy + vy * halfLen).toFixed(3),
+        (sx + px * hw).toFixed(3) + ',' + (sy + py * hw).toFixed(3),
+        (sx - vx * halfLen).toFixed(3) + ',' + (sy - vy * halfLen).toFixed(3),
+        (sx - px * hw).toFixed(3) + ',' + (sy - py * hw).toFixed(3),
+      ].join(' ');
+      return '<polygon points="' + pts + '" fill="none" stroke="#111" stroke-width="0.2"/>';
+    }
+    return '<line x1="' + (sx - vx * halfLen).toFixed(3) + '" y1="' + (sy - vy * halfLen).toFixed(3) +
+      '" x2="' + (sx + vx * halfLen).toFixed(3) + '" y2="' + (sy + vy * halfLen).toFixed(3) +
+      '" stroke="#111" stroke-width="0.25" stroke-linecap="round"/>';
+  }
+
+  function polySvgD(pts, ox, oy, closed) {
+    var d = 'M ' + (ox + pts[0].x).toFixed(3) + ' ' + (oy - pts[0].y).toFixed(3);
+    for (var i = 1; i < pts.length; i++) {
+      d += ' L ' + (ox + pts[i].x).toFixed(3) + ' ' + (oy - pts[i].y).toFixed(3);
+    }
+    if (closed) { d += ' Z'; }
+    return d;
+  }
+
+  function exportSVG() {
+    var bodyPts = bodyOutline(state);
+    var pockPts = pocketOutline(state);
+    var curvePts = pocketCurvePoints(state, 48);
+    var seam = computeStitchHoles(state);
+
+    var margin = 12;
+    var gap = 14;
+    var svgW = margin * 2 + state.w * 2 + gap;
+    var svgH = margin * 2 + state.h + 24;
+    var cy = margin + state.h / 2;
+    var cxBody = margin + state.w / 2;
+    var cxPock = margin + state.w + gap + state.w / 2;
+
+    var holesBody = seam.holes.map(function (h) {
+      return svgHoleMarkup(h, cxBody, cy, state.ironStyle, state.pitch, state.threadD);
+    }).join('\n    ');
+    var holesPock = seam.holes.map(function (h) {
+      return svgHoleMarkup(h, cxPock, cy, state.ironStyle, state.pitch, state.threadD);
+    }).join('\n    ');
+
+    var svg = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + svgW.toFixed(2) + 'mm" height="' + svgH.toFixed(2) + 'mm" viewBox="0 0 ' + svgW.toFixed(2) + ' ' + svgH.toFixed(2) + '">',
+      '  <!-- SLOU StitchCraft 1:1 Pattern (units: mm) -->',
+      '  <g id="cut-body" fill="none" stroke="#000" stroke-width="0.25">',
+      '    <path d="' + polySvgD(bodyPts, cxBody, cy, true) + '"/>',
+      '  </g>',
+      '  <g id="cut-pocket" fill="none" stroke="#000" stroke-width="0.25">',
+      '    <path d="' + polySvgD(pockPts, cxPock, cy, true) + '"/>',
+      '  </g>',
+      '  <g id="guides" fill="none" stroke="#888" stroke-width="0.2" stroke-dasharray="2 1.5">',
+      '    <path d="' + polySvgD(curvePts, cxBody, cy, false) + '"/>',
+      '  </g>',
+      '  <g id="stitch-holes-body">',
+      '    ' + holesBody,
+      '  </g>',
+      '  <g id="stitch-holes-pocket">',
+      '    ' + holesPock,
+      '  </g>',
+      '  <g id="calibration-square-20mm" fill="none" stroke="#555" stroke-width="0.2">',
+      '    <rect x="' + margin + '" y="' + (svgH - 22).toFixed(2) + '" width="20" height="10"/>',
+      '    <text x="' + (margin + 23) + '" y="' + (svgH - 15.5).toFixed(2) + '" font-family="Helvetica, Arial, sans-serif" font-size="3.2" fill="#444">20 × 10 mm check · ' + state.w + '×' + state.h + ' mm · ' + state.pitch.toFixed(2) + ' mm (' + state.ironStyle + ') · SLOU</text>',
+      '  </g>',
+      '</svg>',
+    ].join('\n');
+
+    var fname = 'stitchcraft-' + state.w + 'x' + state.h + '-' + state.pitch.toFixed(2) + 'mm.svg';
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), fname);
+  }
+
+  document.getElementById('scBtnSvg').addEventListener('click', exportSVG);
+
+  // ---- 1:1 PDF Export (lazy-loaded jsPDF + DejaVu Sans) ----
+  var pdfLoader = null;
+  function ensurePdf() {
+    if (pdfLoader) { return pdfLoader; }
+    var lib = new Promise(function (ok, fail) {
+      if (window.jspdf && window.jspdf.jsPDF) { ok(); return; }
+      var el = document.createElement('script');
+      el.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      el.onload = ok; el.onerror = fail;
+      document.head.appendChild(el);
+    });
+    var font = fetch('https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf')
+      .then(function (r) { if (!r.ok) { throw new Error('font ' + r.status); } return r.arrayBuffer(); })
+      .then(function (buf) {
+        var bytes = new Uint8Array(buf), bin = '';
+        for (var k = 0; k < bytes.length; k += 0x8000) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+        }
+        return btoa(bin);
+      });
+    pdfLoader = Promise.all([lib, font]).then(function (r) { return r[1]; });
+    pdfLoader.catch(function () { pdfLoader = null; });
+    return pdfLoader;
+  }
+
+  function exportPDF() {
+    var btn = document.getElementById('scBtnPdf');
+    var prevLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = SC_I18N.loading;
+
+    ensurePdf().then(function (fontB64) {
+      var isLetter = state.paper === 'letter';
+      var pageW = isLetter ? 215.9 : 210;
+      var pageH = isLetter ? 279.4 : 297;
+      var doc = new window.jspdf.jsPDF({ unit: 'mm', format: [pageW, pageH], orientation: 'portrait' });
+      doc.addFileToVFS('DejaVuSans.ttf', fontB64);
+      doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal');
+      doc.setFont('DejaVu', 'normal');
+
+      var cfx = calibXf();
+      var cfy = calibYf();
+      var bodyPts = bodyOutline(state);
+      var pockPts = pocketOutline(state);
+      var curvePts = pocketCurvePoints(state, 48);
+      var seam = computeStitchHoles(state);
+
+      // Header
+      doc.setTextColor(41, 36, 31);
+      doc.setFontSize(14);
+      doc.text(SC_I18N.pdfTitle, 18, 16);
+      doc.setFontSize(8.5);
+      doc.setTextColor(110, 96, 80);
+      doc.text(SC_I18N.pdfPrint, 18, 22);
+
+      var styleLabel = (SC_I18N.styles && SC_I18N.styles[state.ironStyle]) || state.ironStyle;
+      var specLine = SC_I18N.pdfSpecs + ': ' +
+        state.w + ' × ' + state.h + ' mm · ' +
+        SC_I18N.pitch + ' ' + state.pitch.toFixed(2) + ' mm (' + styleLabel + ') · ' +
+        SC_I18N.inset + ' ' + state.inset.toFixed(1) + ' mm · ' +
+        SC_I18N.threadThick + ' ' + state.threadD.toFixed(2) + ' mm · ' +
+        SC_I18N.holeCount + ': ' + seam.holes.length;
+      doc.text(specLine, 18, 27.5);
+
+      // Piece centers (scaled by cfx / cfy)
+      var pieceW = state.w * cfx;
+      var pieceH = state.h * cfy;
+      var gap = 14;
+      var startX = Math.max(22, (pageW - (pieceW * 2 + gap)) / 2);
+      var cxBody = startX + pieceW / 2;
+      var cxPock = startX + pieceW + gap + pieceW / 2;
+      var cy = 44 + pieceH / 2;
+
+      function drawPoly(pts, cx, cy0, closed) {
+        for (var i = 0; i < pts.length; i++) {
+          var a = pts[i];
+          var b = pts[(i + 1) % pts.length];
+          if (!closed && i === pts.length - 1) { break; }
+          doc.line(cx + a.x * cfx, cy0 - a.y * cfy, cx + b.x * cfx, cy0 - b.y * cfy);
+        }
+      }
+
+      function drawHoles(cx, cy0) {
+        doc.setDrawColor(25, 22, 18);
+        doc.setFillColor(25, 22, 18);
+        doc.setLineWidth(0.28);
+        var style = state.ironStyle;
+        var halfLen = clamp(state.pitch * 0.17, 0.45, 0.85);
+        var rRound = clamp(state.threadD * 0.72, 0.42, 0.85);
+
+        for (var i = 0; i < seam.holes.length; i++) {
+          var h = seam.holes[i];
+          var hx = cx + h.x * cfx;
+          var hy = cy0 - h.y * cfy;
+          if (style === 'round') {
+            doc.circle(hx, hy, rRound * (cfx + cfy) * 0.5, 'S');
+            continue;
+          }
+          var tx = h.tx, ty = -h.ty;
+          var nx = h.nx, ny = -h.ny;
+          var vx = (tx + nx) * Math.SQRT1_2;
+          var vy = (ty + ny) * Math.SQRT1_2;
+          if (style === 'diamond') {
+            var px = -vy, py = vx, hw = halfLen * 0.45;
+            doc.lines([
+              [(px * hw - vx * halfLen) * cfx, (py * hw - vy * halfLen) * cfy],
+              [(-vx * halfLen - px * hw) * cfx, (-vy * halfLen - py * hw) * cfy],
+              [(-px * hw + vx * halfLen) * cfx, (-py * hw + vy * halfLen) * cfy],
+            ], hx + vx * halfLen * cfx, hy + vy * halfLen * cfy, [1, 1], 'FD', true);
+          } else {
+            doc.line(
+              hx - vx * halfLen * cfx, hy - vy * halfLen * cfy,
+              hx + vx * halfLen * cfx, hy + vy * halfLen * cfy
+            );
+          }
+        }
+      }
+
+      // Draw Body × 2
+      doc.setDrawColor(25, 22, 18);
+      doc.setLineWidth(0.35);
+      drawPoly(bodyPts, cxBody, cy, true);
+
+      // Pocket guide dashed line on Body
+      doc.setDrawColor(140, 125, 108);
+      doc.setLineWidth(0.22);
+      if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
+      drawPoly(curvePts, cxBody, cy, false);
+      if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
+
+      drawHoles(cxBody, cy);
+      doc.setTextColor(41, 36, 31);
+      doc.setFontSize(9.5);
+      doc.text(SC_I18N.pdfBody, cxBody, cy - pieceH / 2 - 3.5, { align: 'center' });
+
+      // Draw Pocket × 2
+      doc.setDrawColor(25, 22, 18);
+      doc.setLineWidth(0.35);
+      drawPoly(pockPts, cxPock, cy, true);
+      drawHoles(cxPock, cy);
+      doc.text(SC_I18N.pdfPocket, cxPock, cy - pieceH / 2 - 3.5, { align: 'center' });
+
+      // Calibration rulers: 180 mm horizontal along bottom, 240 mm vertical along left
+      doc.setDrawColor(95, 85, 74);
+      doc.setTextColor(95, 85, 74);
+      doc.setLineWidth(0.25);
+      doc.setFontSize(7.5);
+
+      var rx0 = 18, ry0 = pageH - 18;
+      var rxLen = 180 * cfx;
+      doc.line(rx0, ry0, rx0 + rxLen, ry0);
+      for (var cm = 0; cm <= 18; cm++) {
+        var tx = rx0 + cm * 10 * cfx;
+        doc.line(tx, ry0 - 2.2, tx, ry0 + (cm % 5 === 0 ? 2.8 : 1.4));
+      }
+      doc.text('180 mm (18 cm)', rx0 + rxLen / 2, ry0 - 3.5, { align: 'center' });
+
+      var vx0 = 10, vy0 = 24;
+      var vyLen = 240 * cfy;
+      doc.line(vx0, vy0, vx0, vy0 + vyLen);
+      for (var cmY = 0; cmY <= 24; cmY++) {
+        var ty = vy0 + cmY * 10 * cfy;
+        doc.line(vx0 - 2.0, ty, vx0 + (cmY % 5 === 0 ? 2.6 : 1.4), ty);
+      }
+      doc.text('240 mm', vx0 + 3.2, vy0 + vyLen / 2, { angle: 90 });
+
+      // Footer
+      doc.setFontSize(7.5);
+      doc.setTextColor(125, 114, 100);
+      doc.text(SC_I18N.pdfRights + ' · © SLOU', pageW / 2, pageH - 8, { align: 'center' });
+
+      var fname = 'stitchcraft-' + state.w + 'x' + state.h + '-' + state.pitch.toFixed(2) + 'mm.pdf';
+      doc.save(fname);
+    }).catch(function (err) {
+      console.error('StitchCraft PDF error:', err);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+    });
+  }
+
+  document.getElementById('scBtnPdf').addEventListener('click', exportPDF);
+</script>

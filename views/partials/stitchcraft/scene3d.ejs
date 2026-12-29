@@ -1,0 +1,305 @@
+  // ---------- Live 3D Three.js Preview ----------
+  var stage3d = document.getElementById('scStage3d');
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage3d.insertBefore(renderer.domElement, stage3d.firstChild);
+
+  var scene = new THREE.Scene();
+  var pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.65;
+
+  var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  camera.position.set(5.5, 4.2, 14.5);
+
+  var controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.minDistance = 6;
+  controls.maxDistance = 32;
+  controls.target.set(0, 0, 0);
+
+  var keyLight = new THREE.DirectionalLight(0xfff7ea, 1.35);
+  keyLight.position.set(8, 12, 11);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  var fillLight = new THREE.DirectionalLight(0xeef2ff, 0.45);
+  fillLight.position.set(-9, -4, -8);
+  scene.add(fillLight);
+
+  // Procedural leather grain texture (bump + roughness)
+  function makeLeatherMaps() {
+    var size = 512;
+    var cv = document.createElement('canvas');
+    cv.width = size; cv.height = size;
+    var ctx = cv.getContext('2d');
+    var img = ctx.createImageData(size, size);
+    var d = img.data;
+    // Deterministic seeded noise for natural veg-tan pebble grain
+    var seed = 1337;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    for (var i = 0; i < d.length; i += 4) {
+      var v = 120 + Math.floor((rnd() - 0.5) * 44);
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    // Soft organic pores
+    ctx.globalAlpha = 0.14;
+    for (var k = 0; k < 2200; k++) {
+      var x = rnd() * size, y = rnd() * size, r = 0.6 + rnd() * 1.9;
+      ctx.fillStyle = rnd() > 0.5 ? '#201812' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    var tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(0.28, 0.28);
+    return tex;
+  }
+
+  var grainTex = makeLeatherMaps();
+  var matBody = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(state.bodyColor),
+    roughness: 0.68, metalness: 0.02,
+    bumpMap: grainTex, bumpScale: 0.018,
+  });
+  var matPocket = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(state.pocketColor),
+    roughness: 0.64, metalness: 0.02,
+    bumpMap: grainTex, bumpScale: 0.018,
+  });
+  var matEdge = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(state.bodyColor).multiplyScalar(0.55),
+    roughness: 0.34, metalness: 0.04,
+  });
+  var matThread = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(state.threadColor),
+    roughness: 0.82, metalness: 0.0,
+  });
+  var matHole = new THREE.MeshStandardMaterial({
+    color: 0x16110d, roughness: 0.95, metalness: 0.0,
+  });
+
+  var productGroup = new THREE.Group();
+  scene.add(productGroup);
+
+  function disposeGroup(g) {
+    while (g.children.length) {
+      var ch = g.children[0];
+      g.remove(ch);
+      if (ch.geometry) { ch.geometry.dispose(); }
+    }
+  }
+
+  function ptsToShapeCM(ptsMM) {
+    var sh = new THREE.Shape();
+    for (var i = 0; i < ptsMM.length; i++) {
+      var x = ptsMM[i].x * 0.1;
+      var y = ptsMM[i].y * 0.1;
+      if (i === 0) { sh.moveTo(x, y); }
+      else { sh.lineTo(x, y); }
+    }
+    sh.closePath();
+    return sh;
+  }
+
+  function extrudeSlab(ptsMM, thickMM, matFace) {
+    var t = thickMM * 0.1; // cm
+    var bev = Math.min(0.032, t * 0.32);
+    var depth = Math.max(0.01, t - 2 * bev);
+    var geom = new THREE.ExtrudeGeometry(ptsToShapeCM(ptsMM), {
+      depth: depth,
+      bevelEnabled: true,
+      bevelThickness: bev,
+      bevelSize: bev * 0.85,
+      bevelSegments: 3,
+      curveSegments: 12,
+    });
+    // Center along Z so total thickness spans [-t/2, +t/2]
+    geom.translate(0, 0, -depth / 2);
+    var mesh = new THREE.Mesh(geom, [matFace, matEdge]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  function buildStitches3D(seam, totalThickCM) {
+    var holes = seam.holes;
+    if (holes.length < 2) { return; }
+
+    var zFront = totalThickCM / 2 + 0.004;
+    var zBack = -zFront;
+    var threadR = clamp(state.threadD * 0.05, 0.014, 0.065); // mm diameter -> cm radius
+    var style = state.ironStyle;
+    var slitHalf = clamp(state.pitch * 0.017, 0.035, 0.085); // cm
+
+    // 1. Pricking iron holes on front & back faces
+    var holeGeom;
+    if (style === 'round') {
+      holeGeom = new THREE.CylinderGeometry(threadR * 1.15, threadR * 1.15, 0.012, 10);
+      holeGeom.rotateX(Math.PI / 2);
+    } else if (style === 'diamond') {
+      var dSh = new THREE.Shape();
+      dSh.moveTo(slitHalf, 0);
+      dSh.lineTo(0, slitHalf * 0.45);
+      dSh.lineTo(-slitHalf, 0);
+      dSh.lineTo(0, -slitHalf * 0.45);
+      dSh.closePath();
+      holeGeom = new THREE.ExtrudeGeometry(dSh, { depth: 0.012, bevelEnabled: false });
+      holeGeom.translate(0, 0, -0.006);
+    } else {
+      holeGeom = new THREE.BoxGeometry(slitHalf * 2.0, 0.022, 0.012);
+    }
+
+    var holeCount = holes.length * 2;
+    var holeInst = new THREE.InstancedMesh(holeGeom, matHole, holeCount);
+    var dummy = new THREE.Object3D();
+    var hIdx = 0;
+    for (var i = 0; i < holes.length; i++) {
+      var h = holes[i];
+      var hx = h.x * 0.1, hy = h.y * 0.1;
+      var ang = Math.atan2(h.ty, h.tx) + (style === 'round' ? 0 : Math.PI / 4);
+      dummy.position.set(hx, hy, zFront);
+      dummy.rotation.set(0, 0, ang);
+      dummy.updateMatrix();
+      holeInst.setMatrixAt(hIdx++, dummy.matrix);
+
+      dummy.position.set(hx, hy, zBack);
+      dummy.rotation.set(0, 0, -ang + Math.PI);
+      dummy.updateMatrix();
+      holeInst.setMatrixAt(hIdx++, dummy.matrix);
+    }
+    holeInst.instanceMatrix.needsUpdate = true;
+    productGroup.add(holeInst);
+
+    // 2. Saddle stitch thread segments (front & back, with 2 doubled backstitches at each end)
+    var slantScale = (style === 'french') ? 0.72 : (style === 'diamond' ? 0.38 : 0.0);
+    var segList = [];
+
+    function addStitch(a, b, zFace, signZ, extraOffset) {
+      var ax = a.x * 0.1, ay = a.y * 0.1;
+      var bx = b.x * 0.1, by = b.y * 0.1;
+      // Offset ends along the 45-deg slit for authentic saddle-stitch slant
+      var angA = Math.atan2(a.ty, a.tx) + signZ * (Math.PI / 4);
+      var angB = Math.atan2(b.ty, b.tx) + signZ * (Math.PI / 4);
+      var sOff = slitHalf * slantScale;
+      var p1 = new THREE.Vector3(ax - Math.cos(angA) * sOff, ay - Math.sin(angA) * sOff, zFace + extraOffset * signZ);
+      var p2 = new THREE.Vector3(bx + Math.cos(angB) * sOff, by + Math.sin(angB) * sOff, zFace + extraOffset * signZ);
+      var mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.z += signZ * (threadR * 0.75);
+      segList.push([p1, mid, p2]);
+    }
+
+    for (var j = 0; j < holes.length - 1; j++) {
+      var isBackstitch = (j < 2 || j >= holes.length - 3);
+      addStitch(holes[j], holes[j + 1], zFront, 1, 0);
+      addStitch(holes[j], holes[j + 1], zBack, -1, 0);
+      if (isBackstitch) {
+        addStitch(holes[j], holes[j + 1], zFront, 1, threadR * 1.15);
+        addStitch(holes[j], holes[j + 1], zBack, -1, threadR * 1.15);
+      }
+    }
+
+    // Build curved thread capsules using InstancedMesh of unit cylinders for super fast live rebuilds!
+    var unitCyl = new THREE.CylinderGeometry(threadR, threadR, 1, 8, 1);
+    var inst = new THREE.InstancedMesh(unitCyl, matThread, segList.length * 2);
+    var up = new THREE.Vector3(0, 1, 0);
+    var dir = new THREE.Vector3();
+    var quat = new THREE.Quaternion();
+    var scale = new THREE.Vector3();
+    var mat4 = new THREE.Matrix4();
+    var midPt = new THREE.Vector3();
+    var tIdx = 0;
+
+    for (var m = 0; m < segList.length; m++) {
+      var tri = segList[m];
+      for (var half = 0; half < 2; half++) {
+        var u = tri[half], v = tri[half + 1];
+        dir.subVectors(v, u);
+        var len = dir.length();
+        if (len < 1e-5) { len = 1e-5; }
+        midPt.addVectors(u, v).multiplyScalar(0.5);
+        quat.setFromUnitVectors(up, dir.clone().normalize());
+        scale.set(1, len + threadR * 0.6, 1);
+        mat4.compose(midPt, quat, scale);
+        inst.setMatrixAt(tIdx++, mat4);
+      }
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    inst.castShadow = true;
+    productGroup.add(inst);
+  }
+
+  function applyColors3D() {
+    matBody.color.set(state.bodyColor);
+    matPocket.color.set(state.pocketColor);
+    matEdge.color.set(state.bodyColor).multiplyScalar(0.55);
+    matThread.color.set(state.threadColor);
+  }
+
+  function rebuild3D() {
+    applyColors3D();
+    disposeGroup(productGroup);
+
+    var bodyPts = bodyOutline(state);
+    var pockPts = pocketOutline(state);
+    var seam = computeStitchHoles(state);
+
+    var bT = state.bodyT;   // mm
+    var pT = state.pocketT; // mm
+    var totalT = 2 * (bT + pT); // mm
+
+    // 4 layers: back pocket, body 2, body 1, front pocket
+    var body1 = extrudeSlab(bodyPts, bT, matBody);
+    body1.position.z = (bT * 0.5) * 0.1;
+    var body2 = extrudeSlab(bodyPts, bT, matBody);
+    body2.position.z = -(bT * 0.5) * 0.1;
+
+    var pockFront = extrudeSlab(pockPts, pT, matPocket);
+    pockFront.position.z = (bT + pT * 0.5) * 0.1;
+    var pockBack = extrudeSlab(pockPts, pT, matPocket);
+    pockBack.position.z = -(bT + pT * 0.5) * 0.1;
+
+    productGroup.add(body1, body2, pockFront, pockBack);
+    buildStitches3D(seam, totalT * 0.1);
+  }
+
+  var rebuildTimer = null;
+  function scheduleRebuild3D(immediate) {
+    if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = null; }
+    if (immediate) { rebuild3D(); return; }
+    rebuildTimer = setTimeout(rebuild3D, 55);
+  }
+
+  onUpdate(function (source) {
+    if (source === 'color') { applyColors3D(); return; }
+    if (source === 'drag' || source === 'range') { scheduleRebuild3D(false); }
+    else { scheduleRebuild3D(true); }
+  });
+
+  function resize3D() {
+    var w = stage3d.clientWidth || 400;
+    var h = stage3d.clientHeight || 400;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  window.addEventListener('resize', resize3D);
+  resize3D();
+  rebuild3D();
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();

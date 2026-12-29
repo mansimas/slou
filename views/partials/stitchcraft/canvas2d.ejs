@@ -1,0 +1,369 @@
+  // ---------- Interactive 2D SVG Pattern Editor + UI Wiring ----------
+  var svg2d = document.getElementById('scSvg2d');
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) { el.setAttribute(k, String(attrs[k])); });
+    }
+    return el;
+  }
+
+  function ptsToPath(pts, closed) {
+    if (!pts.length) { return ''; }
+    var d = 'M ' + pts[0].x.toFixed(2) + ' ' + (-pts[0].y).toFixed(2);
+    for (var i = 1; i < pts.length; i++) {
+      d += ' L ' + pts[i].x.toFixed(2) + ' ' + (-pts[i].y).toFixed(2);
+    }
+    if (closed) { d += ' Z'; }
+    return d;
+  }
+
+  function holeSvgNode(h, style, pitch, threadD) {
+    var sx = h.x, sy = -h.y;
+    // Tangent in SVG coords (y flipped)
+    var tx = h.tx, ty = -h.ty;
+    var nx = h.nx, ny = -h.ny;
+    if (style === 'round') {
+      var r = clamp(threadD * 0.72, 0.42, 0.85);
+      return svgEl('circle', {
+        cx: sx.toFixed(2), cy: sy.toFixed(2), r: r.toFixed(2),
+        fill: '#29241f',
+      });
+    }
+    // 45 deg slit vector
+    var cos45 = Math.SQRT1_2, sin45 = Math.SQRT1_2;
+    var vx = tx * cos45 + nx * sin45;
+    var vy = ty * cos45 + ny * sin45;
+    var halfLen = clamp(pitch * 0.17, 0.45, 0.85);
+    if (style === 'diamond') {
+      var px = -vy, py = vx;
+      var hw = halfLen * 0.46;
+      var p1 = (sx + vx * halfLen).toFixed(2) + ',' + (sy + vy * halfLen).toFixed(2);
+      var p2 = (sx + px * hw).toFixed(2) + ',' + (sy + py * hw).toFixed(2);
+      var p3 = (sx - vx * halfLen).toFixed(2) + ',' + (sy - vy * halfLen).toFixed(2);
+      var p4 = (sx - px * hw).toFixed(2) + ',' + (sy - py * hw).toFixed(2);
+      return svgEl('polygon', { points: p1 + ' ' + p2 + ' ' + p3 + ' ' + p4, fill: '#29241f' });
+    }
+    // French 45 deg slanted slit
+    return svgEl('line', {
+      x1: (sx - vx * halfLen).toFixed(2), y1: (sy - vy * halfLen).toFixed(2),
+      x2: (sx + vx * halfLen).toFixed(2), y2: (sy + vy * halfLen).toFixed(2),
+      stroke: '#29241f', 'stroke-width': '0.45', 'stroke-linecap': 'round',
+    });
+  }
+
+  var activeHandle = null;
+
+  function clientToMM(ev) {
+    var pt = svg2d.createSVGPoint();
+    pt.x = ev.clientX;
+    pt.y = ev.clientY;
+    var ctm = svg2d.getScreenCTM();
+    if (!ctm) { return { x: 0, y: 0 }; }
+    var loc = pt.matrixTransform(ctm.inverse());
+    return { x: loc.x, y: -loc.y };
+  }
+
+  function render2D() {
+    var padX = 22, padY = 20;
+    var vw = state.w + padX * 2;
+    var vh = state.h + padY * 2;
+    svg2d.setAttribute('viewBox', (-vw / 2).toFixed(1) + ' ' + (-vh / 2).toFixed(1) + ' ' + vw.toFixed(1) + ' ' + vh.toFixed(1));
+    svg2d.innerHTML = '';
+
+    var bodyPts = bodyOutline(state);
+    var pockPts = pocketOutline(state);
+    var seam = computeStitchHoles(state);
+    var handles = curveHandlesMM(state);
+
+    // 1. Body piece
+    svg2d.appendChild(svgEl('path', {
+      d: ptsToPath(bodyPts, true),
+      fill: state.bodyColor, 'fill-opacity': '0.22',
+      stroke: '#29241f', 'stroke-width': '0.65',
+    }));
+
+    // 2. Pocket piece
+    svg2d.appendChild(svgEl('path', {
+      d: ptsToPath(pockPts, true),
+      fill: state.pocketColor, 'fill-opacity': '0.32',
+      stroke: '#29241f', 'stroke-width': '0.75',
+    }));
+
+    // 3. Stitch line guide
+    svg2d.appendChild(svgEl('path', {
+      d: ptsToPath(seam.poly, false),
+      fill: 'none', stroke: '#8a6a44', 'stroke-width': '0.32',
+      'stroke-dasharray': '1.5 1.5',
+    }));
+
+    // 4. Individual stitch holes
+    var gHoles = svgEl('g');
+    for (var i = 0; i < seam.holes.length; i++) {
+      gHoles.appendChild(holeSvgNode(seam.holes[i], state.ironStyle, state.pitch, state.threadD));
+    }
+    svg2d.appendChild(gHoles);
+
+    // 5. Dimension lines (width on top, height on left)
+    var hw = state.w / 2, hh = state.h / 2;
+    var dimY = -hh - 8;
+    svg2d.appendChild(svgEl('line', { x1: -hw, y1: dimY, x2: hw, y2: dimY, stroke: '#86796a', 'stroke-width': '0.35' }));
+    svg2d.appendChild(svgEl('line', { x1: -hw, y1: dimY - 2, x2: -hw, y2: dimY + 2, stroke: '#86796a', 'stroke-width': '0.35' }));
+    svg2d.appendChild(svgEl('line', { x1: hw, y1: dimY - 2, x2: hw, y2: dimY + 2, stroke: '#86796a', 'stroke-width': '0.35' }));
+    var wTxt = svgEl('text', {
+      x: 0, y: dimY - 2.2, 'text-anchor': 'middle',
+      fill: '#6f4d2c', 'font-size': '3.6', 'font-family': 'Helvetica Neue, Arial, sans-serif', 'font-weight': '600',
+    });
+    wTxt.textContent = state.w.toFixed(0) + ' mm';
+    svg2d.appendChild(wTxt);
+
+    var dimX = -hw - 8;
+    svg2d.appendChild(svgEl('line', { x1: dimX, y1: -hh, x2: dimX, y2: hh, stroke: '#86796a', 'stroke-width': '0.35' }));
+    svg2d.appendChild(svgEl('line', { x1: dimX - 2, y1: -hh, x2: dimX + 2, y2: -hh, stroke: '#86796a', 'stroke-width': '0.35' }));
+    svg2d.appendChild(svgEl('line', { x1: dimX - 2, y1: hh, x2: dimX + 2, y2: hh, stroke: '#86796a', 'stroke-width': '0.35' }));
+    var hTxt = svgEl('text', {
+      x: dimX - 2.4, y: 0, 'text-anchor': 'middle',
+      transform: 'rotate(-90 ' + (dimX - 2.4).toFixed(2) + ' 0)',
+      fill: '#6f4d2c', 'font-size': '3.6', 'font-family': 'Helvetica Neue, Arial, sans-serif', 'font-weight': '600',
+    });
+    hTxt.textContent = state.h.toFixed(0) + ' mm';
+    svg2d.appendChild(hTxt);
+
+    // 6. Bezier tangent arms & draggable handles
+    var gCtrl = svgEl('g');
+    gCtrl.appendChild(svgEl('line', {
+      x1: handles.p0.x, y1: -handles.p0.y, x2: handles.c1.x, y2: -handles.c1.y,
+      stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
+    }));
+    gCtrl.appendChild(svgEl('line', {
+      x1: handles.p3.x, y1: -handles.p3.y, x2: handles.c2.x, y2: -handles.c2.y,
+      stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
+    }));
+
+    // Highlight editable pocket top curve
+    var curvePts = pocketCurvePoints(state, 48);
+    gCtrl.appendChild(svgEl('path', {
+      d: ptsToPath(curvePts, false),
+      fill: 'none', stroke: '#b55228', 'stroke-width': '1.05', 'stroke-linecap': 'round',
+    }));
+
+    var hList = [
+      { id: 'p0', pt: handles.p0, anchor: true },
+      { id: 'c1', pt: handles.c1, anchor: false },
+      { id: 'c2', pt: handles.c2, anchor: false },
+      { id: 'p3', pt: handles.p3, anchor: true },
+    ];
+    hList.forEach(function (item) {
+      // Generous transparent hit target + visible handle dot
+      var g = svgEl('g', { class: 'sc__handle', 'data-handle': item.id });
+      g.appendChild(svgEl('circle', {
+        cx: item.pt.x.toFixed(2), cy: (-item.pt.y).toFixed(2), r: '5.5',
+        fill: 'transparent',
+      }));
+      g.appendChild(svgEl('circle', {
+        cx: item.pt.x.toFixed(2), cy: (-item.pt.y).toFixed(2),
+        r: item.anchor ? '2.5' : '2.1',
+        fill: item.anchor ? '#b55228' : '#fff',
+        stroke: '#b55228', 'stroke-width': '0.75',
+      }));
+      gCtrl.appendChild(g);
+    });
+    svg2d.appendChild(gCtrl);
+
+    // Update stats
+    var totalEdge = 2 * (state.bodyT + state.pocketT);
+    document.getElementById('scStatSize').textContent = state.w.toFixed(0) + ' × ' + state.h.toFixed(0) + ' mm';
+    document.getElementById('scStatHoles').textContent = String(seam.holes.length);
+    document.getElementById('scStatPitch').textContent = seam.actualPitch.toFixed(2) + ' mm';
+    document.getElementById('scStatEdge').textContent = totalEdge.toFixed(1) + ' mm';
+    document.getElementById('sc3dMeta').textContent = state.pitch.toFixed(2) + ' mm · Ø ' + state.threadD.toFixed(2) + ' mm';
+  }
+
+  svg2d.addEventListener('pointerdown', function (ev) {
+    var target = ev.target.closest && ev.target.closest('[data-handle]');
+    if (!target) { return; }
+    activeHandle = target.getAttribute('data-handle');
+    svg2d.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  });
+
+  svg2d.addEventListener('pointermove', function (ev) {
+    if (!activeHandle) { return; }
+    var p = clientToMM(ev);
+    var u = (p.x + state.w / 2) / state.w;
+    var v = (p.y + state.h / 2) / state.h;
+    if (activeHandle === 'p0') { state.curve.p0y = v; }
+    else if (activeHandle === 'p3') { state.curve.p3y = v; }
+    else if (activeHandle === 'c1') { state.curve.c1x = u; state.curve.c1y = v; }
+    else if (activeHandle === 'c2') { state.curve.c2x = u; state.curve.c2y = v; }
+    state.preset = 'custom';
+    syncPresetChips();
+    notify('drag');
+  });
+
+  function endDrag(ev) {
+    if (!activeHandle) { return; }
+    activeHandle = null;
+    try { svg2d.releasePointerCapture(ev.pointerId); } catch (e) {}
+    notify('drag-end');
+  }
+  svg2d.addEventListener('pointerup', endDrag);
+  svg2d.addEventListener('pointercancel', endDrag);
+
+  // ---------- Sidebar UI Sync ----------
+  var elPitchNum = document.getElementById('scPitchNum');
+  var elInset = document.getElementById('scInset');
+  var elInsetVal = document.getElementById('scInsetVal');
+  var elThreadD = document.getElementById('scThreadD');
+  var elThreadDVal = document.getElementById('scThreadDVal');
+  var elWidth = document.getElementById('scWidth');
+  var elWidthVal = document.getElementById('scWidthVal');
+  var elHeight = document.getElementById('scHeight');
+  var elHeightVal = document.getElementById('scHeightVal');
+  var elCornerR = document.getElementById('scCornerR');
+  var elCornerRVal = document.getElementById('scCornerRVal');
+  var elBodyT = document.getElementById('scBodyT');
+  var elBodyTVal = document.getElementById('scBodyTVal');
+  var elPocketT = document.getElementById('scPocketT');
+  var elPocketTVal = document.getElementById('scPocketTVal');
+  var elBodyColor = document.getElementById('scBodyColor');
+  var elPocketColor = document.getElementById('scPocketColor');
+  var elThreadColor = document.getElementById('scThreadColor');
+
+  function syncPresetChips() {
+    document.querySelectorAll('#scPresetChips .sc__chip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-preset') === state.preset));
+    });
+  }
+
+  function syncAllControls() {
+    elPitchNum.value = state.pitch.toFixed(2);
+    document.querySelectorAll('#scPitchChips .sc__chip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Math.abs(parseFloat(b.getAttribute('data-pitch')) - state.pitch) < 0.02));
+    });
+    document.querySelectorAll('#scStyleChips .sc__chip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-style') === state.ironStyle));
+    });
+    document.querySelectorAll('#scPaperChips .sc__chip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-paper') === state.paper));
+    });
+    syncPresetChips();
+
+    elInset.value = state.inset;
+    elInsetVal.textContent = state.inset.toFixed(1) + ' mm';
+    elThreadD.value = state.threadD;
+    elThreadDVal.textContent = state.threadD.toFixed(2) + ' mm';
+    elWidth.value = state.w;
+    elWidthVal.textContent = state.w.toFixed(0);
+    elHeight.value = state.h;
+    elHeightVal.textContent = state.h.toFixed(0);
+    elCornerR.value = state.cornerR;
+    elCornerRVal.textContent = state.cornerR.toFixed(0) + ' mm';
+    elBodyT.value = state.bodyT;
+    elBodyTVal.textContent = state.bodyT.toFixed(1);
+    elPocketT.value = state.pocketT;
+    elPocketTVal.textContent = state.pocketT.toFixed(1);
+
+    elBodyColor.value = state.bodyColor;
+    elPocketColor.value = state.pocketColor;
+    elThreadColor.value = state.threadColor;
+  }
+
+  document.getElementById('scPitchChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-pitch]');
+    if (!b) { return; }
+    state.pitch = parseFloat(b.getAttribute('data-pitch'));
+    syncAllControls();
+    notify('ui');
+  });
+  elPitchNum.addEventListener('input', function () {
+    var v = parseFloat(elPitchNum.value);
+    if (isFinite(v) && v >= 2.0 && v <= 7.0) {
+      state.pitch = v;
+      document.querySelectorAll('#scPitchChips .sc__chip').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(Math.abs(parseFloat(b.getAttribute('data-pitch')) - state.pitch) < 0.02));
+      });
+      notify('ui');
+    }
+  });
+
+  document.getElementById('scStyleChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-style]');
+    if (!b) { return; }
+    state.ironStyle = b.getAttribute('data-style');
+    syncAllControls();
+    notify('ui');
+  });
+
+  document.getElementById('scPresetChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-preset]');
+    if (!b) { return; }
+    var p = b.getAttribute('data-preset');
+    if (CURVE_PRESETS[p]) {
+      state.preset = p;
+      state.curve = Object.assign({}, CURVE_PRESETS[p]);
+      syncAllControls();
+      notify('ui');
+    }
+  });
+
+  document.getElementById('scPaperChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-paper]');
+    if (!b) { return; }
+    state.paper = b.getAttribute('data-paper');
+    syncAllControls();
+    saveState();
+  });
+
+  function bindRange(el, key, fmtEl, suffix, decimals) {
+    el.addEventListener('input', function () {
+      state[key] = parseFloat(el.value);
+      fmtEl.textContent = state[key].toFixed(decimals) + suffix;
+      notify('range');
+    });
+    el.addEventListener('change', function () { notify('ui'); });
+  }
+  bindRange(elInset, 'inset', elInsetVal, ' mm', 1);
+  bindRange(elThreadD, 'threadD', elThreadDVal, ' mm', 2);
+  bindRange(elWidth, 'w', elWidthVal, '', 0);
+  bindRange(elHeight, 'h', elHeightVal, '', 0);
+  bindRange(elCornerR, 'cornerR', elCornerRVal, ' mm', 0);
+  bindRange(elBodyT, 'bodyT', elBodyTVal, '', 1);
+  bindRange(elPocketT, 'pocketT', elPocketTVal, '', 1);
+
+  elBodyColor.addEventListener('input', function () { state.bodyColor = elBodyColor.value; notify('color'); });
+  elPocketColor.addEventListener('input', function () { state.pocketColor = elPocketColor.value; notify('color'); });
+  elThreadColor.addEventListener('input', function () { state.threadColor = elThreadColor.value; notify('color'); });
+
+  document.getElementById('scResetCurve').addEventListener('click', function () {
+    var base = CURVE_PRESETS[state.preset] || CURVE_PRESETS.slanted;
+    state.curve = Object.assign({}, base);
+    notify('ui');
+  });
+
+  document.getElementById('scResetAll').addEventListener('click', function () {
+    state = defaultState();
+    syncAllControls();
+    notify('ui');
+  });
+
+  // Mobile 2D / 3D tab switcher
+  var card2d = document.getElementById('scCard2d');
+  var card3d = document.getElementById('scCard3d');
+  document.getElementById('scMobileTabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-mtab]');
+    if (!b) { return; }
+    var tab = b.getAttribute('data-mtab');
+    document.querySelectorAll('#scMobileTabs .sc__chip').forEach(function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    card2d.setAttribute('data-mhidden', String(tab !== '2d'));
+    card3d.setAttribute('data-mhidden', String(tab !== '3d'));
+    window.dispatchEvent(new Event('resize'));
+  });
+
+  onUpdate(function () { render2D(); });
+  syncAllControls();
+  render2D();

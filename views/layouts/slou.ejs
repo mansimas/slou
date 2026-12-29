@@ -80,6 +80,10 @@
     .headbar__mid .eyebrow { font-size: 11.5px; letter-spacing: 4px; text-transform: uppercase; color: var(--leather-dark); margin-bottom: 7px; }
     .headbar__mid h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(20px, 2.5vw, 30px); line-height: 1.1; }
     .headbar__left { display: flex; align-items: center; gap: 14px; flex: none; }
+    .headbar__nav { display: inline-flex; align-items: center; gap: 8px; }
+    .headbar__link { font-size: 12.5px; font-weight: 500; letter-spacing: .6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.65); color: var(--ink); transition: border-color .15s, background .15s, color .15s; white-space: nowrap; }
+    .headbar__link:hover { border-color: var(--ink); background: #fff; }
+    .headbar__link.is-active { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
     .headbar__right { display: flex; align-items: center; gap: 10px; flex: none; }
     .kf__hback { font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .85); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, background .15s; white-space: nowrap; }
     .kf__hback[hidden] { display: none; }
@@ -409,8 +413,9 @@
 <body>
 
   <% var isEditor = typeof active !== 'undefined' && active === 'editor'; %>
+  <% var isStitchcraft = typeof active !== 'undefined' && active === 'stitchcraft'; %>
   <% var isHome = typeof active !== 'undefined' && active === 'home'; %>
-  <% if (!isEditor && !isHome) { %>
+  <% if (!isEditor && !isStitchcraft && !isHome) { %>
     <div class="topbar"><%= t.topbar %></div>
   <% } %>
 
@@ -432,9 +437,12 @@
     }
   %>
   <div class="headband<%= isHome ? ' headband--home' : '' %>">
-    <div class="headbar<%= isHome ? ' headbar--home' : '' %><%= isEditor ? ' headbar--editor' : '' %>">
+    <div class="headbar<%= isHome ? ' headbar--home' : '' %><%= (isEditor || isStitchcraft) ? ' headbar--editor' : '' %>">
       <div class="headbar__left">
         <a href="/" class="brand">SLOU</a>
+        <nav class="headbar__nav" aria-label="Main">
+          <a href="/stitchcraft" class="headbar__link<%= isStitchcraft ? ' is-active' : '' %>"><%= (t.stitchcraft && t.stitchcraft.navLabel) || 'StitchCraft' %></a>
+        </nav>
         <% if (isEditor) { %>
           <%- include('../partials/editor-chat', { part: 'button' }) %>
         <% } %>

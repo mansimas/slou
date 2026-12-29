@@ -204,6 +204,14 @@ module.exports = {
     });
   },
 
+  stitchcraft: function (req, res) {
+    return res.view('pages/stitchcraft', {
+      layout: 'layouts/slou',
+      active: 'stitchcraft',
+      pageTitle: res.locals.t.stitchcraft.pageTitle,
+    });
+  },
+
   product: function (req, res) {
     var product = localizedProducts(res.locals.locale).find(function (p) {
       return p.slug === req.param('slug');

@@ -46,6 +46,7 @@ module.exports.routes = {
 
   // 3D keyfob designer (three.js, loaded from a CDN by the view itself).
   'GET /editor':           'PagesController.editor',
+  'GET /stitchcraft':      'PagesController.stitchcraft',
   'GET /editor/chat':      'EditorChatController.poll',
   'POST /editor/chat':     'EditorChatController.send',
   'GET /editor-models/:version/:key.bin': { controller: 'EditorModelsController', action: 'model', skipAssets: false },
