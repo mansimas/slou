@@ -303,9 +303,11 @@
     var ri = Math.max(1.2, r - d);
     var handles = curveHandlesMM(s);
     var maxY = hh - d - 1.0;
-    // End hole sits 1 mm above the pocket edge on each side (Card Holder Nr. 1's reinforcing wrap)
-    var yL = clamp(handles.p0.y + 1.0, -hh + r + 1, maxY);
-    var yR = clamp(handles.p3.y + 1.0, -hh + r + 1, maxY);
+    // End hole sits 1 mm above the pocket edge AT the stitch line on each side (Card Holder Nr. 1's reinforcing wrap)
+    var mouthL = Math.max(handles.p0.y, pocketTopY(s, -hw + d));
+    var mouthR = Math.max(handles.p3.y, pocketTopY(s,  hw - d));
+    var yL = clamp(mouthL + 1.0, -hh + r + 1, maxY);
+    var yR = clamp(mouthR + 1.0, -hh + r + 1, maxY);
 
     var poly = [];
     if (yL > hh - r && ri > 1.2) {

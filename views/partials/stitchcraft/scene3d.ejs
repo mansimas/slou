@@ -535,9 +535,8 @@
     var plainMats = [];
     var up = new THREE.Vector3(0, 1, 0);
 
-    function lay(fa, tb, za, zb, side) {
+    function lay(fa, tb, za, zb, side, crossesStep) {
       var lift0 = side * 0.005, dl0 = fa.distanceTo(tb);
-      var crossesStep = inPk(fa.x, fa.y, side) !== inPk(tb.x, tb.y, side);
       if (!crossesStep) {
         var p0 = new THREE.Vector3(fa.x, fa.y, za + lift0);
         var p1 = new THREE.Vector3(tb.x, tb.y, zb + lift0);
@@ -592,7 +591,7 @@
       productGroup.add(new THREE.Mesh(g, threadMat));
     }
 
-    function layPair(fa, tb, za, zb, side, across, t, j) {
+    function layPair(fa, tb, za, zb, side, across, t, j, crossesStepP) {
       var sink = 0.06;
       var u = tb.clone().sub(fa).setZ(0), len = u.length() || 1e-5; u.normalize();
       var lift = side * (0.005 + 0.003 * j);
@@ -600,12 +599,11 @@
         return new THREE.Vector3(p.x + u.x * along + across.x * spread, p.y + u.y * along + across.y * spread, zz);
       }
       function spreadAt(s) { return t * jointGap * (0.3 + 0.7 * Math.sin(Math.PI * clamp(s, 0, 1))); }
-      var upA = Math.abs(za - zb) > 1e-6 && Math.abs(zb) > Math.abs(za);
+      var upA = crossesStepP && Math.abs(zb) > Math.abs(za);
       var pts = [at(fa, -0.035, za - side * sink, spreadAt(0))];
       if (!upA) { pts.push(at(fa, 0.03, za + lift, spreadAt(0.08))); }
       else { pts.push(at(fa, 0.02, za + lift, spreadAt(0.02))); }
 
-      var crossesStepP = inPk(fa.x, fa.y, side) !== inPk(tb.x, tb.y, side);
       if (!crossesStepP) {
         pts.push(at(fa, len / 2, (za + zb) / 2 + lift, spreadAt(0.5)));
       } else {
@@ -653,11 +651,12 @@
         var tb = new THREE.Vector3(b.x * 0.1 - sl.x * slitHalf, b.y * 0.1 - sl.y * slitHalf, 0);
         var za = faceZ(a.x * 0.1, a.y * 0.1, side);
         var zb = faceZ(b.x * 0.1, b.y * 0.1, side);
+        var crossesStep = inPk(a.x * 0.1, a.y * 0.1, side) !== inPk(b.x * 0.1, b.y * 0.1, side);
         if (isEnd) {
-          layPair(fa, tb, za, zb, side, across, -0.5, 0);
-          layPair(fa, tb, za, zb, side, across,  0.5, 1);
+          layPair(fa, tb, za, zb, side, across, -0.5, 0, crossesStep);
+          layPair(fa, tb, za, zb, side, across,  0.5, 1, crossesStep);
         } else {
-          lay(fa, tb, za, zb, side);
+          lay(fa, tb, za, zb, side, crossesStep);
         }
       });
     }
