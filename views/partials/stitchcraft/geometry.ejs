@@ -18,7 +18,6 @@
       w: 70,
       h: 100,
       cornerR: 14,
-      topArch: 0,
       bodyT: 1.5,
       pocketT: 1.2,
       pitch: 3.85,
@@ -60,20 +59,6 @@
 
   function effCornerR(s) {
     return clamp(s.cornerR, 1, Math.min(s.w / 2 - 4, s.h / 3));
-  }
-
-  function effTopArch(s) {
-    return clamp(isFinite(s.topArch) ? s.topArch : 0, 0, Math.min(28, s.w * 0.4));
-  }
-
-  // Smooth C1 top-edge arch rise at x (mm); 0 at |x| >= hw - r, peaks at +effTopArch(s) at x = 0
-  function topArchAt(s, x) {
-    var arch = effTopArch(s);
-    if (arch < 0.05) { return 0; }
-    var span = Math.max(1, s.w / 2 - effCornerR(s));
-    var u = Math.abs(x) / span;
-    if (u >= 1) { return 0; }
-    return arch * Math.pow(Math.cos(Math.PI * 0.5 * u), 1.6);
   }
 
   // Clamp curve handles so the pocket leather never narrows to an unsewable tip,
@@ -120,6 +105,7 @@
     var y0 = -s.h / 2;
     var winClearY = wm.enabled ? (wm.y0 + wm.h + 7) : (y0 + r + 6);
     var baseMinY = y0 + Math.max(r + 4, s.h * 0.22);
+    var maxCurveY = s.h / 2 - 2.5;
     for (var pass = 0; pass < 4; pass++) {
       var needLift = 0, needDrop = 0;
       for (var ti = 1; ti < 24; ti++) {
@@ -129,7 +115,6 @@
         var by = y0 + (a0 * s.curve.p0y + a1 * s.curve.c1y + a2 * s.curve.c2y + a3 * s.curve.p3y) * s.h;
         var overWin = wm.enabled && Math.abs(bx - wm.cx) < wm.hw + 5;
         var reqMinY = overWin ? winClearY : baseMinY;
-        var maxCurveY = s.h / 2 + topArchAt(s, bx) - 2.5;
         if (by < reqMinY) { needLift = Math.max(needLift, reqMinY - by); }
         if (by > maxCurveY) { needDrop = Math.max(needDrop, by - maxCurveY); }
       }
@@ -277,8 +262,7 @@
   function inBodyMM(s, x, y, margin) {
     var m = margin === undefined ? 1.2 : margin;
     var hw = s.w / 2 - m, hh = s.h / 2 - m;
-    var archY = topArchAt(s, x);
-    if (Math.abs(x) > hw || y < -hh || y > hh + archY) { return false; }
+    if (Math.abs(x) > hw || Math.abs(y) > hh) { return false; }
     var r = Math.max(0, effCornerR(s) - m);
     var ax = Math.abs(x) - (hw - r);
     var ay = Math.abs(y) - (hh - r);
@@ -288,24 +272,15 @@
     return true;
   }
 
-  // Body outline (CCW, in mm, centered at 0,0) - all four corners share cornerR + optional smooth topArch
+  // Body outline (CCW, in mm, centered at 0,0) - all four corners share cornerR
   function bodyOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
     var r = effCornerR(s);
-    var arch = effTopArch(s);
     var pts = [];
     pts = pts.concat(arcPoints(-hw + r, hh - r, r, Math.PI / 2, Math.PI, 16));
     pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
     pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
     pts = pts.concat(arcPoints(hw - r, hh - r, r, 0, Math.PI / 2, 16));
-    if (arch >= 0.1) {
-      var span = hw - r;
-      var segs = 28;
-      for (var i = 1; i < segs; i++) {
-        var x = span - (2 * span * i) / segs;
-        pts.push({ x: x, y: hh + topArchAt(s, x) });
-      }
-    }
     return pts;
   }
 
