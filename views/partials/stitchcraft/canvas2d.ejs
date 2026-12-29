@@ -200,13 +200,18 @@
     var wm2d = windowMetrics(state);
     if (wm2d.enabled) {
       var wh = winHandlesMM(state);
-      // Dashed Bezier tangent arms for the bottom niche (matching the pocket curve style)
+      // Subtle vertical center axis to keep the niche clearly centered on the piece
       gCtrl.appendChild(svgEl('line', {
-        x1: wh.w0.x, y1: -wh.w0.y, x2: wh.wc1.x, y2: -wh.wc1.y,
+        x1: wm2d.cx, y1: -(wm2d.y0 - 2), x2: wm2d.cx, y2: -(wm2d.y0 + wm2d.h + 3),
+        stroke: '#b55228', 'stroke-width': '0.32', 'stroke-dasharray': '1.2 1.2', opacity: '0.45',
+      }));
+      // Dashed Bezier tangent arms attach above the locked straight vertical base legs (wL, wR)
+      gCtrl.appendChild(svgEl('line', {
+        x1: wh.wL.x, y1: -wh.wL.y, x2: wh.wc1.x, y2: -wh.wc1.y,
         stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
       }));
       gCtrl.appendChild(svgEl('line', {
-        x1: wh.w3.x, y1: -wh.w3.y, x2: wh.wc2.x, y2: -wh.wc2.y,
+        x1: wh.wR.x, y1: -wh.wR.y, x2: wh.wc2.x, y2: -wh.wc2.y,
         stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
       }));
       var archPts = windowArchPoints(state, 40);
@@ -431,10 +436,14 @@
         state.winW = snapWinWidthToStitches(state, Math.abs(p.x - wmNow.cx) * 2);
       } else {
         var spanW = Math.max(4, wmNow.hw * 2);
-        var uW = clamp((p.x - (wmNow.cx - wmNow.hw)) / spanW, 0.0, 1.0);
-        var yW = clamp(p.y - wmNow.y0, 4, wmNow.maxH * 1.45);
-        if (activeHandle === 'wc1') { state.winCurve.u1 = uW; state.winCurve.y1 = yW; }
-        else { state.winCurve.u2 = uW; state.winCurve.y2 = yW; }
+        var uRaw = clamp((p.x - (wmNow.cx - wmNow.hw)) / spanW, 0.0, 1.0);
+        var uSym = activeHandle === 'wc1' ? clamp(uRaw, 0.0, 0.48) : clamp(1 - uRaw, 0.0, 0.48);
+        var maxArchCtrlY = Math.max(0, (wmNow.maxH - wmNow.legH) / 0.75);
+        var ySym = clamp(p.y - (wmNow.y0 + wmNow.legH), 0, maxArchCtrlY);
+        state.winCurve.u1 = uSym;
+        state.winCurve.u2 = 1 - uSym;
+        state.winCurve.y1 = ySym;
+        state.winCurve.y2 = ySym;
         state.winShape = 'custom';
       }
       syncWinControls();
@@ -547,6 +556,7 @@
       elWinWVal.textContent = (wm.hw * 2).toFixed(1) + ' mm';
     }
     if (elWinH) {
+      elWinH.min = String(Math.ceil(wm.legH));
       elWinH.max = String(Math.floor(wm.maxH));
       elWinH.value = String(Math.round(wm.h));
       elWinHVal.textContent = Math.round(wm.h) + ' mm';
@@ -631,10 +641,11 @@
     var sh = b.getAttribute('data-win');
     state.winShape = sh;
     if (WIN_PRESETS[sh]) {
-      var curH = windowMetrics(state).h;
+      var wm = windowMetrics(state);
       var pBase = WIN_PRESETS[sh];
+      var archH = Math.max(2, wm.h - wm.legH);
       var basePeak = 0.75 * pBase.y1;
-      var sc = basePeak > 1 ? (curH / basePeak) : 1;
+      var sc = basePeak > 1 ? (archH / basePeak) : 1;
       state.winCurve = { u1: pBase.u1, y1: pBase.y1 * sc, u2: pBase.u2, y2: pBase.y2 * sc };
     }
     syncWinControls();
@@ -649,11 +660,11 @@
   elWinW.addEventListener('change', function () { notify('ui'); });
 
   elWinH.addEventListener('input', function () {
-    var targetH = parseFloat(elWinH.value);
-    var curH = Math.max(1, windowMetrics(state).h);
-    var scale = targetH / curH;
-    state.winCurve.y1 *= scale;
-    state.winCurve.y2 *= scale;
+    var wm = windowMetrics(state);
+    var targetH = clamp(parseFloat(elWinH.value), wm.legH, wm.maxH);
+    var archY = Math.max(0, (targetH - wm.legH) / 0.75);
+    state.winCurve.y1 = archY;
+    state.winCurve.y2 = archY;
     state.winH = targetH;
     elWinHVal.textContent = Math.round(targetH) + ' mm';
     notify('range');

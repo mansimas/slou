@@ -14,10 +14,10 @@
   };
 
   var WIN_PRESETS = {
-    arch:    { u1: 0.02, y1: 42.7, u2: 0.98, y2: 42.7 },
-    round:   { u1: 0.16, y1: 42.7, u2: 0.84, y2: 42.7 },
-    pointed: { u1: 0.38, y1: 42.7, u2: 0.62, y2: 42.7 },
-    square:  { u1: 0.00, y1: 46.0, u2: 1.00, y2: 46.0 },
+    arch:    { u1: 0.06, y1: 34.67, u2: 0.94, y2: 34.67 },
+    round:   { u1: 0.20, y1: 34.67, u2: 0.80, y2: 34.67 },
+    pointed: { u1: 0.40, y1: 34.67, u2: 0.60, y2: 34.67 },
+    square:  { u1: 0.00, y1: 34.67, u2: 1.00, y2: 34.67 },
   };
 
   function defaultState() {
@@ -217,67 +217,71 @@
     return pts;
   }
 
-  // Bottom thumb niche: cubic Bezier arch with two draggable control points (wc1, wc2)
+  // Bottom thumb niche: locked centered base with straight vertical legs past the stitch line
+  // and a symmetrically mirrored cubic Bezier top arch (wc1, wc2)
   function windowMetrics(s) {
     var r = effCornerR(s);
+    var d = clamp(s.inset, 1.5, Math.min(8, s.w / 4));
     var enabled = s.winShape !== 'none';
     var flatHalf = Math.max(4, s.w / 2 - r);
     var maxHW = Math.max(4, flatHalf);
     var rawW = isFinite(s.winW) ? s.winW : 40.2;
     var hw = clamp(rawW / 2, 4, maxHW);
-    var maxOffset = Math.max(0, flatHalf - hw);
-    var cx = clamp(isFinite(s.winX) ? s.winX : 0, -maxOffset, maxOffset);
+    var cx = 0;
+    s.winX = 0;
     var maxH = Math.max(8, Math.min(s.h * 0.58, s.h - r - 14));
+    // Fixed vertical base clears the bottom stitch line so stitches always cross a crisp vertical edge
+    var legH = clamp(d + 3.2, 5.0, Math.min(7.5, maxH - 2));
     var y0 = -s.h / 2;
 
     if (!s.winCurve || typeof s.winCurve !== 'object') {
       s.winCurve = Object.assign({}, WIN_PRESETS[s.winShape] || WIN_PRESETS.arch);
     }
     var wc = s.winCurve;
-    wc.u1 = clamp(isFinite(wc.u1) ? wc.u1 : 0.02, 0.0, 1.0);
-    wc.u2 = clamp(isFinite(wc.u2) ? wc.u2 : 0.98, 0.0, 1.0);
-    var maxCtrlY = maxH * 1.45;
-    wc.y1 = clamp(isFinite(wc.y1) ? wc.y1 : 42.7, 4, maxCtrlY);
-    wc.y2 = clamp(isFinite(wc.y2) ? wc.y2 : 42.7, 4, maxCtrlY);
+    var rawU1 = isFinite(wc.u1) ? wc.u1 : 0.06;
+    var rawU2 = isFinite(wc.u2) ? wc.u2 : 0.94;
+    var rawY1 = isFinite(wc.y1) ? wc.y1 : 34.67;
+    var rawY2 = isFinite(wc.y2) ? wc.y2 : 34.67;
 
-    // Measure actual Bezier peak height and gently scale down if it exceeds maxH
-    var peakH = 0;
-    for (var ti = 1; ti < 24; ti++) {
-      var t = ti / 24, mt = 1 - t;
-      var yh = 3 * mt * mt * t * wc.y1 + 3 * mt * t * t * wc.y2;
-      if (yh > peakH) { peakH = yh; }
-    }
-    if (peakH > maxH && peakH > 1e-4) {
-      var sc = maxH / peakH;
-      wc.y1 *= sc; wc.y2 *= sc;
-      peakH = maxH;
-    }
-    var winH = Math.max(6, peakH);
-    return { enabled: enabled, cx: cx, maxOffset: maxOffset, hw: hw, maxHW: maxHW, h: winH, maxH: maxH, y0: y0 };
+    // Keep left and right arch handles perfectly mirrored around the vertical center axis
+    var uSym = clamp((rawU1 + (1 - rawU2)) * 0.5, 0.0, 0.48);
+    var maxArchCtrlY = Math.max(0, (maxH - legH) / 0.75);
+    var ySym = clamp((rawY1 + rawY2) * 0.5, 0, maxArchCtrlY);
+    wc.u1 = uSym;
+    wc.u2 = 1 - uSym;
+    wc.y1 = ySym;
+    wc.y2 = ySym;
+
+    var winH = legH + 0.75 * ySym;
+    return { enabled: enabled, cx: cx, maxOffset: 0, hw: hw, maxHW: maxHW, h: winH, legH: legH, maxH: maxH, y0: y0 };
   }
 
   function winHandlesMM(s) {
     var wm = windowMetrics(s);
     var wc = s.winCurve;
-    var xL = wm.cx - wm.hw, span = wm.hw * 2;
+    var xL = wm.cx - wm.hw, xR = wm.cx + wm.hw, span = wm.hw * 2;
+    var yLeg = wm.y0 + wm.legH;
     return {
       w0:  { x: xL, y: wm.y0 },
-      wc1: { x: xL + wc.u1 * span, y: wm.y0 + wc.y1 },
-      wc2: { x: xL + wc.u2 * span, y: wm.y0 + wc.y2 },
-      w3:  { x: wm.cx + wm.hw, y: wm.y0 },
+      wL:  { x: xL, y: yLeg },
+      wc1: { x: xL + wc.u1 * span, y: yLeg + wc.y1 },
+      wc2: { x: xL + wc.u2 * span, y: yLeg + wc.y2 },
+      wR:  { x: xR, y: yLeg },
+      w3:  { x: xR, y: wm.y0 },
     };
   }
 
-  // Cubic Bezier arch points from left foot (cx - hw, y0) up, over, down to right foot (cx + hw, y0)
+  // Straight vertical base legs + symmetric cubic Bezier arch from (cx - hw, y0) to (cx + hw, y0)
   function windowArchPoints(s, segs) {
     var wm = windowMetrics(s);
     if (!wm.enabled) { return []; }
     var h = winHandlesMM(s);
     var n = segs || 40;
-    var pts = [];
-    for (var i = 0; i <= n; i++) {
-      pts.push(evalCubic(h.w0, h.wc1, h.wc2, h.w3, i / n));
+    var pts = [h.w0, h.wL];
+    for (var i = 1; i < n; i++) {
+      pts.push(evalCubic(h.wL, h.wc1, h.wc2, h.wR, i / n));
     }
+    pts.push(h.wR, h.w3);
     return pts;
   }
 
