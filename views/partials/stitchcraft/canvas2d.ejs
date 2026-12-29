@@ -73,10 +73,11 @@
   }
 
   function render2D() {
+    var arch = effTopArch(state);
     var padX = 22, padY = 20;
     var vw = state.w + padX * 2;
-    var vh = state.h + padY * 2;
-    svg2d.setAttribute('viewBox', (-vw / 2).toFixed(1) + ' ' + (-vh / 2).toFixed(1) + ' ' + vw.toFixed(1) + ' ' + vh.toFixed(1));
+    var vh = state.h + arch + padY * 2;
+    svg2d.setAttribute('viewBox', (-vw / 2).toFixed(1) + ' ' + (-(state.h / 2 + arch + padY)).toFixed(1) + ' ' + vw.toFixed(1) + ' ' + vh.toFixed(1));
     svg2d.innerHTML = '';
 
     var bodyPts = bodyOutline(state);
@@ -150,7 +151,7 @@
 
     // 5. Dimension lines (width on top, height on left)
     var hw = state.w / 2, hh = state.h / 2;
-    var dimY = -hh - 8;
+    var dimY = -(hh + arch) - 8;
     svg2d.appendChild(svgEl('line', { x1: -hw, y1: dimY, x2: hw, y2: dimY, stroke: '#86796a', 'stroke-width': '0.35' }));
     svg2d.appendChild(svgEl('line', { x1: -hw, y1: dimY - 2, x2: -hw, y2: dimY + 2, stroke: '#86796a', 'stroke-width': '0.35' }));
     svg2d.appendChild(svgEl('line', { x1: hw, y1: dimY - 2, x2: hw, y2: dimY + 2, stroke: '#86796a', 'stroke-width': '0.35' }));
@@ -162,15 +163,17 @@
     svg2d.appendChild(wTxt);
 
     var dimX = -hw - 8;
-    svg2d.appendChild(svgEl('line', { x1: dimX, y1: -hh, x2: dimX, y2: hh, stroke: '#86796a', 'stroke-width': '0.35' }));
-    svg2d.appendChild(svgEl('line', { x1: dimX - 2, y1: -hh, x2: dimX + 2, y2: -hh, stroke: '#86796a', 'stroke-width': '0.35' }));
+    var dimTopY = -(hh + arch);
+    svg2d.appendChild(svgEl('line', { x1: dimX, y1: dimTopY, x2: dimX, y2: hh, stroke: '#86796a', 'stroke-width': '0.35' }));
+    svg2d.appendChild(svgEl('line', { x1: dimX - 2, y1: dimTopY, x2: dimX + 2, y2: dimTopY, stroke: '#86796a', 'stroke-width': '0.35' }));
     svg2d.appendChild(svgEl('line', { x1: dimX - 2, y1: hh, x2: dimX + 2, y2: hh, stroke: '#86796a', 'stroke-width': '0.35' }));
+    var hMidY = (dimTopY + hh) / 2;
     var hTxt = svgEl('text', {
-      x: dimX - 2.4, y: 0, 'text-anchor': 'middle',
-      transform: 'rotate(-90 ' + (dimX - 2.4).toFixed(2) + ' 0)',
+      x: dimX - 2.4, y: hMidY.toFixed(2), 'text-anchor': 'middle',
+      transform: 'rotate(-90 ' + (dimX - 2.4).toFixed(2) + ' ' + hMidY.toFixed(2) + ')',
       fill: '#6f4d2c', 'font-size': '3.6', 'font-family': 'Helvetica Neue, Arial, sans-serif', 'font-weight': '600',
     });
-    hTxt.textContent = state.h.toFixed(0) + ' mm';
+    hTxt.textContent = (state.h + arch).toFixed(0) + ' mm';
     svg2d.appendChild(hTxt);
 
     // 6. Bezier tangent arms & draggable handles (dimmed in hole-edit mode)
@@ -204,6 +207,12 @@
         { id: 'winW', pt: { x: wm2d.cx + wm2d.hw, y: wm2d.y0 + wm2d.h * 0.35 }, anchor: false }
       );
     }
+    // Outer body handles: top oval arch (top center), overall height (bottom center), overall width (lower right edge)
+    hList.push(
+      { id: 'topArch', pt: { x: 0, y: hh + arch }, body: true },
+      { id: 'bodyH',   pt: { x: 0, y: -hh }, body: true },
+      { id: 'bodyW',   pt: { x: hw, y: -hh + Math.max(12, effCornerR(state)) }, body: true }
+    );
     hList.forEach(function (item) {
       // Generous transparent hit target + visible handle dot
       var g = svgEl('g', { class: 'sc__handle', 'data-handle': item.id });
@@ -211,11 +220,13 @@
         cx: item.pt.x.toFixed(2), cy: (-item.pt.y).toFixed(2), r: '5.5',
         fill: 'transparent',
       }));
+      var strokeCol = item.body ? '#6f4d2c' : '#b55228';
+      var fillCol = item.body ? '#f7f1e6' : (item.anchor ? '#b55228' : '#fff');
       g.appendChild(svgEl('circle', {
         cx: item.pt.x.toFixed(2), cy: (-item.pt.y).toFixed(2),
         r: item.anchor ? '2.5' : '2.1',
-        fill: item.anchor ? '#b55228' : '#fff',
-        stroke: '#b55228', 'stroke-width': '0.75',
+        fill: fillCol,
+        stroke: strokeCol, 'stroke-width': '0.75',
       }));
       gCtrl.appendChild(g);
     });
@@ -223,7 +234,7 @@
 
     // Update stats
     var totalEdge = 2 * (state.bodyT + state.pocketT);
-    document.getElementById('scStatSize').textContent = state.w.toFixed(0) + ' × ' + state.h.toFixed(0) + ' mm';
+    document.getElementById('scStatSize').textContent = state.w.toFixed(0) + ' × ' + (state.h + arch).toFixed(0) + ' mm';
     document.getElementById('scStatHoles').textContent = String(seam.holes.length);
     document.getElementById('scStatPitch').textContent = seam.actualPitch.toFixed(2) + ' mm';
     document.getElementById('scStatEdge').textContent = totalEdge.toFixed(1) + ' mm';
@@ -408,6 +419,28 @@
     }
     if (!activeHandle) { return; }
     var p = clientToMM(ev);
+    if (activeHandle === 'topArch') {
+      var rawArch = p.y - state.h / 2;
+      state.topArch = Math.round(clamp(rawArch, 0, Math.min(28, state.w * 0.4)));
+      elTopArch.value = state.topArch;
+      elTopArchVal.textContent = state.topArch.toFixed(0) + ' mm';
+      notify('drag', activeHandle);
+      return;
+    }
+    if (activeHandle === 'bodyH') {
+      state.h = Math.round(clamp(-p.y * 2, 75, 135));
+      elHeight.value = state.h;
+      elHeightVal.textContent = state.h.toFixed(0);
+      notify('drag', activeHandle);
+      return;
+    }
+    if (activeHandle === 'bodyW') {
+      state.w = Math.round(clamp(p.x * 2, 58, 110));
+      elWidth.value = state.w;
+      elWidthVal.textContent = state.w.toFixed(0);
+      notify('drag', activeHandle);
+      return;
+    }
     if (activeHandle === 'winH' || activeHandle === 'winW') {
       var wmNow = windowMetrics(state);
       if (activeHandle === 'winH') {
@@ -496,6 +529,8 @@
   var elHeightVal = document.getElementById('scHeightVal');
   var elCornerR = document.getElementById('scCornerR');
   var elCornerRVal = document.getElementById('scCornerRVal');
+  var elTopArch = document.getElementById('scTopArch');
+  var elTopArchVal = document.getElementById('scTopArchVal');
   var elBodyT = document.getElementById('scBodyT');
   var elBodyTVal = document.getElementById('scBodyTVal');
   var elPocketT = document.getElementById('scPocketT');
@@ -556,6 +591,8 @@
     elHeightVal.textContent = state.h.toFixed(0);
     elCornerR.value = state.cornerR;
     elCornerRVal.textContent = state.cornerR.toFixed(0) + ' mm';
+    elTopArch.value = state.topArch || 0;
+    elTopArchVal.textContent = (state.topArch || 0).toFixed(0) + ' mm';
     elBodyT.value = state.bodyT;
     elBodyTVal.textContent = state.bodyT.toFixed(1);
     elPocketT.value = state.pocketT;
@@ -642,6 +679,7 @@
   bindRange(elWidth, 'w', elWidthVal, '', 0);
   bindRange(elHeight, 'h', elHeightVal, '', 0);
   bindRange(elCornerR, 'cornerR', elCornerRVal, ' mm', 0);
+  bindRange(elTopArch, 'topArch', elTopArchVal, ' mm', 0);
   bindRange(elBodyT, 'bodyT', elBodyTVal, '', 1);
   bindRange(elPocketT, 'pocketT', elPocketTVal, '', 1);
 

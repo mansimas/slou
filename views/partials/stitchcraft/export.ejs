@@ -87,9 +87,10 @@
 
     var margin = 12;
     var gap = 14;
+    var arch = effTopArch(state);
     var svgW = margin * 2 + state.w * 2 + gap;
-    var svgH = margin * 2 + state.h + 24;
-    var cy = margin + state.h / 2;
+    var svgH = margin * 2 + state.h + arch + 24;
+    var cy = margin + state.h / 2 + arch;
     var cxBody = margin + state.w / 2;
     var cxPock = margin + state.w + gap + state.w / 2;
 
@@ -201,13 +202,14 @@
       doc.text(specLine, 18, 27.5);
 
       // Piece centers (scaled by cfx / cfy)
+      var arch = effTopArch(state);
       var pieceW = state.w * cfx;
-      var pieceH = state.h * cfy;
+      var pieceH = (state.h + arch) * cfy;
       var gap = 14;
       var startX = Math.max(22, (pageW - (pieceW * 2 + gap)) / 2);
       var cxBody = startX + pieceW / 2;
       var cxPock = startX + pieceW + gap + pieceW / 2;
-      var cy = 44 + pieceH / 2;
+      var cy = 44 + (state.h / 2 + arch) * cfy;
 
       function drawPoly(pts, cx, cy0, closed) {
         for (var i = 0; i < pts.length; i++) {
@@ -270,7 +272,7 @@
       drawHoles(cxBody, cy);
       doc.setTextColor(41, 36, 31);
       doc.setFontSize(9.5);
-      doc.text(SC_I18N.pdfBody, cxBody, cy - pieceH / 2 - 3.5, { align: 'center' });
+      doc.text(SC_I18N.pdfBody, cxBody, cy - (state.h / 2 + arch) * cfy - 3.5, { align: 'center' });
 
       // Draw Pocket × 2 (with dashed thumb window arch for front pocket)
       doc.setDrawColor(25, 22, 18);
@@ -284,7 +286,7 @@
         if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
       }
       drawHoles(cxPock, cy, true);
-      doc.text(SC_I18N.pdfPocket, cxPock, cy - pieceH / 2 - 3.5, { align: 'center' });
+      doc.text(SC_I18N.pdfPocket, cxPock, cy - (state.h / 2 + arch) * cfy - 3.5, { align: 'center' });
 
       // Calibration rulers: 180 mm horizontal along bottom, 240 mm vertical along left
       doc.setDrawColor(95, 85, 74);
