@@ -429,8 +429,10 @@
 
   function buildStitches3D(seam, bodyTCM, pockTCM, crossings) {
     var holes = seam.holes;
+    var autoHoles = seam.autoHoles || holes;
+    var extraHoles = seam.extraHoles || [];
     var n = holes.length;
-    if (n < 2) { return; }
+    if (n < 1) { return; }
 
     var threadR = clamp(state.threadD * 0.05, 0.014, 0.065);
     var style = state.ironStyle;
@@ -476,11 +478,11 @@
       return { x: (tx * c - ty * s) * slantScale, y: (tx * s + ty * c) * slantScale };
     }
 
-    var chords = [];
-    for (var ci0 = 0; ci0 < n - 1; ci0++) {
-      chords.push(new THREE.Vector2(holes[ci0 + 1].x - holes[ci0].x, holes[ci0 + 1].y - holes[ci0].y).normalize());
+    var autoChords = [];
+    for (var ci0 = 0; ci0 < autoHoles.length - 1; ci0++) {
+      autoChords.push(new THREE.Vector2(autoHoles[ci0 + 1].x - autoHoles[ci0].x, autoHoles[ci0 + 1].y - autoHoles[ci0].y).normalize());
     }
-    chords.push(chords[chords.length - 1]);
+    if (autoChords.length) { autoChords.push(autoChords[autoChords.length - 1]); }
 
     var holeInst = new THREE.InstancedMesh(holeGeo, holeMat, n * 2);
     var dimpleInst = new THREE.InstancedMesh(dimpleGeo, dimpleMat, n * 2);
@@ -490,8 +492,14 @@
     for (var i = 0; i < n; i++) {
       var h = holes[i];
       var hx = h.x * 0.1, hy = h.y * 0.1;
-      var chPrev = i === 0 ? chords[0] : chords[i - 1];
-      var dh = chPrev.clone().add(chords[i]).normalize();
+      var dh;
+      if (!h.manual && autoChords.length && h.autoIdx !== undefined) {
+        var ai = h.autoIdx;
+        var chPrev = ai === 0 ? autoChords[0] : autoChords[ai - 1];
+        dh = chPrev.clone().add(autoChords[ai]).normalize();
+      } else {
+        dh = new THREE.Vector2(h.tx || 0, h.ty || 1).normalize();
+      }
 
       var shF = slitDir(dh.x, dh.y, 1);
       var angF = style === 'round' ? 0 : Math.atan2(shF.y, shF.x) - Math.PI / 2;
@@ -629,12 +637,9 @@
       productGroup.add(new THREE.Mesh(tube, threadMat));
     }
 
-    for (var j = 0; j < n - 1; j++) {
-      var a = holes[j], b = holes[j + 1];
-      var isEnd = (j < 2 || j >= n - 3);
+    function connectPair(a, b, isEnd) {
       var chord = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
       var across = new THREE.Vector3(-chord.y, chord.x, 0);
-
       [1, -1].forEach(function (side) {
         var sl = slitDir(chord.x, chord.y, side);
         // Exact /editor rule: run between the INNER tips of two consecutive slits
@@ -650,6 +655,37 @@
         } else {
           lay(fa, tb, za, zb, side);
         }
+      });
+    }
+
+    var nAuto = autoHoles.length;
+    for (var j = 0; j < nAuto - 1; j++) {
+      if (autoHoles[j].removed || autoHoles[j + 1].removed) { continue; }
+      var isEnd = (j < 2 || j >= nAuto - 3);
+      connectPair(autoHoles[j], autoHoles[j + 1], isEnd);
+    }
+
+    // Connect consecutive manual holes when placed as a seam line
+    var maxManualSpan = Math.max(state.pitch * 2.6, 11);
+    for (var mi = 0; mi < extraHoles.length - 1; mi++) {
+      var md = Math.hypot(extraHoles[mi + 1].x - extraHoles[mi].x, extraHoles[mi + 1].y - extraHoles[mi].y);
+      if (md >= 1.5 && md <= maxManualSpan) {
+        connectPair(extraHoles[mi], extraHoles[mi + 1], false);
+      }
+    }
+    // Bridge manual holes smoothly to the left/right auto seam endpoints when extending a seam
+    if (extraHoles.length && nAuto >= 2) {
+      var bridgeMax = Math.max(state.pitch * 2.0, 8.5);
+      var autoEnds = [];
+      for (var ae = 0; ae < nAuto; ae++) { if (!autoHoles[ae].removed) { autoEnds.push(autoHoles[ae]); break; } }
+      for (var ae2 = nAuto - 1; ae2 >= 0; ae2--) { if (!autoHoles[ae2].removed) { autoEnds.push(autoHoles[ae2]); break; } }
+      autoEnds.forEach(function (ep) {
+        var bestEx = null, bestD = bridgeMax;
+        for (var ei = 0; ei < extraHoles.length; ei++) {
+          var ed = Math.hypot(extraHoles[ei].x - ep.x, extraHoles[ei].y - ep.y);
+          if (ed >= 1.5 && ed < bestD) { bestD = ed; bestEx = extraHoles[ei]; }
+        }
+        if (bestEx) { connectPair(ep, bestEx, false); }
       });
     }
 

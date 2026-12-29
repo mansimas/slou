@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 18:10] - Add manual stitch hole editing - Add a StitchCraft 2D hole-editing toggle across all 7 locales so users can click on leather to add extra stitch holes or click existing holes to remove/restore them, with automatic 3D saddle-stitch connection and 1:1 PDF/SVG export.
 [2026-12-29 18:06] - Limit StitchCraft pocket curve bounds - Constrain StitchCraft pocket Bezier endpoints, handle positions, and edge entry slopes in clampCurve() so leather never narrows to an unsewable spike, keeps a solid bridge above the thumb cutout, and keeps every seam stitch aligned on the pocket.
 [2026-12-29 17:42] - Fix curved pocket mouth bevel - Compare pocket edge points against the actual pocketTopY(x) curve in StitchCraft pocketStack() instead of min(p0.y, p3.y) so deeply scooped custom Bezier pocket mouths never switch to the thicker 4-layer glued stack bevel.
 [2026-12-29 14:55] - Fix StitchCraft saddle stitch slant - Fix inverted slit-tip signs in StitchCraft buildStitches3D() so stitches run between inner slit tips with authentic ~13 deg saddle-stitch slant, exact /editor plyTex waxed sheen, and averaged hole angles matching /editor.

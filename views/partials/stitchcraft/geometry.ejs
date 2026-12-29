@@ -30,6 +30,8 @@
       paper: 'a4',
       preset: 'slanted',
       curve: Object.assign({}, CURVE_PRESETS.slanted),
+      extraHoles: [],
+      removedHoles: [],
     };
   }
 
@@ -40,6 +42,8 @@
     if (saved && typeof saved === 'object') {
       Object.assign(state, saved);
       if (saved.curve) { state.curve = Object.assign({}, CURVE_PRESETS.slanted, saved.curve); }
+      if (!Array.isArray(state.extraHoles)) { state.extraHoles = []; }
+      if (!Array.isArray(state.removedHoles)) { state.removedHoles = []; }
     }
   } catch (e) {}
 
@@ -196,6 +200,20 @@
     return Math.pow(nx, wm.full) + Math.pow(ny, wm.full) < 1.0;
   }
 
+  // Point-in-body test (mm) with small safety margin from outer cut edge
+  function inBodyMM(s, x, y, margin) {
+    var m = margin === undefined ? 1.2 : margin;
+    var hw = s.w / 2 - m, hh = s.h / 2 - m;
+    if (Math.abs(x) > hw || Math.abs(y) > hh) { return false; }
+    var r = Math.max(0, effCornerR(s) - m);
+    var ax = Math.abs(x) - (hw - r);
+    var ay = Math.abs(y) - (hh - r);
+    if (ax > 0 && ay > 0) {
+      return ax * ax + ay * ay <= r * r;
+    }
+    return true;
+  }
+
   // Body outline (CCW, in mm, centered at 0,0) - all four corners share cornerR
   function bodyOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
@@ -273,7 +291,12 @@
     var segCount = Math.max(4, Math.round(totalLen / pitch));
     var actualPitch = totalLen / segCount;
 
-    var holes = [];
+    var removedSet = {};
+    if (Array.isArray(s.removedHoles)) {
+      for (var rm = 0; rm < s.removedHoles.length; rm++) { removedSet[s.removedHoles[rm]] = true; }
+    }
+
+    var autoHoles = [];
     var idx = 0;
     for (var k = 0; k <= segCount; k++) {
       var dist = (k === segCount) ? totalLen : k * actualPitch;
@@ -287,13 +310,36 @@
       var dl = Math.hypot(ddx, ddy) || 1;
       var tx = ddx / dl, ty = ddy / dl;
       var nx = ty, ny = -tx;
-      holes.push({
+      autoHoles.push({
         x: x, y: y, tx: tx, ty: ty, nx: nx, ny: ny,
         inFrontPocket: y < pocketTopY(s, x) && !inWindowMM(s, x, y),
         inBackPocket: y < pocketTopY(s, x),
+        manual: false,
+        autoIdx: k,
+        removed: !!removedSet[k],
       });
     }
-    return { holes: holes, poly: poly, totalLen: totalLen, actualPitch: actualPitch };
+
+    var extraHoles = [];
+    if (Array.isArray(s.extraHoles)) {
+      for (var eh = 0; eh < s.extraHoles.length; eh++) {
+        var e = s.extraHoles[eh];
+        if (!e || !isFinite(e.x) || !isFinite(e.y) || !inBodyMM(s, e.x, e.y, 1.0)) { continue; }
+        var el = Math.hypot(e.tx || 0, e.ty || 0);
+        var etx = el > 1e-4 ? e.tx / el : 0;
+        var ety = el > 1e-4 ? e.ty / el : 1;
+        extraHoles.push({
+          x: e.x, y: e.y, tx: etx, ty: ety, nx: ety, ny: -etx,
+          inFrontPocket: e.y < pocketTopY(s, e.x) && !inWindowMM(s, e.x, e.y),
+          inBackPocket: e.y < pocketTopY(s, e.x),
+          manual: true,
+          extraIdx: eh,
+        });
+      }
+    }
+
+    var holes = autoHoles.filter(function (h) { return !h.removed; }).concat(extraHoles);
+    return { holes: holes, autoHoles: autoHoles, extraHoles: extraHoles, poly: poly, totalLen: totalLen, actualPitch: actualPitch };
   }
 
   // Event bus between UI, 2D canvas, 3D scene, and exporters

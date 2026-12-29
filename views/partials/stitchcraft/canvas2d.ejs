@@ -55,6 +55,11 @@
   }
 
   var activeHandle = null;
+  var holeEditMode = false;
+  var stage2d = document.getElementById('scStage2d');
+  var elHoleMode = document.getElementById('scHoleMode');
+  var elResetHoles = document.getElementById('scResetHoles');
+  var elHint2d = document.getElementById('scHint2d');
 
   function clientToMM(ev) {
     var pt = svg2d.createSVGPoint();
@@ -99,12 +104,48 @@
       'stroke-dasharray': '1.5 1.5',
     }));
 
-    // 4. Individual stitch holes
+    // 4. Individual stitch holes (+ interactive hit targets & removed ghosts in hole-edit mode)
     var gHoles = svgEl('g');
     for (var i = 0; i < seam.holes.length; i++) {
-      gHoles.appendChild(holeSvgNode(seam.holes[i], state.ironStyle, state.pitch, state.threadD));
+      var hItem = seam.holes[i];
+      gHoles.appendChild(holeSvgNode(hItem, state.ironStyle, state.pitch, state.threadD));
+      if (holeEditMode) {
+        if (hItem.manual) {
+          gHoles.appendChild(svgEl('circle', {
+            cx: hItem.x.toFixed(2), cy: (-hItem.y).toFixed(2), r: '1.6',
+            fill: 'none', stroke: '#b55228', 'stroke-width': '0.35',
+          }));
+          gHoles.appendChild(svgEl('circle', {
+            cx: hItem.x.toFixed(2), cy: (-hItem.y).toFixed(2), r: '2.6',
+            fill: 'transparent', class: 'sc__hole-hit', 'data-extra-hole': hItem.extraIdx,
+          }));
+        } else {
+          gHoles.appendChild(svgEl('circle', {
+            cx: hItem.x.toFixed(2), cy: (-hItem.y).toFixed(2), r: '2.4',
+            fill: 'transparent', class: 'sc__hole-hit', 'data-auto-hole': hItem.autoIdx,
+          }));
+        }
+      }
+    }
+    if (holeEditMode && seam.autoHoles) {
+      for (var ri = 0; ri < seam.autoHoles.length; ri++) {
+        var rh = seam.autoHoles[ri];
+        if (!rh.removed) { continue; }
+        gHoles.appendChild(svgEl('circle', {
+          cx: rh.x.toFixed(2), cy: (-rh.y).toFixed(2), r: '1.35',
+          fill: 'rgba(181,82,40,0.08)', stroke: '#b55228',
+          'stroke-width': '0.35', 'stroke-dasharray': '0.9 0.9',
+        }));
+        gHoles.appendChild(svgEl('circle', {
+          cx: rh.x.toFixed(2), cy: (-rh.y).toFixed(2), r: '2.4',
+          fill: 'transparent', class: 'sc__hole-hit', 'data-auto-hole': rh.autoIdx,
+        }));
+      }
     }
     svg2d.appendChild(gHoles);
+    if (elResetHoles) {
+      elResetHoles.hidden = !(state.extraHoles.length || state.removedHoles.length);
+    }
 
     // 5. Dimension lines (width on top, height on left)
     var hw = state.w / 2, hh = state.h / 2;
@@ -131,8 +172,8 @@
     hTxt.textContent = state.h.toFixed(0) + ' mm';
     svg2d.appendChild(hTxt);
 
-    // 6. Bezier tangent arms & draggable handles
-    var gCtrl = svgEl('g');
+    // 6. Bezier tangent arms & draggable handles (dimmed in hole-edit mode)
+    var gCtrl = svgEl('g', holeEditMode ? { opacity: '0.25', 'pointer-events': 'none' } : null);
     gCtrl.appendChild(svgEl('line', {
       x1: handles.p0.x, y1: -handles.p0.y, x2: handles.c1.x, y2: -handles.c1.y,
       stroke: '#b55228', 'stroke-width': '0.45', 'stroke-dasharray': '1.6 1.2',
@@ -182,6 +223,65 @@
   }
 
   svg2d.addEventListener('pointerdown', function (ev) {
+    if (holeEditMode) {
+      var exEl = ev.target.closest && ev.target.closest('[data-extra-hole]');
+      if (exEl) {
+        var eIdx = parseInt(exEl.getAttribute('data-extra-hole'), 10);
+        if (isFinite(eIdx) && eIdx >= 0 && eIdx < state.extraHoles.length) {
+          state.extraHoles.splice(eIdx, 1);
+          notify('holes');
+        }
+        ev.preventDefault();
+        return;
+      }
+      var autoEl = ev.target.closest && ev.target.closest('[data-auto-hole]');
+      if (autoEl) {
+        var aIdx = parseInt(autoEl.getAttribute('data-auto-hole'), 10);
+        if (isFinite(aIdx)) {
+          var pos = state.removedHoles.indexOf(aIdx);
+          if (pos >= 0) { state.removedHoles.splice(pos, 1); }
+          else { state.removedHoles.push(aIdx); }
+          notify('holes');
+        }
+        ev.preventDefault();
+        return;
+      }
+      var pt = clientToMM(ev);
+      if (!inBodyMM(state, pt.x, pt.y, 1.2)) { return; }
+      // Gently snap to side/bottom perimeter stitch line when clicking near it
+      var d = clamp(state.inset, 1.5, Math.min(8, state.w / 4));
+      var hw = state.w / 2, hh = state.h / 2;
+      if (Math.abs(pt.x - (-hw + d)) < 2.0) { pt.x = -hw + d; }
+      else if (Math.abs(pt.x - (hw - d)) < 2.0) { pt.x = hw - d; }
+      if (Math.abs(pt.y - (-hh + d)) < 2.0) { pt.y = -hh + d; }
+
+      // Orient the slit along the nearest recent/active hole if close, otherwise along nearest edge
+      var tx = 0, ty = 1;
+      var maxLink = Math.max(state.pitch * 2.6, 11);
+      var prev = state.extraHoles.length ? state.extraHoles[state.extraHoles.length - 1] : null;
+      if (prev && Math.hypot(pt.x - prev.x, pt.y - prev.y) <= maxLink && Math.hypot(pt.x - prev.x, pt.y - prev.y) > 0.8) {
+        var dl = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+        tx = (pt.x - prev.x) / dl; ty = (pt.y - prev.y) / dl;
+        if (state.extraHoles.length === 1) { prev.tx = +tx.toFixed(4); prev.ty = +ty.toFixed(4); }
+      } else {
+        var seamNow = computeStitchHoles(state);
+        var best = null, bestD = maxLink;
+        for (var hi = 0; hi < seamNow.holes.length; hi++) {
+          var hd = Math.hypot(pt.x - seamNow.holes[hi].x, pt.y - seamNow.holes[hi].y);
+          if (hd > 0.8 && hd < bestD) { bestD = hd; best = seamNow.holes[hi]; }
+        }
+        if (best) {
+          tx = (pt.x - best.x) / bestD; ty = (pt.y - best.y) / bestD;
+        } else if (Math.abs(pt.y) > hh - Math.abs(hw - Math.abs(pt.x))) {
+          tx = 1; ty = 0;
+        }
+      }
+      state.extraHoles.push({ x: +pt.x.toFixed(2), y: +pt.y.toFixed(2), tx: +tx.toFixed(4), ty: +ty.toFixed(4) });
+      notify('holes');
+      ev.preventDefault();
+      return;
+    }
+
     var target = ev.target.closest && ev.target.closest('[data-handle]');
     if (!target) { return; }
     activeHandle = target.getAttribute('data-handle');
@@ -336,6 +436,22 @@
   elBodyColor.addEventListener('input', function () { state.bodyColor = elBodyColor.value; notify('color'); });
   elPocketColor.addEventListener('input', function () { state.pocketColor = elPocketColor.value; notify('color'); });
   elThreadColor.addEventListener('input', function () { state.threadColor = elThreadColor.value; notify('color'); });
+
+  elHoleMode.addEventListener('click', function () {
+    holeEditMode = !holeEditMode;
+    elHoleMode.setAttribute('aria-pressed', String(holeEditMode));
+    stage2d.setAttribute('data-holemode', String(holeEditMode));
+    if (elHint2d) {
+      elHint2d.textContent = holeEditMode ? SC_I18N.hintHoles : SC_I18N.hint2d;
+    }
+    render2D();
+  });
+
+  elResetHoles.addEventListener('click', function () {
+    state.extraHoles = [];
+    state.removedHoles = [];
+    notify('holes');
+  });
 
   document.getElementById('scResetCurve').addEventListener('click', function () {
     var base = CURVE_PRESETS[state.preset] || CURVE_PRESETS.slanted;

@@ -12,8 +12,12 @@
   .sc__card-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.55); }
   .sc__card-title { font-size: 11.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink); }
   .sc__card-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .sc__mini-btn { font: inherit; font-size: 11.5px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
+  .sc__card-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sc__mini-btn { font: inherit; font-size: 11.5px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
   .sc__mini-btn:hover { border-color: var(--ink); }
+  .sc__mini-btn[aria-pressed="true"] { background: var(--ink); color: #f7f1e6; border-color: var(--ink); }
+  .sc__stage2d[data-holemode="true"] { cursor: crosshair; }
+  .sc__hole-hit { cursor: pointer; }
 
   /* 2D interactive SVG stage */
   .sc__stage2d { position: relative; height: min(64vh, 560px); background:
@@ -108,11 +112,15 @@
           <div class="sc__card" id="scCard2d">
             <div class="sc__card-bar">
               <span class="sc__card-title"><%= sc.view2d %></span>
-              <button type="button" class="sc__mini-btn" id="scResetCurve"><%= sc.resetCurve %></button>
+              <div class="sc__card-tools">
+                <button type="button" class="sc__mini-btn" id="scHoleMode" aria-pressed="false"><%= sc.editHoles %></button>
+                <button type="button" class="sc__mini-btn" id="scResetHoles" hidden><%= sc.resetHoles %></button>
+                <button type="button" class="sc__mini-btn" id="scResetCurve"><%= sc.resetCurve %></button>
+              </div>
             </div>
             <div class="sc__stage2d" id="scStage2d">
               <svg id="scSvg2d" viewBox="-55 -70 110 140" xmlns="http://www.w3.org/2000/svg" aria-label="<%= sc.view2d %>"></svg>
-              <div class="sc__hint"><%= sc.hint2d %></div>
+              <div class="sc__hint" id="scHint2d"><%= sc.hint2d %></div>
             </div>
           </div>
 

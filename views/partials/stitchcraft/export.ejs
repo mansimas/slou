@@ -96,7 +96,9 @@
     var holesBody = seam.holes.map(function (h) {
       return svgHoleMarkup(h, cxBody, cy, state.ironStyle, state.pitch, state.threadD);
     }).join('\n    ');
-    var holesPock = seam.holes.map(function (h) {
+    var holesPock = seam.holes.filter(function (h) {
+      return !h.manual || h.y <= pocketTopY(state, h.x) + 1.5;
+    }).map(function (h) {
       return svgHoleMarkup(h, cxPock, cy, state.ironStyle, state.pitch, state.threadD);
     }).join('\n    ');
 
@@ -216,7 +218,7 @@
         }
       }
 
-      function drawHoles(cx, cy0) {
+      function drawHoles(cx, cy0, pocketOnly) {
         doc.setDrawColor(25, 22, 18);
         doc.setFillColor(25, 22, 18);
         doc.setLineWidth(0.28);
@@ -226,6 +228,7 @@
 
         for (var i = 0; i < seam.holes.length; i++) {
           var h = seam.holes[i];
+          if (pocketOnly && h.manual && h.y > pocketTopY(state, h.x) + 1.5) { continue; }
           var hx = cx + h.x * cfx;
           var hy = cy0 - h.y * cfy;
           if (style === 'round') {
@@ -278,7 +281,7 @@
       if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
       drawPoly(winPts, cxPock, cy, false);
       if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
-      drawHoles(cxPock, cy);
+      drawHoles(cxPock, cy, true);
       doc.text(SC_I18N.pdfPocket, cxPock, cy - pieceH / 2 - 3.5, { align: 'center' });
 
       // Calibration rulers: 180 mm horizontal along bottom, 240 mm vertical along left
