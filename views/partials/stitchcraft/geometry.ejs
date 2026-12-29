@@ -64,9 +64,9 @@
     var d = clamp(s.inset, 1.5, Math.min(8, s.w / 4));
     var wm = windowMetrics(s);
 
-    // Side endpoints: enough straight seam above bottom arc & thumb arch, and safely below top arc
+    // Side endpoints: enough straight seam above bottom arc & thumb arch; can pull up into top rounded corners
     var minEndMM = Math.max(s.h * 0.42, r + 18, wm.h + 10);
-    var maxEndMM = Math.max(minEndMM + 6, Math.min(s.h * 0.86, s.h - r - 2, s.h - d - 3));
+    var maxEndMM = Math.max(minEndMM + 6, Math.min(s.h * 0.94, s.h - d - 2.5));
     var minFrac = minEndMM / s.h;
     var maxFrac = maxEndMM / s.h;
 
@@ -105,15 +105,36 @@
     s.curve.c2y = clamp(s.curve.c2y, c2Lo, Math.max(c2Lo, c2Hi));
   }
 
+  // Point on the left (side=-1) or right (side=+1) body perimeter at height yMM,
+  // smoothly following the top rounded corner arc when pulled above hh - r
+  function bodyPerimeterPoint(side, yMM, s) {
+    var hw = s.w / 2, hh = s.h / 2, r = effCornerR(s);
+    if (yMM <= hh - r) {
+      return { x: side * hw, y: yMM, onTopArc: false, arcAngle: side < 0 ? Math.PI : 0 };
+    }
+    var dy = clamp(yMM - (hh - r), 0, Math.max(0, r - 0.4));
+    var dx = Math.sqrt(Math.max(0, r * r - dy * dy));
+    var a = Math.asin(clamp(dy / Math.max(r, 1e-4), 0, 1));
+    return {
+      x: side * (hw - r + dx),
+      y: hh - r + dy,
+      onTopArc: true,
+      arcAngle: side < 0 ? (Math.PI - a) : a,
+    };
+  }
+
   // Convert normalized curve handles to mm coordinates (centered at 0,0; +y is up)
   function curveHandlesMM(s) {
     clampCurve(s);
-    var x0 = -s.w / 2, y0 = -s.h / 2;
+    var y0 = -s.h / 2;
+    var p0 = bodyPerimeterPoint(-1, y0 + s.curve.p0y * s.h, s);
+    var p3 = bodyPerimeterPoint( 1, y0 + s.curve.p3y * s.h, s);
+    var spanX = Math.max(10, p3.x - p0.x);
     return {
-      p0: { x: x0, y: y0 + s.curve.p0y * s.h },
-      c1: { x: x0 + s.curve.c1x * s.w, y: y0 + s.curve.c1y * s.h },
-      c2: { x: x0 + s.curve.c2x * s.w, y: y0 + s.curve.c2y * s.h },
-      p3: { x: x0 + s.w, y: y0 + s.curve.p3y * s.h },
+      p0: p0,
+      c1: { x: p0.x + s.curve.c1x * spanX, y: y0 + s.curve.c1y * s.h },
+      c2: { x: p0.x + s.curve.c2x * spanX, y: y0 + s.curve.c2y * s.h },
+      p3: p3,
     };
   }
 
@@ -230,11 +251,19 @@
   function pocketOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
     var r = effCornerR(s);
+    var h = curveHandlesMM(s);
     var curve = pocketCurvePoints(s, 48); // left (p0) to right (p3)
     var pts = [];
-    pts.push(curve[0]);
+    if (h.p0.onTopArc) {
+      pts = pts.concat(arcPoints(-hw + r, hh - r, r, h.p0.arcAngle, Math.PI, 12));
+    } else {
+      pts.push(curve[0]);
+    }
     pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
     pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
+    if (h.p3.onTopArc) {
+      pts = pts.concat(arcPoints(hw - r, hh - r, r, 0, h.p3.arcAngle, 12));
+    }
     for (var i = curve.length - 1; i >= 1; i--) {
       pts.push(curve[i]);
     }
@@ -245,16 +274,21 @@
   function pocketWinOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
     var r = effCornerR(s);
+    var h = curveHandlesMM(s);
     var curve = pocketCurvePoints(s, 48); // left to right
     var arch = windowArchPoints(s, 40);   // left foot -> over arch -> right foot
     var pts = [];
-    // Start at left top of pocket -> down left edge -> bottom-left arc -> left foot of window
-    pts.push(curve[0]);
+    if (h.p0.onTopArc) {
+      pts = pts.concat(arcPoints(-hw + r, hh - r, r, h.p0.arcAngle, Math.PI, 12));
+    } else {
+      pts.push(curve[0]);
+    }
     pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
-    // Trace the thumb window arch from left foot up, over, down to right foot
     pts = pts.concat(arch);
-    // Continue from right foot -> bottom-right arc -> up right edge -> top curve right to left
     pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
+    if (h.p3.onTopArc) {
+      pts = pts.concat(arcPoints(hw - r, hh - r, r, 0, h.p3.arcAngle, 12));
+    }
     for (var i = curve.length - 1; i >= 1; i--) {
       pts.push(curve[i]);
     }
@@ -268,19 +302,29 @@
     var r = effCornerR(s);
     var ri = Math.max(1.2, r - d);
     var handles = curveHandlesMM(s);
-    var maxY = Math.min(hh - d - 1.5, hh - r);
+    var maxY = hh - d - 1.0;
     // End hole sits 1 mm above the pocket edge on each side (Card Holder Nr. 1's reinforcing wrap)
     var yL = clamp(handles.p0.y + 1.0, -hh + r + 1, maxY);
     var yR = clamp(handles.p3.y + 1.0, -hh + r + 1, maxY);
 
     var poly = [];
-    poly.push({ x: -hw + d, y: yL });
+    if (yL > hh - r && ri > 1.2) {
+      var aL = Math.max(Math.PI * 0.56, Math.PI - Math.asin(clamp((yL - (hh - r)) / Math.max(ri, 1e-4), 0, 0.96)));
+      poly = poly.concat(arcPoints(-hw + d + ri, hh - d - ri, ri, aL, Math.PI, 12));
+    } else {
+      poly.push({ x: -hw + d, y: yL });
+    }
     var blCx = -hw + d + ri, blCy = -hh + d + ri;
     var brCx =  hw - d - ri, brCy = -hh + d + ri;
     var blArc = arcPoints(blCx, blCy, ri, Math.PI, Math.PI * 1.5, 24);
     var brArc = arcPoints(brCx, brCy, ri, Math.PI * 1.5, Math.PI * 2, 24);
     poly = poly.concat(blArc, brArc);
-    poly.push({ x: hw - d, y: yR });
+    if (yR > hh - r && ri > 1.2) {
+      var aR = Math.min(Math.PI * 0.44, Math.asin(clamp((yR - (hh - r)) / Math.max(ri, 1e-4), 0, 0.96)));
+      poly = poly.concat(arcPoints(hw - d - ri, hh - d - ri, ri, 0, aR, 12));
+    } else {
+      poly.push({ x: hw - d, y: yR });
+    }
 
     var cum = [0];
     for (var i = 1; i < poly.length; i++) {

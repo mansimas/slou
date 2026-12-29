@@ -787,7 +787,7 @@
     }
     function pocketStack(p) {
       var topCM = pocketTopY(state, p.x * 10) * 0.1;
-      return (Math.abs(p.x) > hwCM - 0.015 || p.y < topCM - 0.15) ? 1 : 0;
+      return (!inBodyMM(state, p.x * 10, p.y * 10, 0.25) || p.y < topCM - 0.15) ? 1 : 0;
     }
     function frontStack(p) {
       if (Math.abs(p.x - wcxCM) < whwCM + 0.015 && p.y > wyCM + 0.015) { return 0; }
