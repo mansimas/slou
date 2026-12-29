@@ -1,94 +1,180 @@
-  // ---------- Live 3D Three.js Preview ----------
+  // ---------- SLOU Card Holder Nr. 1 Live 3D Engine ----------
   var stage3d = document.getElementById('scStage3d');
-  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage3d.insertBefore(renderer.domElement, stage3d.firstChild);
 
   var scene = new THREE.Scene();
   var pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.65;
 
-  var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  camera.position.set(5.5, 4.2, 14.5);
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  camera.position.set(4.5, -1.0, 17.5);
 
   var controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 6;
-  controls.maxDistance = 32;
-  controls.target.set(0, 0, 0);
+  controls.minDistance = 6.5;
+  controls.maxDistance = 30;
+  controls.target.set(0, -0.2, 0);
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 1.0;
+  controls.addEventListener('start', function () { controls.autoRotate = false; });
 
-  var keyLight = new THREE.DirectionalLight(0xfff7ea, 1.35);
-  keyLight.position.set(8, 12, 11);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.bias = -0.0005;
-  scene.add(keyLight);
+  var sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
+  sun.position.set(5, 8, 10);
+  var backLight = new THREE.DirectionalLight(0xfff3e0, 1.2);
+  backLight.position.set(-4, 5, -10);
+  scene.add(sun, backLight, new THREE.HemisphereLight(0xfff8ee, 0x8a6a44, 0.6));
 
-  var fillLight = new THREE.DirectionalLight(0xeef2ff, 0.45);
-  fillLight.position.set(-9, -4, -8);
-  scene.add(fillLight);
+  // ---------- SLOU Natural Veg-Tan Leather Textures ----------
+  var TEX_N = 1024;
+  var TEX_SPAN = 10; // cm
+  var _seed = 4242;
+  function srand() { _seed = (_seed * 16807) % 2147483647; return (_seed - 1) / 2147483646; }
+  function rnd(a, b) { return a + srand() * (b - a); }
 
-  // Procedural leather grain texture (bump + roughness)
-  function makeLeatherMaps() {
-    var size = 512;
-    var cv = document.createElement('canvas');
-    cv.width = size; cv.height = size;
-    var ctx = cv.getContext('2d');
-    var img = ctx.createImageData(size, size);
-    var d = img.data;
-    // Deterministic seeded noise for natural veg-tan pebble grain
-    var seed = 1337;
-    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-    for (var i = 0; i < d.length; i += 4) {
-      var v = 120 + Math.floor((rnd() - 0.5) * 44);
-      d[i] = d[i + 1] = d[i + 2] = v;
-      d[i + 3] = 255;
+  var natural = (function () {
+    var N = TEX_N;
+    function cv() { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
+    function noise(n) {
+      var c = document.createElement('canvas'); c.width = c.height = n;
+      var g = c.getContext('2d'), img = g.createImageData(n, n);
+      for (var i = 0; i < n * n; i++) {
+        var v = srand() * 255;
+        img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+        img.data[i * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      return c;
     }
-    ctx.putImageData(img, 0, 0);
-    // Soft organic pores
-    ctx.globalAlpha = 0.14;
-    for (var k = 0; k < 2200; k++) {
-      var x = rnd() * size, y = rnd() * size, r = 0.6 + rnd() * 1.9;
-      ctx.fillStyle = rnd() > 0.5 ? '#201812' : '#ffffff';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+    function strokes(g, count, len, width, style) {
+      g.lineCap = 'round';
+      for (var k = 0; k < count; k++) {
+        var x = rnd(0, N), y = rnd(0, N), a = rnd(0, 7), L = rnd(len[0], len[1]);
+        g.strokeStyle = style(); g.lineWidth = rnd(width[0], width[1]);
+        g.beginPath(); g.moveTo(x, y);
+        for (var j = 0; j < 4; j++) { a += rnd(-0.25, 0.25); x += Math.cos(a) * L / 4; y += Math.sin(a) * L / 4; g.lineTo(x, y); }
+        g.stroke();
+      }
     }
-    var tex = new THREE.CanvasTexture(cv);
+    var col = cv(), g = col.getContext('2d');
+    g.fillStyle = 'rgb(206,190,170)'; g.fillRect(0, 0, N, N);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.globalCompositeOperation = 'overlay';
+    [[5, 0.55], [14, 0.4], [40, 0.22], [120, 0.12]].forEach(function (o) {
+      g.globalAlpha = o[1]; g.drawImage(noise(o[0]), 0, 0, N, N);
+    });
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'screen';
+    strokes(g, 240, [20, 90], [0.8, 2.4], function () { return 'rgba(255,214,160,' + rnd(0.05, 0.13) + ')'; });
+    g.globalCompositeOperation = 'source-over';
+    strokes(g, 2000, [2, 7], [0.5, 1.0], function () { return srand() < 0.5 ? 'rgba(255,230,195,.12)' : 'rgba(40,20,5,.12)'; });
+    for (var k = 0; k < 5500; k++) { g.fillStyle = 'rgba(30,15,5,' + rnd(0.10, 0.24) + ')'; g.fillRect(rnd(0, N), rnd(0, N), rnd(0.8, 1.6), rnd(0.8, 1.6)); }
+    var colOut = cv(), go = colOut.getContext('2d');
+    go.filter = 'blur(0.5px)'; go.drawImage(col, 0, 0);
+
+    var bump = cv(), b = bump.getContext('2d');
+    b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
+    b.globalAlpha = 0.25; b.globalCompositeOperation = 'overlay'; b.drawImage(noise(60), 0, 0, N, N);
+    b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+    strokes(b, 1600, [2, 7], [0.5, 1.1], function () { return srand() < 0.5 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.14)'; });
+    for (k = 0; k < 5500; k++) { b.fillStyle = 'rgba(0,0,0,' + rnd(0.16, 0.36) + ')'; b.fillRect(rnd(0, N), rnd(0, N), rnd(0.8, 1.6), rnd(0.8, 1.6)); }
+    strokes(b, 22, [30, 110], [0.8, 1.8], function () { return 'rgba(0,0,0,.11)'; });
+    var bumpOut = cv(), bo = bumpOut.getContext('2d');
+    bo.filter = 'blur(0.7px)'; bo.drawImage(bump, 0, 0);
+    return { col: colOut, bump: bumpOut };
+  })();
+
+  function canvasTex(srgb) {
+    var c = document.createElement('canvas'); c.width = c.height = TEX_N;
+    var tex = new THREE.CanvasTexture(c);
+    tex.repeat.set(1 / TEX_SPAN, 1 / TEX_SPAN);
+    tex.offset.set(0.5, 0.5);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(0.28, 0.28);
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (srgb) { tex.colorSpace = THREE.SRGBColorSpace; }
     return tex;
   }
 
-  var grainTex = makeLeatherMaps();
-  var matBody = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(state.bodyColor),
-    roughness: 0.68, metalness: 0.02,
-    bumpMap: grainTex, bumpScale: 0.018,
-  });
-  var matPocket = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(state.pocketColor),
-    roughness: 0.64, metalness: 0.02,
-    bumpMap: grainTex, bumpScale: 0.018,
-  });
-  var matEdge = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(state.bodyColor).multiplyScalar(0.55),
-    roughness: 0.34, metalness: 0.04,
-  });
-  var matThread = new THREE.MeshStandardMaterial({
+  var naturalTex = canvasTex(true), naturalBumpTex = canvasTex(false);
+  naturalTex.image.getContext('2d').drawImage(natural.col, 0, 0); naturalTex.needsUpdate = true;
+  naturalBumpTex.image.getContext('2d').drawImage(natural.bump, 0, 0); naturalBumpTex.needsUpdate = true;
+
+  // Debossed SLOU stamp on back pocket (at the foot, centered, mirrored for back face)
+  var logoTex = canvasTex(true), logoBumpTex = canvasTex(false), logoRoughTex = canvasTex(false);
+  function paintLogoStamp(yCm) {
+    var px = TEX_N / TEX_SPAN;
+    function letters(g, style, blur) {
+      g.save();
+      g.translate(TEX_N / 2, TEX_N / 2 - yCm * px);
+      g.scale(-1, 1);
+      g.font = '800 ' + (0.62 * px) + 'px "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.filter = blur ? 'blur(' + blur + 'px)' : 'none';
+      g.fillStyle = style;
+      g.fillText('SLOU', 0, 0);
+      g.restore();
+    }
+    var c = logoTex.image.getContext('2d'), b = logoBumpTex.image.getContext('2d'), r = logoRoughTex.image.getContext('2d');
+    c.drawImage(natural.col, 0, 0);
+    letters(c, 'rgba(60,32,12,.08)', 3);
+    letters(c, 'rgba(48,24,8,.16)', 0.8);
+    b.fillStyle = '#808080'; b.fillRect(0, 0, TEX_N, TEX_N);
+    b.globalAlpha = 0.4; b.drawImage(natural.bump, 0, 0); b.globalAlpha = 1;
+    letters(b, 'rgba(0,0,0,.30)', 3);
+    letters(b, 'rgba(0,0,0,.35)', 1.6);
+    letters(b, '#262626', 0.6);
+    r.fillStyle = '#fff'; r.fillRect(0, 0, TEX_N, TEX_N);
+    letters(r, '#b8b8b8', 1);
+    [logoTex, logoBumpTex, logoRoughTex].forEach(function (t) { t.needsUpdate = true; });
+  }
+  paintLogoStamp(-(state.h * 0.05 - 0.85));
+
+  // Soft shadow dimple around stitch holes
+  var slitAlpha = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d');
+    var gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+
+  // Waxed thread ply twist texture
+  var threadBump = (function () {
+    var c = document.createElement('canvas'); c.width = 64; c.height = 128;
+    var g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 64, 128);
+    g.strokeStyle = '#c8c8c8'; g.lineWidth = 4;
+    for (var y = -64; y < 192; y += 14) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + 36); g.stroke();
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  })();
+
+  // ---------- SLOU Materials ----------
+  var bodyGrainMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 0.8, roughness: 0.6 });
+  var bodyFleshMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 1.0, roughness: 0.85 });
+  var pocketFrontMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 0.8, roughness: 0.6 });
+  var pocketBackMat = new THREE.MeshStandardMaterial({ map: logoTex, bumpMap: logoBumpTex, roughnessMap: logoRoughTex, bumpScale: 2.0, roughness: 0.6 });
+  var pocketFleshMat = new THREE.MeshStandardMaterial({ map: naturalTex, bumpMap: naturalBumpTex, bumpScale: 1.0, roughness: 0.85 });
+  function burnished() {
+    return new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.25, vertexColors: true });
+  }
+  var bodyEdgeMat = burnished();
+  var pocketEdgeMat = burnished();
+  var threadMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(state.threadColor),
-    roughness: 0.82, metalness: 0.0,
+    bumpMap: threadBump, bumpScale: 0.015,
+    roughness: 0.72, metalness: 0.0,
   });
-  var matHole = new THREE.MeshStandardMaterial({
-    color: 0x16110d, roughness: 0.95, metalness: 0.0,
-  });
+  var holeMat = new THREE.MeshStandardMaterial({ color: 0x140e0a, roughness: 0.96, side: THREE.DoubleSide });
+  var dimpleMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, alphaMap: slitAlpha, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
 
   var productGroup = new THREE.Group();
   scene.add(productGroup);
@@ -101,118 +187,246 @@
     }
   }
 
-  function ptsToShapeCM(ptsMM) {
-    var sh = new THREE.Shape();
-    for (var i = 0; i < ptsMM.length; i++) {
-      var x = ptsMM[i].x * 0.1;
-      var y = ptsMM[i].y * 0.1;
-      if (i === 0) { sh.moveTo(x, y); }
-      else { sh.lineTo(x, y); }
+  function ease(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+
+  // ---------- SLOU leatherPiece() with burnished domed stack edges & glue lines ----------
+  var GLUE_LINE = 0.35;
+  var CARD_DOME = 0.10;   // cm, glued stack dome depth
+  var CARD_ROUND = 0.05;  // cm, single-layer edge dome depth
+
+  function leatherPiece(ptsMM, hCM, zCM, stackFn, mats, ownCol, stackHalfT, topFn) {
+    var S = 10;
+    var T0 = stackHalfT;
+    var T = T0, tp = T0;
+    var pos = [], uv = [], col = [], caps = [[], []], side = [], domeNormals = [];
+
+    function vert(x, y, zz, c) {
+      pos.push(x, y, zz);
+      uv.push(x, y);
+      col.push(c.r, c.g, c.b);
+      return pos.length / 3 - 1;
     }
-    sh.closePath();
-    return sh;
-  }
 
-  function extrudeSlab(ptsMM, thickMM, matFace) {
-    var t = thickMM * 0.1; // cm
-    var bev = Math.min(0.032, t * 0.32);
-    var depth = Math.max(0.01, t - 2 * bev);
-    var geom = new THREE.ExtrudeGeometry(ptsToShapeCM(ptsMM), {
-      depth: depth,
-      bevelEnabled: true,
-      bevelThickness: bev,
-      bevelSize: bev * 0.85,
-      bevelSegments: 3,
-      curveSegments: 12,
+    function inset(zz, s) {
+      var own = CARD_ROUND * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((zz - zCM) / (hCM / 2), 2))));
+      var all = CARD_DOME * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((zz - (tp - T) / 2) / ((tp + T) / 2), 2))));
+      s = Math.min(1, Math.max(0, s));
+      return own + (all - own) * s;
+    }
+
+    // Convert mm -> cm and resample smoothly (skipping extra points right next to sharp corners)
+    var rawPts = ptsMM.map(function (p) { return new THREE.Vector2(p.x * 0.1, p.y * 0.1); })
+      .filter(function (p, i, arr) { return p.distanceTo(arr[(i + 1) % arr.length]) > 1e-4; });
+    if (THREE.ShapeUtils.isClockWise(rawPts)) { rawPts.reverse(); }
+
+    var m0 = rawPts.length;
+    function sharp(i) {
+      var a = rawPts[(i + m0 - 1) % m0], p = rawPts[i], b = rawPts[(i + 1) % m0];
+      return p.clone().sub(a).normalize().dot(b.clone().sub(p).normalize()) < Math.cos(Math.PI / 6);
+    }
+    var pts = [];
+    rawPts.forEach(function (p, i) {
+      var q = rawPts[(i + 1) % m0], L = p.distanceTo(q), k = Math.max(1, Math.ceil(L / 0.08));
+      var c0 = sharp(i) ? 0.18 : 0, c1 = sharp((i + 1) % m0) ? 0.18 : 0;
+      pts.push(p.clone());
+      for (var j = 1; j < k; j++) {
+        var d = L * j / k;
+        if (d < c0 || L - d < c1) { continue; }
+        pts.push(p.clone().lerp(q, j / k));
+      }
     });
-    // Center along Z so total thickness spans [-t/2, +t/2]
-    geom.translate(0, 0, -depth / 2);
-    var mesh = new THREE.Mesh(geom, [matFace, matEdge]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
+
+    var m = pts.length, rings = [];
+    var cap0 = [], cap1 = [];
+
+    pts.forEach(function (p, i) {
+      var a = pts[(i + m - 1) % m], b = pts[(i + 1) % m];
+      var n1 = new THREE.Vector2(p.y - a.y, a.x - p.x).normalize();
+      var n2 = new THREE.Vector2(b.y - p.y, p.x - b.x).normalize();
+      var nb = n1.clone().add(n2).normalize();
+      var miter = 1 / Math.max(0.5, nb.dot(n1));
+
+      T = T0;
+      tp = topFn ? topFn(p) : T0;
+      function glued(fz) { return fz > -T + 1e-6 && fz < tp - 1e-6; }
+
+      var s = stackFn(p);
+      var det = n1.x * n2.y - n1.y * n2.x;
+      var corner = n1.dot(n2) < Math.cos(Math.PI / 6) && Math.abs(det) > 0.15;
+      var sA = corner ? stackFn(a) : s, sB = corner ? stackFn(b) : s;
+
+      function setIn(zz, d) {
+        if (!corner) { return new THREE.Vector2(p.x - nb.x * d * miter, p.y - nb.y * d * miter); }
+        var extra = d - inset(zz, s);
+        var dA = inset(zz, sA) + extra;
+        var dB = inset(zz, sB) + extra;
+        return new THREE.Vector2(p.x - (dA * n2.y - n1.y * dB) / det, p.y - (n1.x * dB - dA * n2.x) / det);
+      }
+
+      var ring = [];
+      for (var j = 0; j <= S; j++) {
+        var fz = j === 0 ? zCM + hCM / 2 : j === S ? zCM - hCM / 2 : null;
+        var e = fz !== null && glued(fz) ? 0.008 * Math.min(1, s) : 0;
+        var zz = zCM + (hCM / 2 + e) * Math.sin(Math.PI / 2 - j / S * Math.PI);
+        var d = inset(zz, s) + (e ? 0.003 : 0);
+        var P = setIn(zz, d);
+        var gd = 1e9;
+        if (glued(zCM + hCM / 2)) { gd = Math.abs(zz - zCM - hCM / 2); }
+        if (glued(zCM - hCM / 2)) { gd = Math.min(gd, Math.abs(zz - zCM + hCM / 2)); }
+        var g = Math.min(1, s) * Math.exp(-Math.pow(gd / 0.012, 2));
+        var ec = g ? ownCol.clone().multiplyScalar(1 - GLUE_LINE * g) : ownCol;
+        var v = vert(P.x, P.y, zz, ec);
+        var slope = (inset(zz + 1e-4, s) - inset(zz - 1e-4, s)) / 2e-4;
+        domeNormals.push([v, nb.x, nb.y, isFinite(slope) ? slope : 1e3]);
+        ring.push(v);
+      }
+      rings.push(ring);
+
+      var gf = glued(zCM + hCM / 2) ? 0.01 * Math.min(1, s) : 0;
+      var gb = glued(zCM - hCM / 2) ? 0.01 * Math.min(1, s) : 0;
+      cap0.push(setIn(zCM + hCM / 2, inset(zCM + hCM / 2, s) + gf));
+      cap1.push(setIn(zCM - hCM / 2, inset(zCM - hCM / 2, s) + gb));
+    });
+
+    for (var i = 0; i < m; i++) {
+      var R0 = rings[i], R1 = rings[(i + 1) % m];
+      for (var j = 0; j < R0.length - 1; j++) {
+        side.push(R0[j], R0[j + 1], R1[j], R1[j], R0[j + 1], R1[j + 1]);
+      }
+    }
+
+    [[0, zCM + hCM / 2, 1, cap0], [1, zCM - hCM / 2, -1, cap1]].forEach(function (c) {
+      var L = c[3], base = pos.length / 3;
+      L.forEach(function (p) { vert(p.x, p.y, c[1], ownCol); });
+      THREE.ShapeUtils.triangulateShape(L, []).forEach(function (t) {
+        var A = L[t[0]], B = L[t[1]], C = L[t[2]];
+        var ccw = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0;
+        caps[c[0]].push.apply(caps[c[0]], ccw === (c[2] > 0) ? [base + t[0], base + t[1], base + t[2]] : [base + t[0], base + t[2], base + t[1]]);
+      });
+    });
+
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(caps[0].concat(side, caps[1]));
+    geo.addGroup(0, caps[0].length, 0);
+    geo.addGroup(caps[0].length, side.length, 1);
+    geo.addGroup(caps[0].length + side.length, caps[1].length, 2);
+    geo.computeVertexNormals();
+    var nrm = geo.attributes.normal, tmp = new THREE.Vector3();
+    domeNormals.forEach(function (dn) {
+      tmp.set(dn[1], dn[2], dn[3]).normalize();
+      nrm.setXYZ(dn[0], tmp.x, tmp.y, tmp.z);
+    });
+    return new THREE.Mesh(geo, mats);
   }
 
-  function buildStitches3D(seam, totalThickCM) {
+  // ---------- SLOU Saddle Stitch Builder (respects pocket step & front thumb window!) ----------
+  function buildStitches3D(seam, bodyTCM, pockTCM) {
     var holes = seam.holes;
     if (holes.length < 2) { return; }
 
-    var zFront = totalThickCM / 2 + 0.004;
-    var zBack = -zFront;
-    var threadR = clamp(state.threadD * 0.05, 0.014, 0.065); // mm diameter -> cm radius
+    var threadR = clamp(state.threadD * 0.05, 0.014, 0.065);
     var style = state.ironStyle;
-    var slitHalf = clamp(state.pitch * 0.017, 0.035, 0.085); // cm
+    var slitHalf = clamp(state.pitch * 0.0155, 0.032, 0.075);
 
-    // 1. Pricking iron holes on front & back faces
-    var holeGeom;
+    // 1. Pricking iron holes + soft dimples on front & back faces at exact local surface Z
+    var holeGeo;
     if (style === 'round') {
-      holeGeom = new THREE.CylinderGeometry(threadR * 1.15, threadR * 1.15, 0.012, 10);
-      holeGeom.rotateX(Math.PI / 2);
+      holeGeo = new THREE.CircleGeometry(threadR * 1.15, 16);
     } else if (style === 'diamond') {
       var dSh = new THREE.Shape();
-      dSh.moveTo(slitHalf, 0);
-      dSh.lineTo(0, slitHalf * 0.45);
-      dSh.lineTo(-slitHalf, 0);
-      dSh.lineTo(0, -slitHalf * 0.45);
+      dSh.moveTo(0, -slitHalf); dSh.lineTo(slitHalf * 0.42, 0);
+      dSh.lineTo(0, slitHalf); dSh.lineTo(-slitHalf * 0.42, 0);
       dSh.closePath();
-      holeGeom = new THREE.ExtrudeGeometry(dSh, { depth: 0.012, bevelEnabled: false });
-      holeGeom.translate(0, 0, -0.006);
+      holeGeo = new THREE.ShapeGeometry(dSh, 8);
     } else {
-      holeGeom = new THREE.BoxGeometry(slitHalf * 2.0, 0.022, 0.012);
+      // SLOU blunt-chisel 45-deg slot
+      var sSh = new THREE.Shape(), L = slitHalf * 1.15, W = Math.max(0.014, slitHalf * 0.34), TIP = L * 0.32;
+      sSh.moveTo(0, -L); sSh.lineTo(W, -L + TIP); sSh.lineTo(W, L - TIP);
+      sSh.lineTo(0, L); sSh.lineTo(-W, L - TIP); sSh.lineTo(-W, -L + TIP);
+      sSh.closePath();
+      holeGeo = new THREE.ShapeGeometry(sSh, 8);
+    }
+    var dimpleGeo = new THREE.CircleGeometry(Math.max(0.032, slitHalf * 0.72), 18);
+
+    function faceZ(h, isFront) {
+      var hasPocket = isFront ? h.inFrontPocket : h.inBackPocket;
+      var z = bodyTCM + (hasPocket ? pockTCM : 0);
+      return isFront ? z : -z;
     }
 
-    var holeCount = holes.length * 2;
-    var holeInst = new THREE.InstancedMesh(holeGeom, matHole, holeCount);
+    var holeInst = new THREE.InstancedMesh(holeGeo, holeMat, holes.length * 2);
+    var dimpleInst = new THREE.InstancedMesh(dimpleGeo, dimpleMat, holes.length * 2);
     var dummy = new THREE.Object3D();
-    var hIdx = 0;
+    var idx = 0;
+
     for (var i = 0; i < holes.length; i++) {
       var h = holes[i];
       var hx = h.x * 0.1, hy = h.y * 0.1;
-      var ang = Math.atan2(h.ty, h.tx) + (style === 'round' ? 0 : Math.PI / 4);
-      dummy.position.set(hx, hy, zFront);
-      dummy.rotation.set(0, 0, ang);
-      dummy.updateMatrix();
-      holeInst.setMatrixAt(hIdx++, dummy.matrix);
+      var baseAng = Math.atan2(h.ty, h.tx) - Math.PI / 2;
+      var slitAng = style === 'round' ? 0 : Math.PI / 4;
 
-      dummy.position.set(hx, hy, zBack);
-      dummy.rotation.set(0, 0, -ang + Math.PI);
+      var zF = faceZ(h, true) + 0.003;
+      dummy.position.set(hx, hy, zF);
+      dummy.rotation.set(0, 0, baseAng + slitAng);
       dummy.updateMatrix();
-      holeInst.setMatrixAt(hIdx++, dummy.matrix);
+      holeInst.setMatrixAt(idx, dummy.matrix);
+      dummy.position.set(hx, hy, zF - 0.001);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      dimpleInst.setMatrixAt(idx++, dummy.matrix);
+
+      var zB = faceZ(h, false) - 0.003;
+      dummy.position.set(hx, hy, zB);
+      dummy.rotation.set(0, 0, baseAng - slitAng);
+      dummy.updateMatrix();
+      holeInst.setMatrixAt(idx, dummy.matrix);
+      dummy.position.set(hx, hy, zB + 0.001);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      dimpleInst.setMatrixAt(idx++, dummy.matrix);
     }
     holeInst.instanceMatrix.needsUpdate = true;
-    productGroup.add(holeInst);
+    dimpleInst.instanceMatrix.needsUpdate = true;
+    productGroup.add(dimpleInst, holeInst);
 
-    // 2. Saddle stitch thread segments (front & back, with 2 doubled backstitches at each end)
-    var slantScale = (style === 'french') ? 0.72 : (style === 'diamond' ? 0.38 : 0.0);
+    // 2. Plump waxed saddle-stitch strands with diving ends
+    var slantScale = (style === 'french') ? 0.85 : (style === 'diamond' ? 0.45 : 0.0);
     var segList = [];
 
-    function addStitch(a, b, zFace, signZ, extraOffset) {
+    function addStrand(a, b, isFront, extraLift) {
+      var signZ = isFront ? 1 : -1;
+      var zA = faceZ(a, isFront);
+      var zB = faceZ(b, isFront);
       var ax = a.x * 0.1, ay = a.y * 0.1;
       var bx = b.x * 0.1, by = b.y * 0.1;
-      // Offset ends along the 45-deg slit for authentic saddle-stitch slant
       var angA = Math.atan2(a.ty, a.tx) + signZ * (Math.PI / 4);
       var angB = Math.atan2(b.ty, b.tx) + signZ * (Math.PI / 4);
       var sOff = slitHalf * slantScale;
-      var p1 = new THREE.Vector3(ax - Math.cos(angA) * sOff, ay - Math.sin(angA) * sOff, zFace + extraOffset * signZ);
-      var p2 = new THREE.Vector3(bx + Math.cos(angB) * sOff, by + Math.sin(angB) * sOff, zFace + extraOffset * signZ);
+
+      var p1 = new THREE.Vector3(ax - Math.cos(angA) * sOff, ay - Math.sin(angA) * sOff, zA + signZ * (extraLift - threadR * 0.15));
+      var p2 = new THREE.Vector3(bx + Math.cos(angB) * sOff, by + Math.sin(angB) * sOff, zB + signZ * (extraLift - threadR * 0.15));
       var mid = p1.clone().add(p2).multiplyScalar(0.5);
-      mid.z += signZ * (threadR * 0.75);
+      // When climbing over a pocket/window step, lift midpoint slightly over the higher edge
+      var zHi = isFront ? Math.max(zA, zB) : Math.min(zA, zB);
+      mid.z = (zA !== zB) ? (zHi + signZ * (threadR * 0.85 + extraLift)) : (mid.z + signZ * (threadR * 1.15));
       segList.push([p1, mid, p2]);
     }
 
     for (var j = 0; j < holes.length - 1; j++) {
-      var isBackstitch = (j < 2 || j >= holes.length - 3);
-      addStitch(holes[j], holes[j + 1], zFront, 1, 0);
-      addStitch(holes[j], holes[j + 1], zBack, -1, 0);
-      if (isBackstitch) {
-        addStitch(holes[j], holes[j + 1], zFront, 1, threadR * 1.15);
-        addStitch(holes[j], holes[j + 1], zBack, -1, threadR * 1.15);
+      var isEnd = (j < 2 || j >= holes.length - 3);
+      addStrand(holes[j], holes[j + 1], true, 0);
+      addStrand(holes[j], holes[j + 1], false, 0);
+      if (isEnd) {
+        addStrand(holes[j], holes[j + 1], true, threadR * 1.2);
+        addStrand(holes[j], holes[j + 1], false, threadR * 1.2);
       }
     }
 
-    // Build curved thread capsules using InstancedMesh of unit cylinders for super fast live rebuilds!
-    var unitCyl = new THREE.CylinderGeometry(threadR, threadR, 1, 8, 1);
-    var inst = new THREE.InstancedMesh(unitCyl, matThread, segList.length * 2);
+    var unitCyl = new THREE.CylinderGeometry(threadR, threadR, 1, 10, 1);
+    var inst = new THREE.InstancedMesh(unitCyl, threadMat, segList.length * 2);
     var up = new THREE.Vector3(0, 1, 0);
     var dir = new THREE.Vector3();
     var quat = new THREE.Quaternion();
@@ -226,63 +440,92 @@
       for (var half = 0; half < 2; half++) {
         var u = tri[half], v = tri[half + 1];
         dir.subVectors(v, u);
-        var len = dir.length();
-        if (len < 1e-5) { len = 1e-5; }
+        var len = dir.length() || 1e-5;
         midPt.addVectors(u, v).multiplyScalar(0.5);
         quat.setFromUnitVectors(up, dir.clone().normalize());
-        scale.set(1, len + threadR * 0.6, 1);
+        scale.set(1, len + threadR * 0.55, 1);
         mat4.compose(midPt, quat, scale);
         inst.setMatrixAt(tIdx++, mat4);
       }
     }
     inst.instanceMatrix.needsUpdate = true;
-    inst.castShadow = true;
     productGroup.add(inst);
   }
 
   function applyColors3D() {
-    matBody.color.set(state.bodyColor);
-    matPocket.color.set(state.pocketColor);
-    matEdge.color.set(state.bodyColor).multiplyScalar(0.55);
-    matThread.color.set(state.threadColor);
+    var bCol = new THREE.Color(state.bodyColor);
+    var pCol = new THREE.Color(state.pocketColor);
+    bodyGrainMat.color.copy(bCol);
+    bodyFleshMat.color.copy(bCol).multiplyScalar(0.86);
+    pocketFrontMat.color.copy(pCol);
+    pocketBackMat.color.copy(pCol);
+    pocketFleshMat.color.copy(pCol).multiplyScalar(0.86);
+    threadMat.color.set(state.threadColor);
   }
 
+  var lastLogoH = state.h;
   function rebuild3D() {
     applyColors3D();
+    if (Math.abs(state.h - lastLogoH) > 0.1) {
+      lastLogoH = state.h;
+      paintLogoStamp(-(state.h * 0.05 - 0.85));
+    }
     disposeGroup(productGroup);
 
     var bodyPts = bodyOutline(state);
-    var pockPts = pocketOutline(state);
+    var frontPockPts = pocketWinOutline(state);
+    var backPockPts = pocketOutline(state);
     var seam = computeStitchHoles(state);
 
-    var bT = state.bodyT;   // mm
-    var pT = state.pocketT; // mm
-    var totalT = 2 * (bT + pT); // mm
+    var bT = state.bodyT * 0.1;   // cm
+    var pT = state.pocketT * 0.1; // cm
+    var halfStack = bT + pT;      // cm
+    var zb = bT / 2;
+    var zp = bT + pT / 2;
 
-    // 4 layers: back pocket, body 2, body 1, front pocket
-    var body1 = extrudeSlab(bodyPts, bT, matBody);
-    body1.position.z = (bT * 0.5) * 0.1;
-    var body2 = extrudeSlab(bodyPts, bT, matBody);
-    body2.position.z = -(bT * 0.5) * 0.1;
+    var hwCM = state.w * 0.05;
+    var wm = windowMetrics(state);
+    var wcxCM = wm.cx * 0.1, whwCM = wm.hw * 0.1, wyCM = wm.y0 * 0.1;
+    var handles = curveHandlesMM(state);
+    var minPockYCM = Math.min(handles.p0.y, handles.p3.y) * 0.1;
 
-    var pockFront = extrudeSlab(pockPts, pT, matPocket);
-    pockFront.position.z = (bT + pT * 0.5) * 0.1;
-    var pockBack = extrudeSlab(pockPts, pT, matPocket);
-    pockBack.position.z = -(bT + pT * 0.5) * 0.1;
+    function bodyStack(p) {
+      var topCM = pocketTopY(state, p.x * 10) * 0.1;
+      return 1 - ease((p.y - topCM) / 0.12);
+    }
+    function stackTop(p) {
+      return (Math.abs(p.x - wcxCM) < whwCM && p.y < wyCM + 0.02) ? bT : halfStack;
+    }
+    function pocketStack(p) {
+      return (Math.abs(p.x) > hwCM - 0.015 || p.y < minPockYCM - 0.3) ? 1 : 0;
+    }
+    function frontStack(p) {
+      if (Math.abs(p.x - wcxCM) < whwCM + 0.015 && p.y > wyCM + 0.015) { return 0; }
+      return pocketStack(p);
+    }
 
-    productGroup.add(body1, body2, pockFront, pockBack);
-    buildStitches3D(seam, totalT * 0.1);
+    var bodyEdgeCol = new THREE.Color(state.bodyColor).multiplyScalar(0.75);
+    var pocketEdgeCol = new THREE.Color(state.pocketColor).multiplyScalar(0.75);
+
+    // 4 glued layers matching Card Holder Nr. 1:
+    // Front pocket (with thumb window), Front body, Back body, Back pocket (with SLOU stamp)
+    productGroup.add(leatherPiece(frontPockPts, pT, zp, frontStack, [pocketFrontMat, pocketEdgeMat, pocketFleshMat], pocketEdgeCol, halfStack, stackTop));
+    productGroup.add(leatherPiece(bodyPts, bT, zb, bodyStack, [bodyGrainMat, bodyEdgeMat, bodyFleshMat], bodyEdgeCol, halfStack, stackTop));
+    productGroup.add(leatherPiece(bodyPts, bT, -zb, bodyStack, [bodyFleshMat, bodyEdgeMat, bodyGrainMat], bodyEdgeCol, halfStack, stackTop));
+    productGroup.add(leatherPiece(backPockPts, pT, -zp, pocketStack, [pocketFleshMat, pocketEdgeMat, pocketBackMat], pocketEdgeCol, halfStack, stackTop));
+
+    buildStitches3D(seam, bT, pT);
   }
 
   var rebuildTimer = null;
   function scheduleRebuild3D(immediate) {
     if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = null; }
     if (immediate) { rebuild3D(); return; }
-    rebuildTimer = setTimeout(rebuild3D, 55);
+    rebuildTimer = setTimeout(rebuild3D, 75);
   }
 
   onUpdate(function (source) {
-    if (source === 'color') { applyColors3D(); return; }
+    if (source === 'color') { rebuild3D(); return; }
     if (source === 'drag' || source === 'range') { scheduleRebuild3D(false); }
     else { scheduleRebuild3D(true); }
   });

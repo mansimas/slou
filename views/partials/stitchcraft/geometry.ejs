@@ -5,11 +5,11 @@
 
   var SC_I18N = JSON.parse(document.getElementById('scI18n').textContent);
 
-  // ---------- Presets & parametric state (all dimensions in mm) ----------
+  // ---------- Card Holder Nr. 1 Parametric State (all dimensions in mm) ----------
   var CURVE_PRESETS = {
-    slanted:  { p0y: 0.48, c1x: 0.32, c1y: 0.48, c2x: 0.68, c2y: 0.88, p3y: 0.88 },
-    wave:     { p0y: 0.54, c1x: 0.38, c1y: 0.54, c2x: 0.56, c2y: 0.86, p3y: 0.86 },
-    dip:      { p0y: 0.78, c1x: 0.30, c1y: 0.56, c2x: 0.70, c2y: 0.56, p3y: 0.78 },
+    slanted:  { p0y: 0.48, c1x: 0.28, c1y: 0.48, c2x: 0.72, c2y: 0.88, p3y: 0.88 },
+    wave:     { p0y: 0.52, c1x: 0.38, c1y: 0.52, c2x: 0.56, c2y: 0.86, p3y: 0.86 },
+    dip:      { p0y: 0.78, c1x: 0.30, c1y: 0.58, c2x: 0.70, c2y: 0.58, p3y: 0.78 },
     straight: { p0y: 0.68, c1x: 0.33, c1y: 0.68, c2x: 0.67, c2y: 0.68, p3y: 0.68 },
   };
 
@@ -24,16 +24,16 @@
       ironStyle: 'french',
       inset: 2.8,
       threadD: 0.55,
-      bodyColor: '#8b5a2b',
-      pocketColor: '#3d5a45',
-      threadColor: '#efe5d0',
+      bodyColor: '#8c5a32',
+      pocketColor: '#2f4b38',
+      threadColor: '#ebe0c8',
       paper: 'a4',
       preset: 'slanted',
       curve: Object.assign({}, CURVE_PRESETS.slanted),
     };
   }
 
-  var STORAGE_KEY = 'slou_stitchcraft_v1';
+  var STORAGE_KEY = 'slou_stitchcraft_v2';
   var state = defaultState();
   try {
     var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
@@ -98,6 +98,20 @@
     return pts;
   }
 
+  // Sample pocket top Y at arbitrary x (mm) by interpolating pocketCurvePoints
+  function pocketTopY(s, x) {
+    var pts = pocketCurvePoints(s, 48);
+    if (x <= pts[0].x) { return pts[0].y; }
+    for (var i = 1; i < pts.length; i++) {
+      if (x <= pts[i].x) {
+        var a = pts[i - 1], b = pts[i];
+        var dx = b.x - a.x;
+        return dx < 1e-6 ? b.y : a.y + (b.y - a.y) * (x - a.x) / dx;
+      }
+    }
+    return pts[pts.length - 1].y;
+  }
+
   function arcPoints(cx, cy, r, a0, a1, segs) {
     var pts = [];
     for (var i = 0; i <= segs; i++) {
@@ -107,12 +121,51 @@
     return pts;
   }
 
+  // Card Holder Nr. 1 bottom thumb window (exact superellipse arch, scaled safely to width/height)
+  function windowMetrics(s) {
+    var r = effCornerR(s);
+    var maxHW = Math.max(10, s.w / 2 - r - 1.0);
+    var hw = Math.min(20.1, maxHW);
+    var cx = 0;
+    var winH = Math.min(32.0, s.h * 0.32);
+    var winTop = Math.min(26.0, winH * 0.8125);
+    var y0 = -s.h / 2;
+    return { cx: cx, hw: hw, h: winH, top: winTop, y0: y0, full: 2.3 };
+  }
+
+  // Superellipse arch points from left foot (cx - hw, y0) up, over, down to right foot (cx + hw, y0)
+  function windowArchPoints(s, segs) {
+    var wm = windowMetrics(s);
+    var n = segs || 40;
+    var topY = wm.y0 + wm.h;
+    var pts = [{ x: wm.cx - wm.hw, y: wm.y0 }, { x: wm.cx - wm.hw, y: topY - wm.top }];
+    for (var i = 1; i <= n; i++) {
+      var a = Math.PI * (1 - i / n);
+      var c = Math.cos(a), sn = Math.sin(a);
+      pts.push({
+        x: wm.cx + wm.hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / wm.full),
+        y: topY - wm.top + wm.top * Math.pow(sn, 2 / wm.full),
+      });
+    }
+    pts.push({ x: wm.cx + wm.hw, y: wm.y0 });
+    return pts;
+  }
+
+  // Point-in-window test (mm)
+  function inWindowMM(s, x, y) {
+    var wm = windowMetrics(s);
+    if (Math.abs(x - wm.cx) >= wm.hw || y > wm.y0 + wm.h) { return false; }
+    if (y <= wm.y0 + wm.h - wm.top) { return true; }
+    var nx = Math.abs(x - wm.cx) / wm.hw;
+    var ny = (y - (wm.y0 + wm.h - wm.top)) / wm.top;
+    return Math.pow(nx, wm.full) + Math.pow(ny, wm.full) < 1.0;
+  }
+
   // Body outline (CCW, in mm, centered at 0,0) - all four corners share cornerR
   function bodyOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
     var r = effCornerR(s);
     var pts = [];
-    // Top-left arc -> left edge -> bottom-left arc -> bottom -> bottom-right arc -> right edge -> top-right arc
     pts = pts.concat(arcPoints(-hw + r, hh - r, r, Math.PI / 2, Math.PI, 16));
     pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
     pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
@@ -120,7 +173,7 @@
     return pts;
   }
 
-  // Pocket outline (CCW, in mm, centered at 0,0)
+  // Whole pocket outline (CCW, in mm, centered at 0,0) - back pocket
   function pocketOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
     var r = effCornerR(s);
@@ -128,6 +181,26 @@
     var pts = [];
     pts.push(curve[0]);
     pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
+    pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
+    for (var i = curve.length - 1; i >= 1; i--) {
+      pts.push(curve[i]);
+    }
+    return pts;
+  }
+
+  // Front pocket outline WITH the bottom thumb window cutout (CCW, in mm)
+  function pocketWinOutline(s) {
+    var hw = s.w / 2, hh = s.h / 2;
+    var r = effCornerR(s);
+    var curve = pocketCurvePoints(s, 48); // left to right
+    var arch = windowArchPoints(s, 40);   // left foot -> over arch -> right foot
+    var pts = [];
+    // Start at left top of pocket -> down left edge -> bottom-left arc -> left foot of window
+    pts.push(curve[0]);
+    pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
+    // Trace the thumb window arch from left foot up, over, down to right foot
+    pts = pts.concat(arch);
+    // Continue from right foot -> bottom-right arc -> up right edge -> top curve right to left
     pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
     for (var i = curve.length - 1; i >= 1; i--) {
       pts.push(curve[i]);
@@ -143,10 +216,10 @@
     var ri = Math.max(1.2, r - d);
     var handles = curveHandlesMM(s);
     var maxY = Math.min(hh - d - 1.5, hh - r);
+    // End hole sits 1 mm above the pocket edge on each side (Card Holder Nr. 1's reinforcing wrap)
     var yL = clamp(handles.p0.y + 1.0, -hh + r + 1, maxY);
     var yR = clamp(handles.p3.y + 1.0, -hh + r + 1, maxY);
 
-    // Dense U-polyline from top-left down -> bottom-left arc -> bottom -> bottom-right arc -> top-right
     var poly = [];
     poly.push({ x: -hw + d, y: yL });
     var blCx = -hw + d + ri, blCy = -hh + d + ri;
@@ -156,12 +229,9 @@
     poly = poly.concat(blArc, brArc);
     poly.push({ x: hw - d, y: yR });
 
-    // Cumulative arc length
     var cum = [0];
     for (var i = 1; i < poly.length; i++) {
-      var dx = poly[i].x - poly[i - 1].x;
-      var dy = poly[i].y - poly[i - 1].y;
-      cum.push(cum[i - 1] + Math.hypot(dx, dy));
+      cum.push(cum[i - 1] + Math.hypot(poly[i].x - poly[i - 1].x, poly[i].y - poly[i - 1].y));
     }
     var totalLen = cum[cum.length - 1];
     var pitch = clamp(s.pitch, 1.5, 10);
@@ -181,9 +251,12 @@
       var ddx = b.x - a.x, ddy = b.y - a.y;
       var dl = Math.hypot(ddx, ddy) || 1;
       var tx = ddx / dl, ty = ddy / dl;
-      // Outward normal for CCW U-path (right-hand normal of tangent)
       var nx = ty, ny = -tx;
-      holes.push({ x: x, y: y, tx: tx, ty: ty, nx: nx, ny: ny });
+      holes.push({
+        x: x, y: y, tx: tx, ty: ty, nx: nx, ny: ny,
+        inFrontPocket: y < pocketTopY(s, x) && !inWindowMM(s, x, y),
+        inBackPocket: y < pocketTopY(s, x),
+      });
     }
     return { holes: holes, poly: poly, totalLen: totalLen, actualPitch: actualPitch };
   }

@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 14:46] - Match Card Holder Nr 1 - Upgrade StitchCraft to replicate SLOU Card Holder Nr. 1 faithfully with its bottom thumb window, natural veg-tan leather texture, debossed SLOU stamp, burnished domed stack edges with glue lines, and stepped 3D saddle stitch across window and pocket edges.
 [2026-12-29 14:26] - Apply corner radius to all corners - Update StitchCraft bodyOutline() so the corner radius slider rounds both top and bottom corners symmetrically while keeping the pocket curve and stitch ends cleanly inside the straight side edges.
 [2026-12-29 13:45] - Add StitchCraft parametric pattern studio - Create standalone /stitchcraft page on slou.lt with navigation link and 7-locale copy so leatherworkers can customize pricking iron spacing/style, stitch inset, thread/leather thickness, and 2D Bezier pocket curves with live 3D preview and 1:1 PDF/SVG export.
 [2026-12-26 13:38] - Backfill editor chat translations - Auto-translate existing untranslated /editor/chat messages on startup inside EditorChatController (skipModeration, chronological context, atomic temp-file saves, early stop on DeepSeek outage, logged totals) so live sends never overwrite progress.
