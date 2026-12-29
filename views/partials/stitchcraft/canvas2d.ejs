@@ -418,10 +418,32 @@
       }
       if (bestY !== null) { v = (bestY + state.h / 2) / state.h; }
     }
+    var prevP0Y = state.curve.p0y;
+    var prevP3Y = state.curve.p3y;
     if (activeHandle === 'p0') { state.curve.p0y = v; }
     else if (activeHandle === 'p3') { state.curve.p3y = v; }
     else if (activeHandle === 'c1') { state.curve.c1x = u; state.curve.c1y = v; }
     else if (activeHandle === 'c2') { state.curve.c2x = u; state.curve.c2y = v; }
+    if ((activeHandle === 'p0' || activeHandle === 'p3') && state.extraHoles.length) {
+      clampCurve(state, activeHandle);
+      var isLeft = activeHandle === 'p0';
+      var lowered = isLeft ? (state.curve.p0y < prevP0Y - 1e-4) : (state.curve.p3y < prevP3Y - 1e-4);
+      var edgeYMM = -state.h / 2 + (isLeft ? state.curve.p0y : state.curve.p3y) * state.h;
+      var seamCheck = computeStitchHoles(state);
+      var minDup = Math.max(1.8, state.pitch * 0.65);
+      state.extraHoles = state.extraHoles.filter(function (eh) {
+        // Absorb manual holes now covered by the auto seam so they never reappear later
+        for (var ai = 0; ai < seamCheck.autoHoles.length; ai++) {
+          var ah = seamCheck.autoHoles[ai];
+          if (!ah.removed && Math.hypot(eh.x - ah.x, eh.y - ah.y) < minDup) { return false; }
+        }
+        // When pulling a pocket corner downward, trim stray manual holes left on that side rail above it
+        if (lowered && (isLeft ? eh.x < 0 : eh.x > 0) && eh.y > edgeYMM + 1.0 && constrainToInset(eh, false).onRail) {
+          return false;
+        }
+        return true;
+      });
+    }
     state.preset = 'custom';
     syncPresetChips();
     notify('drag', activeHandle);
