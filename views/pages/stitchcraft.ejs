@@ -1,7 +1,8 @@
 <%
   var sc = t.stitchcraft;
+  var scProcess = t.editor && t.editor.card && t.editor.card.process;
 %>
-<%- include('../partials/stitchcraft/markup', { sc }) %>
+<%- include('../partials/stitchcraft/markup', { sc, scProcess }) %>
 <%- include('../partials/stitchcraft/geometry') %>
 <%- include('../partials/stitchcraft/canvas2d') %>
 <%- include('../partials/stitchcraft/scene3d') %>

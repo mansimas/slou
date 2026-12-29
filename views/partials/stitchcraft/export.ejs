@@ -310,10 +310,176 @@
       }
       doc.text('240 mm', vx0 + 3.2, vy0 + vyLen / 2, { angle: 90 });
 
-      // Footer
+      // Footer (Page 1)
       doc.setFontSize(7.5);
       doc.setTextColor(125, 114, 100);
       doc.text(SC_I18N.pdfRights + ' · © SLOU', pageW / 2, pageH - 8, { align: 'center' });
+
+      // ---- Page 2: Specs + 3D preview + SLOU 10-step Work Process (Darbo eiga) ----
+      var procEl = document.getElementById('scProcess');
+      var WP = null;
+      try { WP = procEl ? JSON.parse(procEl.textContent) : null; } catch (e) {}
+      if (WP && Array.isArray(WP.steps) && WP.steps.length) {
+        doc.addPage([pageW, pageH], 'portrait');
+        doc.setTextColor(40, 36, 31);
+        doc.setFontSize(16);
+        doc.text('SLOU - ' + SC_I18N.pdfTitle, pageW / 2, 18, { align: 'center' });
+
+        // Compact 3D snapshot (from live canvas on white background) + specs side-by-side
+        var yAfterTop = 26;
+        var canvas3d = document.querySelector('#scStage3d canvas');
+        var specsX = 16;
+        var specsW = pageW - 32;
+        if (canvas3d && canvas3d.width && canvas3d.height) {
+          try {
+            var tmp = document.createElement('canvas');
+            tmp.width = canvas3d.width;
+            tmp.height = canvas3d.height;
+            var tg = tmp.getContext('2d');
+            tg.fillStyle = '#ffffff';
+            tg.fillRect(0, 0, tmp.width, tmp.height);
+            tg.drawImage(canvas3d, 0, 0);
+            var imgData = tmp.toDataURL('image/jpeg', 0.9);
+            var imgH = 62;
+            var imgW = Math.min(72, imgH * (tmp.width / tmp.height));
+            doc.addImage(imgData, 'JPEG', 16, 25, imgW, imgH);
+            specsX = 16 + imgW + 10;
+            specsW = pageW - specsX - 16;
+            yAfterTop = 25 + imgH + 8;
+          } catch (e) {}
+        }
+
+        // Specs table beside the 3D snapshot
+        var specRows = [
+          [SC_I18N.width + ' × ' + SC_I18N.height, state.w + ' × ' + state.h + ' mm'],
+          [SC_I18N.bodyThick, state.bodyT.toFixed(1) + ' mm'],
+          [SC_I18N.pocketThick, state.pocketT.toFixed(1) + ' mm'],
+          [SC_I18N.pitch, state.pitch.toFixed(2) + ' mm (' + styleLabel + ')'],
+          [SC_I18N.inset, state.inset.toFixed(1) + ' mm'],
+          [SC_I18N.threadThick, state.threadD.toFixed(2) + ' mm'],
+          [SC_I18N.holeCount, String(seam.holes.length)],
+        ];
+        var sy = 31;
+        doc.setFontSize(8.5);
+        specRows.forEach(function (row) {
+          doc.setTextColor(110, 100, 90);
+          doc.text(String(row[0]), specsX, sy);
+          doc.setTextColor(40, 36, 31);
+          doc.text(String(row[1]), specsX + specsW, sy, { align: 'right' });
+          doc.setDrawColor(225, 220, 212);
+          doc.setLineWidth(0.15);
+          doc.line(specsX, sy + 2, specsX + specsW, sy + 2);
+          sy += 7.6;
+        });
+        yAfterTop = Math.max(yAfterTop, sy + 4);
+
+        // Adapt default card-holder stitch/thread numbers in process steps to user's live values
+        function adaptNums(txt) {
+          var s = String(txt);
+          var inComma = s.indexOf('2,8') >= 0 || s.indexOf('3,85') >= 0 || s.indexOf('0,55') >= 0;
+          var fmt = function (v, d) { var str = v.toFixed(d); return inComma ? str.replace('.', ',') : str; };
+          return s
+            .replace(/2[,.]8(?=\s*mm)/g, fmt(state.inset, 1))
+            .replace(/3[,.]85(?=\s*mm)/g, fmt(state.pitch, 2))
+            .replace(/0[,.]55(?=\s*mm)/g, fmt(state.threadD, 2));
+        }
+
+        // 2-column SLOU Work Process layout matching /editor/pdf/cards.ejs
+        var colX = [15, pageW / 2 + 3];
+        var colW2 = pageW / 2 - 18;
+        var BOT = pageH - 15;
+        var LH = 3.35;
+        var blocks = [];
+        doc.setFontSize(8);
+        WP.steps.forEach(function (st, i) {
+          for (var j = 1; j < st.length; j++) {
+            var lines = doc.splitTextToSize(adaptNums(st[j]), colW2);
+            blocks.push({
+              head: j === 1 ? (i + 1) + '. ' + st[0] : null,
+              lines: lines,
+              h: (j === 1 ? 5 : 0) + lines.length * LH + 1.2 + (j === st.length - 1 ? 2.6 : 0),
+            });
+          }
+        });
+        var SOC = [
+          ['TikTok', '@sloudiary', 'https://www.tiktok.com/@sloudiary'],
+          ['Instagram', '@slou_studio', 'https://www.instagram.com/slou_studio'],
+          ['Facebook', 'slou.lt', 'https://www.facebook.com/slou.lt'],
+          ['YouTube', '@sloustudio', 'https://www.youtube.com/@sloustudio'],
+          ['Patreon', '@SLOU', 'https://www.patreon.com/SLOU', WP.patreonNote],
+        ];
+        blocks.push({ social: true, lines: [], h: 5 + 5 + SOC.length * 4.2 });
+
+        function putBlock(b, x, yy) {
+          if (b.social) {
+            yy += 1;
+            doc.setDrawColor(190);
+            doc.setLineWidth(0.2);
+            doc.line(x, yy - 3.5, x + colW2, yy - 3.5);
+            doc.setFontSize(8.8);
+            doc.setTextColor(40, 36, 31);
+            doc.text(WP.follow, x, yy + 1.5);
+            yy += 6.2;
+            SOC.forEach(function (r) {
+              doc.setFontSize(8);
+              doc.setTextColor(110, 100, 90);
+              doc.text(r[0], x, yy);
+              doc.setTextColor(40, 36, 31);
+              doc.text(r[1], x + 20, yy);
+              var w = doc.getTextWidth(r[1]);
+              if (doc.link) { doc.link(x + 19.5, yy - 3, w + 1, 4, { url: r[2] }); }
+              if (r[3]) { doc.setTextColor(110, 100, 90); doc.text('(' + r[3] + ')', x + 21 + w, yy); }
+              yy += 4.2;
+            });
+            return;
+          }
+          if (b.head) {
+            doc.setFontSize(9.2);
+            doc.setTextColor(40, 36, 31);
+            doc.text(b.head, x, yy);
+            yy += 4.8;
+          }
+          doc.setFontSize(8);
+          doc.setTextColor(80, 72, 64);
+          b.lines.forEach(function (ln) { doc.text(ln, x, yy); yy += LH; });
+        }
+
+        function pageFooter() {
+          doc.setFontSize(7.5);
+          doc.setTextColor(125, 114, 100);
+          doc.text(SC_I18N.pdfRights + ' · © SLOU', pageW / 2, pageH - 8, { align: 'center' });
+        }
+
+        doc.setFontSize(13);
+        doc.setTextColor(40, 36, 31);
+        doc.text(WP.title, pageW / 2, yAfterTop, { align: 'center' });
+        var colTop = yAfterTop + 8;
+        var bi = 0;
+        for (var ci = 0; ci < 2; ci++) {
+          var cy2 = colTop;
+          while (bi < blocks.length && cy2 + blocks[bi].h <= BOT) {
+            putBlock(blocks[bi], colX[ci], cy2);
+            cy2 += blocks[bi].h;
+            bi++;
+          }
+        }
+        pageFooter();
+
+        if (bi < blocks.length) {
+          doc.addPage([pageW, pageH], 'portrait');
+          var rest = blocks.slice(bi);
+          var tot = rest.reduce(function (a, b) { return a + b.h; }, 0);
+          var split = 0, acc = 0;
+          while (split < rest.length && acc + rest[split].h / 2 < tot / 2) { acc += rest[split].h; split++; }
+          var cy3 = 20;
+          rest.forEach(function (b, idx2) {
+            if (idx2 === split) { cy3 = 20; }
+            putBlock(b, colX[idx2 < split ? 0 : 1], cy3);
+            cy3 += b.h;
+          });
+          pageFooter();
+        }
+      }
 
       var fname = 'stitchcraft-' + state.w + 'x' + state.h + '-' + state.pitch.toFixed(2) + 'mm.pdf';
       doc.save(fname);
