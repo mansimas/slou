@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 18:16] - Fix 3D manual stitch alignment - Connect manual StitchCraft holes by shortest spatial neighbors (degree-2 chain) instead of click order and offset 3D stitch faceZ by fuller() card/pocket bulge so manual stitches never overlap or sink into the leather.
 [2026-12-29 18:14] - Support drag-drawing stitch holes - Allow brushing across the StitchCraft 2D pattern in hole-edit mode to stamp evenly spaced stitch holes at the active pricking iron pitch alongside single-click dotting, with updated hints across all 7 locales.
 [2026-12-29 18:10] - Add manual stitch hole editing - Add a StitchCraft 2D hole-editing toggle across all 7 locales so users can click on leather to add extra stitch holes or click existing holes to remove/restore them, with automatic 3D saddle-stitch connection and 1:1 PDF/SVG export.
 [2026-12-29 18:06] - Limit StitchCraft pocket curve bounds - Constrain StitchCraft pocket Bezier endpoints, handle positions, and edge entry slopes in clampCurve() so leather never narrows to an unsewable spike, keeps a solid bridge above the thumb cutout, and keeps every seam stitch aligned on the pocket.

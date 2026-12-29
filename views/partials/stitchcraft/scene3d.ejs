@@ -427,7 +427,7 @@
     return geo;
   }
 
-  function buildStitches3D(seam, bodyTCM, pockTCM, crossings) {
+  function buildStitches3D(seam, bodyTCM, pockTCM, crossings, cardHalf, cardFill, pocketFill) {
     var holes = seam.holes;
     var autoHoles = seam.autoHoles || holes;
     var extraHoles = seam.extraHoles || [];
@@ -470,7 +470,9 @@
     }
 
     function faceZ(xCM, yCM, side) {
-      return side * (bodyTCM + (inPk(xCM, yCM, side) ? pockTCM : 0));
+      var pk = inPk(xCM, yCM, side);
+      var bulge = cardHalf ? cardHalf * (pk ? pocketFill(xCM, yCM) : cardFill(xCM, yCM)) : 0;
+      return side * (bodyTCM + (pk ? pockTCM : 0) + bulge);
     }
 
     function slitDir(tx, ty, side) {
@@ -535,7 +537,8 @@
 
     function lay(fa, tb, za, zb, side) {
       var lift0 = side * 0.005, dl0 = fa.distanceTo(tb);
-      if (Math.abs(za - zb) < 1e-6) {
+      var crossesStep = inPk(fa.x, fa.y, side) !== inPk(tb.x, tb.y, side);
+      if (!crossesStep) {
         var p0 = new THREE.Vector3(fa.x, fa.y, za + lift0);
         var p1 = new THREE.Vector3(tb.x, tb.y, zb + lift0);
         var dv = p1.clone().sub(p0), dl = dv.length() || 1e-5;
@@ -602,7 +605,8 @@
       if (!upA) { pts.push(at(fa, 0.03, za + lift, spreadAt(0.08))); }
       else { pts.push(at(fa, 0.02, za + lift, spreadAt(0.02))); }
 
-      if (Math.abs(za - zb) < 1e-6) {
+      var crossesStepP = inPk(fa.x, fa.y, side) !== inPk(tb.x, tb.y, side);
+      if (!crossesStepP) {
         pts.push(at(fa, len / 2, (za + zb) / 2 + lift, spreadAt(0.5)));
       } else {
         var t0 = 0, t1 = 1, hiA = Math.abs(za) > Math.abs(zb);
@@ -665,28 +669,43 @@
       connectPair(autoHoles[j], autoHoles[j + 1], isEnd);
     }
 
-    // Connect consecutive manual holes when placed as a seam line
-    var maxManualSpan = Math.max(state.pitch * 2.6, 11);
-    for (var mi = 0; mi < extraHoles.length - 1; mi++) {
-      var md = Math.hypot(extraHoles[mi + 1].x - extraHoles[mi].x, extraHoles[mi + 1].y - extraHoles[mi].y);
-      if (md >= 1.5 && md <= maxManualSpan) {
-        connectPair(extraHoles[mi], extraHoles[mi + 1], false);
+    // Connect manual holes cleanly by shortest spatial neighbors (max degree 2 chain)
+    // so clicking holes in any order or drawing separate lines never creates crossing spaghetti
+    if (extraHoles.length) {
+      var nodes = extraHoles.map(function (h) { return { h: h, maxDeg: 2, deg: 0, adj: [] }; });
+      if (nAuto >= 2) {
+        var firstAuto = null, lastAuto = null;
+        for (var ae = 0; ae < nAuto; ae++) { if (!autoHoles[ae].removed) { firstAuto = autoHoles[ae]; break; } }
+        for (var ae2 = nAuto - 1; ae2 >= 0; ae2--) { if (!autoHoles[ae2].removed) { lastAuto = autoHoles[ae2]; break; } }
+        if (firstAuto) { nodes.push({ h: firstAuto, maxDeg: 1, deg: 0, adj: [], isAuto: true }); }
+        if (lastAuto && lastAuto !== firstAuto) { nodes.push({ h: lastAuto, maxDeg: 1, deg: 0, adj: [], isAuto: true }); }
       }
-    }
-    // Bridge manual holes smoothly to the left/right auto seam endpoints when extending a seam
-    if (extraHoles.length && nAuto >= 2) {
-      var bridgeMax = Math.max(state.pitch * 2.0, 8.5);
-      var autoEnds = [];
-      for (var ae = 0; ae < nAuto; ae++) { if (!autoHoles[ae].removed) { autoEnds.push(autoHoles[ae]); break; } }
-      for (var ae2 = nAuto - 1; ae2 >= 0; ae2--) { if (!autoHoles[ae2].removed) { autoEnds.push(autoHoles[ae2]); break; } }
-      autoEnds.forEach(function (ep) {
-        var bestEx = null, bestD = bridgeMax;
-        for (var ei = 0; ei < extraHoles.length; ei++) {
-          var ed = Math.hypot(extraHoles[ei].x - ep.x, extraHoles[ei].y - ep.y);
-          if (ed >= 1.5 && ed < bestD) { bestD = ed; bestEx = extraHoles[ei]; }
+      var maxSpan = Math.max(state.pitch * 1.9, 7.5);
+      var edges = [];
+      for (var u = 0; u < nodes.length; u++) {
+        for (var v = u + 1; v < nodes.length; v++) {
+          if (nodes[u].isAuto && nodes[v].isAuto) { continue; }
+          var dist = Math.hypot(nodes[u].h.x - nodes[v].h.x, nodes[u].h.y - nodes[v].h.y);
+          if (dist >= 1.2 && dist <= maxSpan) {
+            edges.push({ u: u, v: v, d: dist });
+          }
         }
-        if (bestEx) { connectPair(ep, bestEx, false); }
-      });
+      }
+      edges.sort(function (e1, e2) { return e1.d - e2.d; });
+      // Union-find prevents small closed loops when holes are clustered
+      var parent = nodes.map(function (_, idx2) { return idx2; });
+      function findRoot(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+      for (var ei = 0; ei < edges.length; ei++) {
+        var ed = edges[ei];
+        var nu = nodes[ed.u], nv = nodes[ed.v];
+        if (nu.deg >= nu.maxDeg || nv.deg >= nv.maxDeg) { continue; }
+        var ru = findRoot(ed.u), rv = findRoot(ed.v);
+        if (ru === rv) { continue; }
+        parent[ru] = rv;
+        nu.deg++; nv.deg++;
+        nu.adj.push(ed.v); nv.adj.push(ed.u);
+        connectPair(nu.h, nv.h, false);
+      }
     }
 
     if (plainMats.length) {
@@ -728,14 +747,38 @@
     var zb = bT / 2;
     var zp = bT + pT / 2;
 
-    // Build stitches first so `crossings` is populated for pocketDent() & pocketRamp()!
-    var crossings = [];
-    buildStitches3D(seam, bT, pT, crossings);
-
     var hwCM = state.w * 0.05, hhCM = state.h * 0.05;
     var insetCM = state.inset * 0.1;
     var wm = windowMetrics(state);
     var wcxCM = wm.cx * 0.1, whwCM = wm.hw * 0.1, wyCM = wm.y0 * 0.1;
+
+    // SLOU fuller() - 0.76 mm seated bank card fullness + gentle unsewn top opening
+    var cardHalf = 0.076 / 2;
+    var xs0 = Math.max(0.6, hwCM - insetCM - 0.1);
+    var cardHalfWidth = Math.min(2.699, xs0 - 0.25);
+    var sideEase = Math.max(0.2, xs0 - cardHalfWidth);
+    var yb0 = -hhCM + insetCM + 0.1, bottomEase = 0.45, BANK_CR = 0.318;
+
+    function seatedCardFill(x, y) {
+      var cornerStart = Math.max(0.2, cardHalfWidth - BANK_CR);
+      var bottom = yb0 + 0.15 * ease((Math.abs(x) - cornerStart) / BANK_CR);
+      return ease((xs0 - Math.abs(x)) / sideEase) * ease((y - bottom) / bottomEase);
+    }
+    function cardFill(x, y) {
+      var aboveSeam = y - (pocketTopY(state, x * 10) * 0.1 + 0.1);
+      var highSide = ease(1 - (xs0 - x) / 1.2);
+      var gradual = ease(aboveSeam / 6);
+      var mouth = gradual + (ease(aboveSeam / 1.2) - gradual) * highSide;
+      var closedAtSeams = seatedCardFill(x, y);
+      return closedAtSeams + (0.0425 / cardHalf - closedAtSeams) * mouth;
+    }
+    function pocketFill(x, y) {
+      return cardFill(x, y) + 2 * seatedCardFill(x, y);
+    }
+
+    // Build stitches first so `crossings` is populated for pocketDent() & pocketRamp()!
+    var crossings = [];
+    buildStitches3D(seam, bT, pT, crossings, cardHalf, cardFill, pocketFill);
 
     function bodyStack(p) {
       var topCM = pocketTopY(state, p.x * 10) * 0.1;
@@ -780,30 +823,6 @@
         }
         return POCKET_RAMP * w;
       };
-    }
-
-    // SLOU fuller() - 0.76 mm seated bank card fullness + gentle unsewn top opening
-    var cardHalf = 0.076 / 2;
-    var xs0 = Math.max(0.6, hwCM - insetCM - 0.1);
-    var cardHalfWidth = Math.min(2.699, xs0 - 0.25);
-    var sideEase = Math.max(0.2, xs0 - cardHalfWidth);
-    var yb0 = -hhCM + insetCM + 0.1, bottomEase = 0.45, BANK_CR = 0.318;
-
-    function seatedCardFill(x, y) {
-      var cornerStart = Math.max(0.2, cardHalfWidth - BANK_CR);
-      var bottom = yb0 + 0.15 * ease((Math.abs(x) - cornerStart) / BANK_CR);
-      return ease((xs0 - Math.abs(x)) / sideEase) * ease((y - bottom) / bottomEase);
-    }
-    function cardFill(x, y) {
-      var aboveSeam = y - (pocketTopY(state, x * 10) * 0.1 + 0.1);
-      var highSide = ease(1 - (xs0 - x) / 1.2);
-      var gradual = ease(aboveSeam / 6);
-      var mouth = gradual + (ease(aboveSeam / 1.2) - gradual) * highSide;
-      var closedAtSeams = seatedCardFill(x, y);
-      return closedAtSeams + (0.0425 / cardHalf - closedAtSeams) * mouth;
-    }
-    function pocketFill(x, y) {
-      return cardFill(x, y) + 2 * seatedCardFill(x, y);
     }
 
     function fuller(mesh, amt, fillFn) {
