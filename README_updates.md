@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 22:28] - Center cutout between bottom stitches - Automatically snap both bottom cutout feet to the exact midpoints between adjacent bottom stitch holes in StitchCraft _buildGeom() (matching /editor CARD_WIN) so asymmetric pocket heights never push either side onto a stitch hole.
 [2026-12-29 21:49] - Eliminate sharp miter corner spikes - Clamp corner offsets and skip negative/tiny det intersections in StitchCraft leatherPiece() setIn(), and make the top-stitch shoulder lift monotonic in geometry.ejs so steep pocket curves never shoot spikes past the body edge.
 [2026-12-29 21:36] - Sync StitchCraft PDF/SVG output - Use continuous dashedGuide() paths, faint stitch-line guides, grey stack holes on Body, omit floating holes above the Pocket cut line in both PDF and SVG, and stack wide pieces vertically so 1:1 exports match 2D/3D exactly.
 [2026-12-29 21:14] - Center edge in top stitch - Locally lift steeply falling StitchCraft pocket edges near the outer side seam in geometry.ejs so the leather crosses cleanly through the middle of the top reinforcing stitch instead of leaving a long exposed thread over the body.

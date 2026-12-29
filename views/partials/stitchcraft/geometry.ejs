@@ -242,9 +242,10 @@
     // the edge locally at the stitch line so it crosses cleanly through the middle of
     // the top reinforcing stitch instead of leaving a long exposed thread over the body
     function _easeLift(u) { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }
-    var maxDrop = Math.max(0.2, clamp(s.pitch, 1.5, 10) * 0.5 - 1.0);
-    var hw = s.w / 2, maxYAllowed = s.h / 2 - 2.5, fadeW = Math.max(10, d * 4);
-    var xStL = -hw + d, xStR = hw - d;
+    var pitchVal = clamp(s.pitch, 1.5, 10);
+    var maxDrop = Math.max(0.2, pitchVal * 0.5 - 1.0);
+    var bodyHW = s.w / 2, bodyHH = s.h / 2, maxYAllowed = bodyHH - 2.5, fadeW = Math.max(10, d * 4);
+    var xStL = -bodyHW + d, xStR = bodyHW - d;
     var defL = 0, defR = 0;
     if (p0.x < xStL - 0.5) {
       var topL = _samplePolyY(curvePts, xStL);
@@ -284,6 +285,84 @@
           if (defL > 0.02 && cp.x - p0.x < spanL + fadeW) { capY = Math.min(capY, p0.y); }
           if (defR > 0.02 && p3.x - cp.x < spanR + fadeW) { capY = Math.min(capY, p3.y); }
           curvePts[li] = { x: cp.x, y: Math.min(capY, yNew + lift) };
+        }
+      }
+    }
+
+    // Auto-snap BOTH left and right bottom cutout feet to exact midpoints between adjacent
+    // bottom stitch holes (matching /editor's per-variant CARD_WIN alignment) so neither
+    // side ever lands on top of a stitch hole when p0y != p3y or pitch/size changes
+    if (enabled) {
+      var ri = Math.max(1.2, r - d);
+      var maxStY = bodyHH - d - 1.0;
+      var yStL = clamp(Math.max(p0.y, _samplePolyY(curvePts, xStL)) + 1.0, -bodyHH + r + 1, maxStY);
+      var yStR = clamp(Math.max(p3.y, _samplePolyY(curvePts, xStR)) + 1.0, -bodyHH + r + 1, maxStY);
+      var uPoly = [];
+      if (yStL > bodyHH - r && ri > 1.2) {
+        var aL = Math.max(Math.PI * 0.56, Math.PI - Math.asin(clamp((yStL - (bodyHH - r)) / Math.max(ri, 1e-4), 0, 0.96)));
+        uPoly = uPoly.concat(arcPoints(-bodyHW + d + ri, bodyHH - d - ri, ri, aL, Math.PI, 12));
+      } else { uPoly.push({ x: xStL, y: yStL }); }
+      uPoly = uPoly.concat(
+        arcPoints(-bodyHW + d + ri, -bodyHH + d + ri, ri, Math.PI, Math.PI * 1.5, 24),
+        arcPoints( bodyHW - d - ri, -bodyHH + d + ri, ri, Math.PI * 1.5, Math.PI * 2, 24)
+      );
+      if (yStR > bodyHH - r && ri > 1.2) {
+        var aR = Math.min(Math.PI * 0.44, Math.asin(clamp((yStR - (bodyHH - r)) / Math.max(ri, 1e-4), 0, 0.96)));
+        uPoly = uPoly.concat(arcPoints(bodyHW - d - ri, bodyHH - d - ri, ri, 0, aR, 12));
+      } else { uPoly.push({ x: xStR, y: yStR }); }
+
+      var uCum = [0];
+      for (var ui = 1; ui < uPoly.length; ui++) {
+        uCum.push(uCum[ui - 1] + Math.hypot(uPoly[ui].x - uPoly[ui - 1].x, uPoly[ui].y - uPoly[ui - 1].y));
+      }
+      var uLen = uCum[uCum.length - 1];
+      var uSegs = Math.max(4, Math.round(uLen / pitchVal));
+      var uStep = uLen / uSegs;
+      var botXs = [], uIdx = 0;
+      for (var uk = 0; uk <= uSegs; uk++) {
+        var uDist = uk === uSegs ? uLen : uk * uStep;
+        while (uIdx < uCum.length - 2 && uCum[uIdx + 1] < uDist) { uIdx++; }
+        var sl = uCum[uIdx + 1] - uCum[uIdx] || 1e-6;
+        var ut = clamp((uDist - uCum[uIdx]) / sl, 0, 1);
+        var ux = uPoly[uIdx].x + (uPoly[uIdx + 1].x - uPoly[uIdx].x) * ut;
+        var uy = uPoly[uIdx].y + (uPoly[uIdx + 1].y - uPoly[uIdx].y) * ut;
+        if (uy < -bodyHH + r + 1.5) { botXs.push(ux); }
+      }
+      if (botXs.length >= 3) {
+        var mids = [];
+        for (var mi = 0; mi < botXs.length - 1; mi++) {
+          var mx = (botXs[mi] + botXs[mi + 1]) * 0.5;
+          if (Math.abs(mx) <= Math.max(4, flatHalf - 0.8)) { mids.push(mx); }
+        }
+        if (mids.length >= 2) {
+          var bestL = mids[0], bestDL = 1e9;
+          var bestR = mids[mids.length - 1], bestDR = 1e9;
+          for (var mj = 0; mj < mids.length; mj++) {
+            var dL = Math.abs(mids[mj] - (-hw));
+            var dR = Math.abs(mids[mj] - hw);
+            if (dL < bestDL) { bestDL = dL; bestL = mids[mj]; }
+            if (dR < bestDR) { bestDR = dR; bestR = mids[mj]; }
+          }
+          if (bestR - bestL >= 8) {
+            var cxNew = (bestL + bestR) * 0.5;
+            var hwNew = (bestR - bestL) * 0.5;
+            wm.cx = cxNew;
+            wm.hw = hwNew;
+            xL = cxNew - hwNew; xR = cxNew + hwNew; span = hwNew * 2;
+            winHdl = {
+              w0:  { x: xL, y: y0 },
+              wL:  { x: xL, y: yLeg },
+              wc1: { x: xL + wc.u1 * span, y: yLeg + wc.y1 },
+              wc2: { x: xL + wc.u2 * span, y: yLeg + wc.y2 },
+              wR:  { x: xR, y: yLeg },
+              w3:  { x: xR, y: y0 },
+            };
+            winArch = [winHdl.w0, winHdl.wL];
+            for (var wi2 = 1; wi2 < 40; wi2++) {
+              winArch.push(evalCubic(winHdl.wL, winHdl.wc1, winHdl.wc2, winHdl.wR, wi2 / 40));
+            }
+            winArch.push(winHdl.wR, winHdl.w3);
+          }
         }
       }
     }
