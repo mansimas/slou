@@ -97,7 +97,7 @@
       return svgHoleMarkup(h, cxBody, cy, state.ironStyle, state.pitch, state.threadD);
     }).join('\n    ');
     var holesPock = seam.holes.filter(function (h) {
-      return !h.manual || h.y <= pocketTopY(state, h.x) + 1.5;
+      return h.y <= pocketTopY(state, h.x) - 0.1;
     }).map(function (h) {
       return svgHoleMarkup(h, cxPock, cy, state.ironStyle, state.pitch, state.threadD);
     }).join('\n    ');
@@ -200,27 +200,68 @@
         SC_I18N.holeCount + ': ' + seam.holes.length;
       doc.text(specLine, 18, 27.5);
 
-      // Piece centers (scaled by cfx / cfy)
+      // Piece centers (scaled by cfx / cfy); stack vertically if wide pieces won't fit side-by-side
       var pieceW = state.w * cfx;
       var pieceH = state.h * cfy;
       var gap = 14;
-      var startX = Math.max(22, (pageW - (pieceW * 2 + gap)) / 2);
-      var cxBody = startX + pieceW / 2;
-      var cxPock = startX + pieceW + gap + pieceW / 2;
-      var cy = 44 + pieceH / 2;
+      var stacked = (pieceW * 2 + gap > pageW - 28) && (pieceH * 2 + 16 <= pageH - 64);
+      var cxBody, cxPock, cyBody, cyPock;
+      if (stacked) {
+        cxBody = cxPock = pageW / 2;
+        cyBody = 42 + pieceH / 2;
+        cyPock = cyBody + pieceH + 16;
+      } else {
+        if (pieceW * 2 + gap > pageW - 24) { gap = Math.max(6, pageW - 24 - pieceW * 2); }
+        var startX = Math.max(16, (pageW - (pieceW * 2 + gap)) / 2);
+        cxBody = startX + pieceW / 2;
+        cxPock = startX + pieceW + gap + pieceW / 2;
+        cyBody = cyPock = 44 + pieceH / 2;
+      }
+
+      // Continuous dashed guide path via doc.lines() so curved guides never turn solid (matches /editor)
+      function dashedGuide(pts, cx, cy0) {
+        if (!pts || pts.length < 2) { return; }
+        var segs = [];
+        for (var i = 1; i < pts.length; i++) {
+          segs.push([(pts[i].x - pts[i - 1].x) * cfx, -(pts[i].y - pts[i - 1].y) * cfy]);
+        }
+        doc.setDrawColor(150);
+        doc.setLineWidth(0.2);
+        if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
+        doc.lines(segs, cx + pts[0].x * cfx, cy0 - pts[0].y * cfy, [1, 1], 'S', false);
+        if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
+      }
 
       function drawPoly(pts, cx, cy0, closed) {
-        for (var i = 0; i < pts.length; i++) {
-          var a = pts[i];
-          var b = pts[(i + 1) % pts.length];
-          if (!closed && i === pts.length - 1) { break; }
-          doc.line(cx + a.x * cfx, cy0 - a.y * cfy, cx + b.x * cfx, cy0 - b.y * cfy);
+        if (!pts || pts.length < 2) { return; }
+        var segs = [];
+        for (var i = 1; i < pts.length; i++) {
+          segs.push([(pts[i].x - pts[i - 1].x) * cfx, -(pts[i].y - pts[i - 1].y) * cfy]);
+        }
+        doc.lines(segs, cx + pts[0].x * cfx, cy0 - pts[0].y * cfy, [1, 1], 'S', !!closed);
+      }
+
+      function drawStitchGuide(cx, cy0, pocketOnly) {
+        var pts = [];
+        for (var i = 0; i < seam.autoHoles.length; i++) {
+          var h = seam.autoHoles[i];
+          if (h.removed) { continue; }
+          if (pocketOnly && h.y > pocketTopY(state, h.x) - 0.1) { continue; }
+          pts.push(h);
+        }
+        if (pts.length < 2) { return; }
+        doc.setDrawColor(190);
+        doc.setLineWidth(0.1);
+        for (var j = 1; j < pts.length; j++) {
+          if (pts[j].autoIdx !== pts[j - 1].autoIdx + 1) { continue; }
+          doc.line(
+            cx + pts[j - 1].x * cfx, cy0 - pts[j - 1].y * cfy,
+            cx + pts[j].x * cfx, cy0 - pts[j].y * cfy
+          );
         }
       }
 
       function drawHoles(cx, cy0, pocketOnly) {
-        doc.setDrawColor(25, 22, 18);
-        doc.setFillColor(25, 22, 18);
         doc.setLineWidth(0.28);
         var style = state.ironStyle;
         var halfLen = clamp(state.pitch * 0.17, 0.45, 0.85);
@@ -228,7 +269,13 @@
 
         for (var i = 0; i < seam.holes.length; i++) {
           var h = seam.holes[i];
-          if (pocketOnly && h.manual && h.y > pocketTopY(state, h.x) + 1.5) { continue; }
+          var abovePocket = h.y > pocketTopY(state, h.x) - 0.1;
+          if (pocketOnly && abovePocket) { continue; }
+          // On Body, holes covered by the pocket are grey (punched through the glued stack);
+          // holes above the pocket edge are black (body's own holes), matching /editor cards.ejs
+          var shade = (!pocketOnly && !abovePocket) ? 150 : 25;
+          doc.setDrawColor(shade, shade - (shade < 50 ? 3 : 0), shade - (shade < 50 ? 7 : 0));
+          doc.setFillColor(shade, shade - (shade < 50 ? 3 : 0), shade - (shade < 50 ? 7 : 0));
           var hx = cx + h.x * cfx;
           var hy = cy0 - h.y * cfy;
           if (style === 'round') {
@@ -258,33 +305,24 @@
       // Draw Body × 2
       doc.setDrawColor(25, 22, 18);
       doc.setLineWidth(0.35);
-      drawPoly(bodyPts, cxBody, cy, true);
-
-      // Pocket guide dashed line on Body
-      doc.setDrawColor(140, 125, 108);
-      doc.setLineWidth(0.22);
-      if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
-      drawPoly(curvePts, cxBody, cy, false);
-      if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
-
-      drawHoles(cxBody, cy);
+      drawPoly(bodyPts, cxBody, cyBody, true);
+      dashedGuide(curvePts, cxBody, cyBody);
+      drawStitchGuide(cxBody, cyBody, false);
+      drawHoles(cxBody, cyBody, false);
       doc.setTextColor(41, 36, 31);
       doc.setFontSize(9.5);
-      doc.text(SC_I18N.pdfBody, cxBody, cy - pieceH / 2 - 3.5, { align: 'center' });
+      doc.text(SC_I18N.pdfBody, cxBody, cyBody - pieceH / 2 - 3.5, { align: 'center' });
 
-      // Draw Pocket × 2 (with dashed thumb window arch for front pocket)
+      // Draw Pocket × 2 (exact lifted curve + continuous dashed thumb cutout guide; no floating top holes)
       doc.setDrawColor(25, 22, 18);
       doc.setLineWidth(0.35);
-      drawPoly(pockPts, cxPock, cy, true);
-      if (winPts.length) {
-        doc.setDrawColor(140, 125, 108);
-        doc.setLineWidth(0.22);
-        if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
-        drawPoly(winPts, cxPock, cy, false);
-        if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
-      }
-      drawHoles(cxPock, cy, true);
-      doc.text(SC_I18N.pdfPocket, cxPock, cy - pieceH / 2 - 3.5, { align: 'center' });
+      drawPoly(pockPts, cxPock, cyPock, true);
+      if (winPts.length) { dashedGuide(winPts, cxPock, cyPock); }
+      drawStitchGuide(cxPock, cyPock, true);
+      drawHoles(cxPock, cyPock, true);
+      doc.setTextColor(41, 36, 31);
+      doc.setFontSize(9.5);
+      doc.text(SC_I18N.pdfPocket, cxPock, cyPock - pieceH / 2 - 3.5, { align: 'center' });
 
       // Calibration rulers: 180 mm horizontal along bottom, 240 mm vertical along left
       doc.setDrawColor(95, 85, 74);
