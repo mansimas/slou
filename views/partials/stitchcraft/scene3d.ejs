@@ -673,12 +673,10 @@
     // so clicking holes in any order or drawing separate lines never creates crossing spaghetti
     if (extraHoles.length) {
       var nodes = extraHoles.map(function (h) { return { h: h, maxDeg: 2, deg: 0, adj: [] }; });
-      if (nAuto >= 2) {
-        var firstAuto = null, lastAuto = null;
-        for (var ae = 0; ae < nAuto; ae++) { if (!autoHoles[ae].removed) { firstAuto = autoHoles[ae]; break; } }
-        for (var ae2 = nAuto - 1; ae2 >= 0; ae2--) { if (!autoHoles[ae2].removed) { lastAuto = autoHoles[ae2]; break; } }
-        if (firstAuto) { nodes.push({ h: firstAuto, maxDeg: 1, deg: 0, adj: [], isAuto: true }); }
-        if (lastAuto && lastAuto !== firstAuto) { nodes.push({ h: lastAuto, maxDeg: 1, deg: 0, adj: [], isAuto: true }); }
+      for (var ae = 0; ae < nAuto; ae++) {
+        if (!autoHoles[ae].removed) {
+          nodes.push({ h: autoHoles[ae], maxDeg: 1, deg: 0, adj: [], isAuto: true });
+        }
       }
       var maxSpan = Math.max(state.pitch * 1.9, 7.5);
       var edges = [];
