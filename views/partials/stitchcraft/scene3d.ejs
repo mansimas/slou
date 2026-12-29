@@ -736,9 +736,11 @@
     var pCol = new THREE.Color(state.pocketColor);
     bodyGrainMat.color.copy(bCol);
     bodyFleshMat.color.copy(bCol).multiplyScalar(0.86);
+    bodyEdgeMat.color.copy(bCol).multiplyScalar(0.75);
     pocketFrontMat.color.copy(pCol);
     pocketBackMat.color.copy(pCol);
     pocketFleshMat.color.copy(pCol).multiplyScalar(0.86);
+    pocketEdgeMat.color.copy(pCol).multiplyScalar(0.75);
     threadMat.color.set(state.threadColor);
   }
 
@@ -883,13 +885,14 @@
       return new THREE.Mesh(k2Geo(d), mesh.material);
     }
 
-    var bodyEdgeCol = new THREE.Color(state.bodyColor).multiplyScalar(0.75);
-    var pocketEdgeCol = new THREE.Color(state.pocketColor).multiplyScalar(0.75);
+    // Neutral white base vertex color so glue-line darkening multiplies cleanly with material.color
+    // and color-picker updates run instantaneously without rebuilding geometry
+    var edgeBaseCol = new THREE.Color(1, 1, 1);
 
-    productGroup.add(fuller(leatherPiece(frontPockPts, pT, zp, frontStack, [pocketFrontMat, pocketEdgeMat, pocketFleshMat], pocketEdgeCol, halfStack, stackTop, pocketDent(1), pocketRamp(1)), cardHalf, pocketFill));
-    productGroup.add(fuller(leatherPiece(bodyPts, bT, zb, bodyStack, [bodyGrainMat, bodyEdgeMat, bodyFleshMat], bodyEdgeCol, halfStack, stackTop), cardHalf, cardFill));
-    productGroup.add(fuller(leatherPiece(bodyPts, bT, -zb, bodyStack, [bodyFleshMat, bodyEdgeMat, bodyGrainMat], bodyEdgeCol, halfStack, stackTop), -cardHalf, cardFill));
-    productGroup.add(fuller(leatherPiece(backPockPts, pT, -zp, pocketStack, [pocketFleshMat, pocketEdgeMat, pocketBackMat], pocketEdgeCol, halfStack, stackTop, pocketDent(-1), pocketRamp(-1)), -cardHalf, pocketFill));
+    productGroup.add(fuller(leatherPiece(frontPockPts, pT, zp, frontStack, [pocketFrontMat, pocketEdgeMat, pocketFleshMat], edgeBaseCol, halfStack, stackTop, pocketDent(1), pocketRamp(1)), cardHalf, pocketFill));
+    productGroup.add(fuller(leatherPiece(bodyPts, bT, zb, bodyStack, [bodyGrainMat, bodyEdgeMat, bodyFleshMat], edgeBaseCol, halfStack, stackTop), cardHalf, cardFill));
+    productGroup.add(fuller(leatherPiece(bodyPts, bT, -zb, bodyStack, [bodyFleshMat, bodyEdgeMat, bodyGrainMat], edgeBaseCol, halfStack, stackTop), -cardHalf, cardFill));
+    productGroup.add(fuller(leatherPiece(backPockPts, pT, -zp, pocketStack, [pocketFleshMat, pocketEdgeMat, pocketBackMat], edgeBaseCol, halfStack, stackTop, pocketDent(-1), pocketRamp(-1)), -cardHalf, pocketFill));
   }
 
   var needsRender = true;
@@ -903,7 +906,7 @@
   }
 
   onUpdate(function (source) {
-    if (source === 'color') { rebuild3D(); needsRender = true; return; }
+    if (source === 'color') { applyColors3D(); needsRender = true; return; }
     if (source === 'drag' || source === 'range') { scheduleRebuild3D(false); }
     else { scheduleRebuild3D(true); }
   });

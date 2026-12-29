@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 20:11] - Make color picker updates instant - Store neutral glue-line factors in edge vertex colors and update bodyEdgeMat/pocketEdgeMat inside applyColors3D() so StitchCraft color changes skip rebuild3D() completely and run instantly with zero lag.
 [2026-12-29 20:05] - Smooth card fullness at any inset - Replace StitchCraft's sharp rectangular seatedCardFill() and narrow 2.5 mm sideEase with a smooth rounded-bottom SDF tracking the actual stitch corner radius and a wider ease band (>= 6.2 mm) in scene3d.ejs so raising the stitch inset creates zero leather wrinkles.
 [2026-12-29 20:01] - Fix pinched cutout bottom edges - Exclude bottom thumb cutout stitch crossings from pocketRamp and pocketDent in StitchCraft scene3d.ejs so the 0.9 mm top-mouth ramp no longer carves deformed wavy pinches into the short vertical bottom cutout corners.
 [2026-12-29 19:53] - Fix severe StitchCraft 3D lag - Replace recursive pocketTopY/windowTopY calls with a zero-alloc numeric geometry cache, pre-sample curves in rebuild3D, optimize k2Split loops (skipping side rings), remove O(n^2) concat in k2Geo, and render 3D on demand to eliminate multi-second freezes.
