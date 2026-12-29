@@ -53,10 +53,11 @@
     return clamp(s.cornerR, 1, Math.min(s.w / 2 - 4, s.h / 3));
   }
 
-  // Clamp curve handles so the pocket never collapses or breaks the seam
+  // Clamp curve handles so the pocket never collapses or pokes past rounded top corners
   function clampCurve(s) {
-    var minFrac = Math.max(0.22, (effCornerR(s) + 8) / s.h);
-    var maxFrac = Math.min(0.93, (s.h - 6) / s.h);
+    var r = effCornerR(s);
+    var minFrac = Math.max(0.22, (r + 8) / s.h);
+    var maxFrac = Math.max(minFrac + 0.05, Math.min(0.93, (s.h - r - 1) / s.h));
     s.curve.p0y = clamp(s.curve.p0y, minFrac, maxFrac);
     s.curve.p3y = clamp(s.curve.p3y, minFrac, maxFrac);
     s.curve.c1x = clamp(s.curve.c1x, 0.05, 0.95);
@@ -106,17 +107,16 @@
     return pts;
   }
 
-  // Body outline (CCW, in mm, centered at 0,0)
+  // Body outline (CCW, in mm, centered at 0,0) - all four corners share cornerR
   function bodyOutline(s) {
     var hw = s.w / 2, hh = s.h / 2;
     var r = effCornerR(s);
-    var tr = Math.min(2.0, r);
     var pts = [];
     // Top-left arc -> left edge -> bottom-left arc -> bottom -> bottom-right arc -> right edge -> top-right arc
-    pts = pts.concat(arcPoints(-hw + tr, hh - tr, tr, Math.PI / 2, Math.PI, 6));
+    pts = pts.concat(arcPoints(-hw + r, hh - r, r, Math.PI / 2, Math.PI, 16));
     pts = pts.concat(arcPoints(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, 16));
     pts = pts.concat(arcPoints(hw - r, -hh + r, r, Math.PI * 1.5, Math.PI * 2, 16));
-    pts = pts.concat(arcPoints(hw - tr, hh - tr, tr, 0, Math.PI / 2, 6));
+    pts = pts.concat(arcPoints(hw - r, hh - r, r, 0, Math.PI / 2, 16));
     return pts;
   }
 
@@ -142,7 +142,7 @@
     var r = effCornerR(s);
     var ri = Math.max(1.2, r - d);
     var handles = curveHandlesMM(s);
-    var maxY = hh - d - 1.5;
+    var maxY = Math.min(hh - d - 1.5, hh - r);
     var yL = clamp(handles.p0.y + 1.0, -hh + r + 1, maxY);
     var yR = clamp(handles.p3.y + 1.0, -hh + r + 1, maxY);
 
