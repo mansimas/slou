@@ -1,6 +1,7 @@
 # Update Log
 IMPORTANT FOR AI! MUST READ! NEVER IGNORE THOSE RULES OF FILLING THIS DOCUMENT!
 [YYYY-MM-DD HH:MM] - [git commit message: MAX 5 WORDS!] - [description: MAX 50 WORDS!]  << NEVER ADD EXTRA LINES UNDER IT! NO 2-LINE MESSAGES, ALL COMPACT!
+[2026-12-29 19:02] - Expand StitchCraft curve shaping range - Widen c1/c2 horizontal travel, raise maxUpSlope to 0.85, and allow handle overshoot with a direct Bezier curve clearance check in geometry.ejs so users can sculpt bolder arches, waves, and dips while keeping side corner angles and stitches safe.
 [2026-12-29 18:58] - Fix rising pocket top stitch - Place StitchCraft U-seam end holes 1 mm above pocketTopY at the actual stitch line and pass hole-center step detection into lay/layPair so upward-sloping pocket curves never bury the top wrap stitch under the pocket leather.
 [2026-12-29 18:32] - Pull pocket corners into top arcs - Allow dragging StitchCraft p0/p3 pocket endpoints up along the rounded top corner arcs (up to 94% height) with matching pocket outlines, curved U-seam stitch arcs, and burnished stack edges so users can pull the pocket leather up to top-corner holes.
 [2026-12-29 18:30] - Snap pocket edge to manual holes - Snap StitchCraft p0/p3 pocket endpoints to 1 mm below manual side-edge holes in canvas2d.ejs and suppress overlapped manual holes in geometry.ejs so pulling the leather up to drawn holes transitions cleanly into the standard wrap seam.

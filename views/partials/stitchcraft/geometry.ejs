@@ -73,9 +73,10 @@
     s.curve.p0y = clamp(s.curve.p0y, minFrac, maxFrac);
     s.curve.p3y = clamp(s.curve.p3y, minFrac, maxFrac);
 
-    // Horizontal handle bounds: stay inward from side edges and never cross (no loops/vertical kinks)
-    var minEdgeX = Math.max(0.18, (d * 3.2) / s.w);
-    var minGapX = 0.10;
+    // Horizontal handle bounds: stay inward from side edges and never cross (no loops/vertical kinks),
+    // while allowing wide travel across the middle for bold arches, waves, and asymmetric curves
+    var minEdgeX = Math.max(0.14, (d * 2.8) / s.w);
+    var minGapX = 0.04;
     s.curve.c1x = clamp(s.curve.c1x, minEdgeX, 1 - minEdgeX - minGapX);
     s.curve.c2x = clamp(s.curve.c2x, minEdgeX + minGapX, 1 - minEdgeX);
     if (s.curve.c1x > s.curve.c2x - minGapX) {
@@ -90,19 +91,48 @@
       }
     }
 
-    // Edge entry slope limits: prevent razor-thin acute tips & keep stitch holes aligned with the pocket
+    // Edge entry slope limits: keep corner angles safe & stitches on the pocket, while allowing
+    // generous upward/downward sculpting in the middle (wrap stitch now tracks pocketTopY)
     var maxDownSlope = clamp(Math.min(0.78, Math.max(0.7, s.pitch - 1.5) / Math.max(d, 1.5)), 0.30, 0.78);
-    var maxUpSlope = clamp(0.85 / Math.max(d, 1.5), 0.18, 0.42);
+    var maxUpSlope = 0.85;
+
+    var minHandleFrac = Math.max(0.18, minFrac - 0.18);
+    var maxHandleFrac = Math.min(1.08, maxFrac + 0.14);
 
     var dx1 = s.curve.c1x * s.w;
-    var c1Lo = Math.max(minFrac, s.curve.p0y - (maxDownSlope * dx1) / s.h);
-    var c1Hi = Math.min(maxFrac, s.curve.p0y + (maxUpSlope * dx1) / s.h);
+    var c1Lo = Math.max(minHandleFrac, s.curve.p0y - (maxDownSlope * dx1) / s.h);
+    var c1Hi = Math.min(maxHandleFrac, s.curve.p0y + (maxUpSlope * dx1) / s.h);
     s.curve.c1y = clamp(s.curve.c1y, c1Lo, Math.max(c1Lo, c1Hi));
 
     var dx2 = (1 - s.curve.c2x) * s.w;
-    var c2Lo = Math.max(minFrac, s.curve.p3y - (maxDownSlope * dx2) / s.h);
-    var c2Hi = Math.min(maxFrac, s.curve.p3y + (maxUpSlope * dx2) / s.h);
+    var c2Lo = Math.max(minHandleFrac, s.curve.p3y - (maxDownSlope * dx2) / s.h);
+    var c2Hi = Math.min(maxHandleFrac, s.curve.p3y + (maxUpSlope * dx2) / s.h);
     s.curve.c2y = clamp(s.curve.c2y, c2Lo, Math.max(c2Lo, c2Hi));
+
+    // Ensure the actual Bezier curve stays safely above the thumb cutout (>= 8 mm bridge)
+    // and below the top body edge (<= h - 3 mm) even when control handles overshoot
+    var minCurveFrac = (wm.h + 8) / s.h;
+    var maxCurveFrac = (s.h - 3) / s.h;
+    for (var pass = 0; pass < 3; pass++) {
+      var loY = 1e9, hiY = -1e9;
+      for (var ti = 1; ti < 24; ti++) {
+        var t = ti / 24, mt = 1 - t;
+        var cy = mt * mt * mt * s.curve.p0y + 3 * mt * mt * t * s.curve.c1y + 3 * mt * t * t * s.curve.c2y + t * t * t * s.curve.p3y;
+        if (cy < loY) { loY = cy; }
+        if (cy > hiY) { hiY = cy; }
+      }
+      if (loY < minCurveFrac) {
+        var lift = (minCurveFrac - loY) * 1.15;
+        s.curve.c1y = clamp(s.curve.c1y + lift, c1Lo, Math.max(c1Lo, c1Hi));
+        s.curve.c2y = clamp(s.curve.c2y + lift, c2Lo, Math.max(c2Lo, c2Hi));
+      } else if (hiY > maxCurveFrac) {
+        var drop = (hiY - maxCurveFrac) * 1.15;
+        s.curve.c1y = clamp(s.curve.c1y - drop, c1Lo, Math.max(c1Lo, c1Hi));
+        s.curve.c2y = clamp(s.curve.c2y - drop, c2Lo, Math.max(c2Lo, c2Hi));
+      } else {
+        break;
+      }
+    }
   }
 
   // Point on the left (side=-1) or right (side=+1) body perimeter at height yMM,
