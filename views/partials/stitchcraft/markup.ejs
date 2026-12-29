@@ -243,6 +243,33 @@
             <input type="range" id="scCornerR" class="sc__range" min="2" max="24" step="1" value="14">
           </div>
 
+          <div class="sc__field">
+            <div class="sc__field-head"><span><%= sc.winTitle %></span></div>
+            <div class="sc__chips" id="scWinChips">
+              <button type="button" class="sc__chip" data-win="arch" aria-pressed="true"><%= sc.winShapes.arch %></button>
+              <button type="button" class="sc__chip" data-win="round" aria-pressed="false"><%= sc.winShapes.round %></button>
+              <button type="button" class="sc__chip" data-win="square" aria-pressed="false"><%= sc.winShapes.square %></button>
+              <button type="button" class="sc__chip" data-win="none" aria-pressed="false"><%= sc.winShapes.none %></button>
+            </div>
+          </div>
+
+          <div class="sc__row2" id="scWinSliders">
+            <div class="sc__field">
+              <div class="sc__field-head">
+                <label for="scWinW"><%= sc.width %></label>
+                <span class="sc__val" id="scWinWVal">40</span>
+              </div>
+              <input type="range" id="scWinW" class="sc__range" min="14" max="54" step="1" value="40">
+            </div>
+            <div class="sc__field">
+              <div class="sc__field-head">
+                <label for="scWinH"><%= sc.height %></label>
+                <span class="sc__val" id="scWinHVal">32</span>
+              </div>
+              <input type="range" id="scWinH" class="sc__range" min="10" max="44" step="1" value="32">
+            </div>
+          </div>
+
           <div class="sc__row2">
             <div class="sc__field">
               <div class="sc__field-head">

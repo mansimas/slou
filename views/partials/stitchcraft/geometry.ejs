@@ -30,6 +30,9 @@
       paper: 'a4',
       preset: 'slanted',
       curve: Object.assign({}, CURVE_PRESETS.slanted),
+      winShape: 'arch',
+      winW: 40.2,
+      winH: 32.0,
       extraHoles: [],
       removedHoles: [],
     };
@@ -65,7 +68,7 @@
     var wm = windowMetrics(s);
 
     // Side endpoints: enough straight seam above bottom arc & thumb arch; can pull up into top rounded corners
-    var minEndMM = Math.max(s.h * 0.42, r + 18, wm.h + 10);
+    var minEndMM = Math.max(s.h * 0.42, r + 18, wm.enabled ? (wm.h + 10) : 0);
     var maxEndMM = Math.max(minEndMM + 6, Math.min(s.h * 0.94, s.h - d - 2.5));
     var minFrac = minEndMM / s.h;
     var maxFrac = maxEndMM / s.h;
@@ -99,7 +102,7 @@
 
     // Ensure the actual Bezier curve stays safely above the thumb cutout (>= 8 mm bridge)
     // and below the top body edge (<= h - 3 mm) even when control handles overshoot
-    var minCurveFrac = (wm.h + 8) / s.h;
+    var minCurveFrac = (wm.enabled ? (wm.h + 8) : (r + 10)) / s.h;
     var maxCurveFrac = (s.h - 3) / s.h;
     for (var pass = 0; pass < 3; pass++) {
       var loY = 1e9, hiY = -1e9;
@@ -199,21 +202,27 @@
     return pts;
   }
 
-  // Card Holder Nr. 1 bottom thumb window (exact superellipse arch, scaled safely to width/height)
+  // Card Holder Nr. 1 bottom thumb window (customizable width, height, shape, or disabled)
+  var WIN_FULL_MAP = { arch: 2.3, round: 1.7, square: 3.8 };
   function windowMetrics(s) {
     var r = effCornerR(s);
-    var maxHW = Math.max(10, s.w / 2 - r - 1.0);
-    var hw = Math.min(20.1, maxHW);
-    var cx = 0;
-    var winH = Math.min(32.0, s.h * 0.32);
-    var winTop = Math.min(26.0, winH * 0.8125);
+    var enabled = s.winShape !== 'none';
+    var maxHW = Math.max(7, s.w / 2 - r - 1.0);
+    var rawW = isFinite(s.winW) ? s.winW : 40.2;
+    var hw = clamp(rawW / 2, 7, maxHW);
+    var maxH = Math.max(10, Math.min(s.h * 0.44, s.h - r - 22));
+    var rawH = isFinite(s.winH) ? s.winH : 32.0;
+    var winH = clamp(rawH, 10, maxH);
+    var winTop = Math.min(winH * 0.8125, Math.max(6, winH - 2));
+    var full = WIN_FULL_MAP[s.winShape] || 2.3;
     var y0 = -s.h / 2;
-    return { cx: cx, hw: hw, h: winH, top: winTop, y0: y0, full: 2.3 };
+    return { enabled: enabled, cx: 0, hw: hw, maxHW: maxHW, h: winH, maxH: maxH, top: winTop, y0: y0, full: full };
   }
 
   // Superellipse arch points from left foot (cx - hw, y0) up, over, down to right foot (cx + hw, y0)
   function windowArchPoints(s, segs) {
     var wm = windowMetrics(s);
+    if (!wm.enabled) { return []; }
     var n = segs || 40;
     var topY = wm.y0 + wm.h;
     var pts = [{ x: wm.cx - wm.hw, y: wm.y0 }, { x: wm.cx - wm.hw, y: topY - wm.top }];
@@ -232,6 +241,7 @@
   // Point-in-window test (mm)
   function inWindowMM(s, x, y) {
     var wm = windowMetrics(s);
+    if (!wm.enabled) { return false; }
     if (Math.abs(x - wm.cx) >= wm.hw || y > wm.y0 + wm.h) { return false; }
     if (y <= wm.y0 + wm.h - wm.top) { return true; }
     var nx = Math.abs(x - wm.cx) / wm.hw;

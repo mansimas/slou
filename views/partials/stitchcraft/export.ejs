@@ -114,7 +114,7 @@
       '  </g>',
       '  <g id="guides" fill="none" stroke="#888" stroke-width="0.2" stroke-dasharray="2 1.5">',
       '    <path d="' + polySvgD(curvePts, cxBody, cy, false) + '"/>',
-      '    <path d="' + polySvgD(winPts, cxPock, cy, false) + '"/>',
+      winPts.length ? '    <path d="' + polySvgD(winPts, cxPock, cy, false) + '"/>' : '',
       '  </g>',
       '  <g id="stitch-holes-body">',
       '    ' + holesBody,
@@ -276,11 +276,13 @@
       doc.setDrawColor(25, 22, 18);
       doc.setLineWidth(0.35);
       drawPoly(pockPts, cxPock, cy, true);
-      doc.setDrawColor(140, 125, 108);
-      doc.setLineWidth(0.22);
-      if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
-      drawPoly(winPts, cxPock, cy, false);
-      if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
+      if (winPts.length) {
+        doc.setDrawColor(140, 125, 108);
+        doc.setLineWidth(0.22);
+        if (doc.setLineDashPattern) { doc.setLineDashPattern([2, 1.5], 0); }
+        drawPoly(winPts, cxPock, cy, false);
+        if (doc.setLineDashPattern) { doc.setLineDashPattern([], 0); }
+      }
       drawHoles(cxPock, cy, true);
       doc.text(SC_I18N.pdfPocket, cxPock, cy - pieceH / 2 - 3.5, { align: 'center' });
 

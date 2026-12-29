@@ -197,6 +197,13 @@
       { id: 'c2', pt: handles.c2, anchor: false },
       { id: 'p3', pt: handles.p3, anchor: true },
     ];
+    var wm2d = windowMetrics(state);
+    if (wm2d.enabled) {
+      hList.push(
+        { id: 'winH', pt: { x: wm2d.cx, y: wm2d.y0 + wm2d.h }, anchor: false },
+        { id: 'winW', pt: { x: wm2d.cx + wm2d.hw, y: wm2d.y0 + wm2d.h * 0.35 }, anchor: false }
+      );
+    }
     hList.forEach(function (item) {
       // Generous transparent hit target + visible handle dot
       var g = svgEl('g', { class: 'sc__handle', 'data-handle': item.id });
@@ -401,6 +408,17 @@
     }
     if (!activeHandle) { return; }
     var p = clientToMM(ev);
+    if (activeHandle === 'winH' || activeHandle === 'winW') {
+      var wmNow = windowMetrics(state);
+      if (activeHandle === 'winH') {
+        state.winH = Math.round(clamp(p.y - wmNow.y0, 10, wmNow.maxH));
+      } else {
+        state.winW = Math.round(clamp(Math.abs(p.x - wmNow.cx) * 2, 14, wmNow.maxHW * 2));
+      }
+      syncWinControls();
+      notify('drag', activeHandle);
+      return;
+    }
     var u = (p.x + state.w / 2) / state.w;
     var v = (p.y + state.h / 2) / state.h;
     if (activeHandle === 'p0' || activeHandle === 'p3') {
@@ -480,6 +498,11 @@
   var elBodyTVal = document.getElementById('scBodyTVal');
   var elPocketT = document.getElementById('scPocketT');
   var elPocketTVal = document.getElementById('scPocketTVal');
+  var elWinSliders = document.getElementById('scWinSliders');
+  var elWinW = document.getElementById('scWinW');
+  var elWinWVal = document.getElementById('scWinWVal');
+  var elWinH = document.getElementById('scWinH');
+  var elWinHVal = document.getElementById('scWinHVal');
   var elBodyColor = document.getElementById('scBodyColor');
   var elPocketColor = document.getElementById('scPocketColor');
   var elThreadColor = document.getElementById('scThreadColor');
@@ -488,6 +511,24 @@
     document.querySelectorAll('#scPresetChips .sc__chip').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-preset') === state.preset));
     });
+  }
+
+  function syncWinControls() {
+    var wm = windowMetrics(state);
+    document.querySelectorAll('#scWinChips .sc__chip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-win') === (state.winShape || 'arch')));
+    });
+    if (elWinSliders) { elWinSliders.style.display = wm.enabled ? '' : 'none'; }
+    if (elWinW) {
+      elWinW.max = String(Math.floor(wm.maxHW * 2));
+      elWinW.value = String(Math.round(wm.hw * 2));
+      elWinWVal.textContent = Math.round(wm.hw * 2) + ' mm';
+    }
+    if (elWinH) {
+      elWinH.max = String(Math.floor(wm.maxH));
+      elWinH.value = String(Math.round(wm.h));
+      elWinHVal.textContent = Math.round(wm.h) + ' mm';
+    }
   }
 
   function syncAllControls() {
@@ -517,6 +558,7 @@
     elBodyTVal.textContent = state.bodyT.toFixed(1);
     elPocketT.value = state.pocketT;
     elPocketTVal.textContent = state.pocketT.toFixed(1);
+    syncWinControls();
 
     elBodyColor.value = state.bodyColor;
     elPocketColor.value = state.pocketColor;
@@ -560,6 +602,17 @@
       notify('ui');
     }
   });
+
+  document.getElementById('scWinChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-win]');
+    if (!b) { return; }
+    state.winShape = b.getAttribute('data-win');
+    syncWinControls();
+    notify('ui');
+  });
+
+  bindRange(elWinW, 'winW', elWinWVal, ' mm', 0);
+  bindRange(elWinH, 'winH', elWinHVal, ' mm', 0);
 
   document.getElementById('scPaperChips').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-paper]');
@@ -632,6 +685,6 @@
     window.dispatchEvent(new Event('resize'));
   });
 
-  onUpdate(function () { render2D(); });
+  onUpdate(function () { render2D(); syncWinControls(); });
   syncAllControls();
   render2D();

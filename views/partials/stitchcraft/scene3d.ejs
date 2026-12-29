@@ -782,14 +782,14 @@
       return 1 - ease((p.y - topCM) / 0.12);
     }
     function stackTop(p) {
-      return (Math.abs(p.x - wcxCM) < whwCM && p.y < wyCM + 0.02) ? bT : halfStack;
+      return (wm.enabled && Math.abs(p.x - wcxCM) < whwCM && p.y < wyCM + 0.02) ? bT : halfStack;
     }
     function pocketStack(p) {
       var topCM = pocketTopY(state, p.x * 10) * 0.1;
       return (!inBodyMM(state, p.x * 10, p.y * 10, 0.25) || p.y < topCM - 0.15) ? 1 : 0;
     }
     function frontStack(p) {
-      if (Math.abs(p.x - wcxCM) < whwCM + 0.015 && p.y > wyCM + 0.015) { return 0; }
+      if (wm.enabled && Math.abs(p.x - wcxCM) < whwCM + 0.015 && p.y > wyCM + 0.015) { return 0; }
       return pocketStack(p);
     }
 
