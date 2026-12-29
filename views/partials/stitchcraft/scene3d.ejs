@@ -700,8 +700,6 @@
     var insetCM = state.inset * 0.1;
     var wm = windowMetrics(state);
     var wcxCM = wm.cx * 0.1, whwCM = wm.hw * 0.1, wyCM = wm.y0 * 0.1;
-    var handles = curveHandlesMM(state);
-    var minPockYCM = Math.min(handles.p0.y, handles.p3.y) * 0.1;
 
     function bodyStack(p) {
       var topCM = pocketTopY(state, p.x * 10) * 0.1;
@@ -711,7 +709,8 @@
       return (Math.abs(p.x - wcxCM) < whwCM && p.y < wyCM + 0.02) ? bT : halfStack;
     }
     function pocketStack(p) {
-      return (Math.abs(p.x) > hwCM - 0.015 || p.y < minPockYCM - 0.3) ? 1 : 0;
+      var topCM = pocketTopY(state, p.x * 10) * 0.1;
+      return (Math.abs(p.x) > hwCM - 0.015 || p.y < topCM - 0.15) ? 1 : 0;
     }
     function frontStack(p) {
       if (Math.abs(p.x - wcxCM) < whwCM + 0.015 && p.y > wyCM + 0.015) { return 0; }
