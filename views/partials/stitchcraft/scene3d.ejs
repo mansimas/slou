@@ -832,7 +832,7 @@
         var w = 0;
         for (var ci = 0; ci < crossings.length; ci++) {
           var cr = crossings[ci];
-          if (cr.sg !== sg) { continue; }
+          if (cr.sg !== sg || (sg > 0 && cr.E.y < wyCM + wm.legH * 0.1 + 0.15)) { continue; }
           var dx = x - cr.E.x, dy = y - cr.E.y;
           var a = dx * cr.u.x + dy * cr.u.y, b = dx * cr.u.y - dy * cr.u.x;
           if (a > 0.02) { continue; }
@@ -849,7 +849,7 @@
         var w = 0;
         for (var ci = 0; ci < crossings.length; ci++) {
           var cr = crossings[ci];
-          if (cr.sg !== sg) { continue; }
+          if (cr.sg !== sg || (sg > 0 && cr.E.y < wyCM + wm.legH * 0.1 + 0.15)) { continue; }
           w = Math.max(w, Math.exp(-Math.pow(Math.hypot(p.x - cr.E.x, p.y - cr.E.y) / 0.1, 2)));
         }
         return POCKET_RAMP * w;
