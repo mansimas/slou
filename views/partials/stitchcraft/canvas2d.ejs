@@ -56,6 +56,7 @@
 
   var activeHandle = null;
   var holeEditMode = false;
+  var drawingHoles = null;
   var stage2d = document.getElementById('scStage2d');
   var elHoleMode = document.getElementById('scHoleMode');
   var elResetHoles = document.getElementById('scResetHoles');
@@ -222,6 +223,15 @@
     document.getElementById('sc3dMeta').textContent = state.pitch.toFixed(2) + ' mm · Ø ' + state.threadD.toFixed(2) + ' mm';
   }
 
+  function snapToStitchLine(pt) {
+    var d = clamp(state.inset, 1.5, Math.min(8, state.w / 4));
+    var hw = state.w / 2, hh = state.h / 2;
+    if (Math.abs(pt.x - (-hw + d)) < 2.0) { pt.x = -hw + d; }
+    else if (Math.abs(pt.x - (hw - d)) < 2.0) { pt.x = hw - d; }
+    if (Math.abs(pt.y - (-hh + d)) < 2.0) { pt.y = -hh + d; }
+    return pt;
+  }
+
   svg2d.addEventListener('pointerdown', function (ev) {
     if (holeEditMode) {
       var exEl = ev.target.closest && ev.target.closest('[data-extra-hole]');
@@ -246,16 +256,11 @@
         ev.preventDefault();
         return;
       }
-      var pt = clientToMM(ev);
+      var pt = snapToStitchLine(clientToMM(ev));
       if (!inBodyMM(state, pt.x, pt.y, 1.2)) { return; }
-      // Gently snap to side/bottom perimeter stitch line when clicking near it
-      var d = clamp(state.inset, 1.5, Math.min(8, state.w / 4));
-      var hw = state.w / 2, hh = state.h / 2;
-      if (Math.abs(pt.x - (-hw + d)) < 2.0) { pt.x = -hw + d; }
-      else if (Math.abs(pt.x - (hw - d)) < 2.0) { pt.x = hw - d; }
-      if (Math.abs(pt.y - (-hh + d)) < 2.0) { pt.y = -hh + d; }
 
       // Orient the slit along the nearest recent/active hole if close, otherwise along nearest edge
+      var hw = state.w / 2, hh = state.h / 2;
       var tx = 0, ty = 1;
       var maxLink = Math.max(state.pitch * 2.6, 11);
       var prev = state.extraHoles.length ? state.extraHoles[state.extraHoles.length - 1] : null;
@@ -277,7 +282,9 @@
         }
       }
       state.extraHoles.push({ x: +pt.x.toFixed(2), y: +pt.y.toFixed(2), tx: +tx.toFixed(4), ty: +ty.toFixed(4) });
-      notify('holes');
+      drawingHoles = { last: { x: pt.x, y: pt.y }, lastIdx: state.extraHoles.length - 1, firstPlaced: true };
+      svg2d.setPointerCapture(ev.pointerId);
+      notify('drag');
       ev.preventDefault();
       return;
     }
@@ -290,6 +297,33 @@
   });
 
   svg2d.addEventListener('pointermove', function (ev) {
+    if (drawingHoles) {
+      var pt = snapToStitchLine(clientToMM(ev));
+      var step = clamp(state.pitch, 1.5, 10);
+      var added = false;
+      var guard = 0;
+      while (guard++ < 40) {
+        var dx = pt.x - drawingHoles.last.x;
+        var dy = pt.y - drawingHoles.last.y;
+        var dist = Math.hypot(dx, dy);
+        if (dist < step) { break; }
+        var ux = dx / dist, uy = dy / dist;
+        var nx = drawingHoles.last.x + ux * step;
+        var ny = drawingHoles.last.y + uy * step;
+        if (!inBodyMM(state, nx, ny, 1.2)) { break; }
+        if (drawingHoles.firstPlaced && state.extraHoles[drawingHoles.lastIdx]) {
+          state.extraHoles[drawingHoles.lastIdx].tx = +ux.toFixed(4);
+          state.extraHoles[drawingHoles.lastIdx].ty = +uy.toFixed(4);
+          drawingHoles.firstPlaced = false;
+        }
+        state.extraHoles.push({ x: +nx.toFixed(2), y: +ny.toFixed(2), tx: +ux.toFixed(4), ty: +uy.toFixed(4) });
+        drawingHoles.last = { x: nx, y: ny };
+        drawingHoles.lastIdx = state.extraHoles.length - 1;
+        added = true;
+      }
+      if (added) { notify('drag'); }
+      return;
+    }
     if (!activeHandle) { return; }
     var p = clientToMM(ev);
     var u = (p.x + state.w / 2) / state.w;
@@ -304,6 +338,12 @@
   });
 
   function endDrag(ev) {
+    if (drawingHoles) {
+      drawingHoles = null;
+      try { svg2d.releasePointerCapture(ev.pointerId); } catch (e) {}
+      notify('holes');
+      return;
+    }
     if (!activeHandle) { return; }
     activeHandle = null;
     try { svg2d.releasePointerCapture(ev.pointerId); } catch (e) {}
