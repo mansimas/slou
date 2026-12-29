@@ -73,23 +73,11 @@
     s.curve.p0y = clamp(s.curve.p0y, minFrac, maxFrac);
     s.curve.p3y = clamp(s.curve.p3y, minFrac, maxFrac);
 
-    // Horizontal handle bounds: stay inward from side edges and never cross (no loops/vertical kinks),
-    // while allowing wide travel across the middle for bold arches, waves, and asymmetric curves
+    // Horizontal handle bounds: stay inward from side edges; c1 and c2 may cross freely
+    // across the full width (a cubic Bezier with c1x, c2x in (0,1) is always monotonic in x)
     var minEdgeX = Math.max(0.14, (d * 2.8) / s.w);
-    var minGapX = 0.04;
-    s.curve.c1x = clamp(s.curve.c1x, minEdgeX, 1 - minEdgeX - minGapX);
-    s.curve.c2x = clamp(s.curve.c2x, minEdgeX + minGapX, 1 - minEdgeX);
-    if (s.curve.c1x > s.curve.c2x - minGapX) {
-      if (movedHandle === 'c1') {
-        s.curve.c1x = s.curve.c2x - minGapX;
-      } else if (movedHandle === 'c2') {
-        s.curve.c2x = s.curve.c1x + minGapX;
-      } else {
-        var midX = (s.curve.c1x + s.curve.c2x) / 2;
-        s.curve.c1x = clamp(midX - minGapX / 2, minEdgeX, 1 - minEdgeX - minGapX);
-        s.curve.c2x = s.curve.c1x + minGapX;
-      }
-    }
+    s.curve.c1x = clamp(s.curve.c1x, minEdgeX, 1 - minEdgeX);
+    s.curve.c2x = clamp(s.curve.c2x, minEdgeX, 1 - minEdgeX);
 
     // Edge entry slope limits: keep corner angles safe & stitches on the pocket, while allowing
     // generous upward/downward sculpting in the middle (wrap stitch now tracks pocketTopY)
