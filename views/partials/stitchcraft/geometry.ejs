@@ -33,6 +33,7 @@
       winShape: 'arch',
       winW: 40.2,
       winH: 32.0,
+      winX: 0,
       extraHoles: [],
       removedHoles: [],
     };
@@ -67,28 +68,27 @@
     var d = clamp(s.inset, 1.5, Math.min(8, s.w / 4));
     var wm = windowMetrics(s);
 
-    // Side endpoints: enough straight seam above bottom arc & thumb arch; can pull up into top rounded corners
-    var minEndMM = Math.max(s.h * 0.42, r + 18, wm.enabled ? (wm.h + 10) : 0);
-    var maxEndMM = Math.max(minEndMM + 6, Math.min(s.h * 0.94, s.h - d - 2.5));
+    // Side endpoints: wide freedom from low minimalist pockets (28%) up into top rounded corners (95%)
+    var minEndMM = Math.max(s.h * 0.28, r + 10);
+    var maxEndMM = Math.max(minEndMM + 6, Math.min(s.h * 0.95, s.h - d - 2.0));
     var minFrac = minEndMM / s.h;
     var maxFrac = maxEndMM / s.h;
 
     s.curve.p0y = clamp(s.curve.p0y, minFrac, maxFrac);
     s.curve.p3y = clamp(s.curve.p3y, minFrac, maxFrac);
 
-    // Horizontal handle bounds: stay inward from side edges; c1 and c2 may cross freely
-    // across the full width (a cubic Bezier with c1x, c2x in (0,1) is always monotonic in x)
-    var minEdgeX = Math.max(0.14, (d * 2.8) / s.w);
+    // Horizontal handle bounds: wide travel across the full width; c1 and c2 may cross freely
+    var minEdgeX = Math.max(0.10, (d * 2.2) / s.w);
     s.curve.c1x = clamp(s.curve.c1x, minEdgeX, 1 - minEdgeX);
     s.curve.c2x = clamp(s.curve.c2x, minEdgeX, 1 - minEdgeX);
 
-    // Edge entry slope limits: keep corner angles safe & stitches on the pocket, while allowing
-    // generous upward/downward sculpting in the middle (wrap stitch now tracks pocketTopY)
-    var maxDownSlope = clamp(Math.min(0.78, Math.max(0.7, s.pitch - 1.5) / Math.max(d, 1.5)), 0.30, 0.78);
-    var maxUpSlope = 0.85;
+    // Edge entry slope limits: keep corner angles safe & stitches on the pocket while giving
+    // wide vertical range in the middle for dramatic arches, waves, and scoops
+    var maxDownSlope = clamp(Math.min(0.88, Math.max(0.8, s.pitch - 1.2) / Math.max(d, 1.5)), 0.35, 0.88);
+    var maxUpSlope = 1.25;
 
-    var minHandleFrac = Math.max(0.18, minFrac - 0.18);
-    var maxHandleFrac = Math.min(1.08, maxFrac + 0.14);
+    var minHandleFrac = 0.05;
+    var maxHandleFrac = 1.25;
 
     var dx1 = s.curve.c1x * s.w;
     var c1Lo = Math.max(minHandleFrac, s.curve.p0y - (maxDownSlope * dx1) / s.h);
@@ -100,26 +100,32 @@
     var c2Hi = Math.min(maxHandleFrac, s.curve.p3y + (maxUpSlope * dx2) / s.h);
     s.curve.c2y = clamp(s.curve.c2y, c2Lo, Math.max(c2Lo, c2Hi));
 
-    // Ensure the actual Bezier curve stays safely above the thumb cutout (>= 8 mm bridge)
-    // and below the top body edge (<= h - 3 mm) even when control handles overshoot
-    var minCurveFrac = (wm.enabled ? (wm.h + 8) : (r + 10)) / s.h;
-    var maxCurveFrac = (s.h - 3) / s.h;
-    for (var pass = 0; pass < 3; pass++) {
-      var loY = 1e9, hiY = -1e9;
+    // Ensure the actual Bezier curve stays safely above the thumb cutout (only where it passes over the cutout!)
+    // and inside the card holder's top & bottom bounds
+    var y0 = -s.h / 2;
+    var winClearY = wm.enabled ? (wm.y0 + wm.h + 7) : (y0 + r + 6);
+    var baseMinY = y0 + Math.max(r + 4, s.h * 0.22);
+    var maxCurveY = s.h / 2 - 2.5;
+    for (var pass = 0; pass < 4; pass++) {
+      var needLift = 0, needDrop = 0;
       for (var ti = 1; ti < 24; ti++) {
         var t = ti / 24, mt = 1 - t;
-        var cy = mt * mt * mt * s.curve.p0y + 3 * mt * mt * t * s.curve.c1y + 3 * mt * t * t * s.curve.c2y + t * t * t * s.curve.p3y;
-        if (cy < loY) { loY = cy; }
-        if (cy > hiY) { hiY = cy; }
+        var a0 = mt * mt * mt, a1 = 3 * mt * mt * t, a2 = 3 * mt * t * t, a3 = t * t * t;
+        var bx = -s.w / 2 + (a1 * s.curve.c1x + a2 * s.curve.c2x + a3) * s.w;
+        var by = y0 + (a0 * s.curve.p0y + a1 * s.curve.c1y + a2 * s.curve.c2y + a3 * s.curve.p3y) * s.h;
+        var overWin = wm.enabled && Math.abs(bx - wm.cx) < wm.hw + 5;
+        var reqMinY = overWin ? winClearY : baseMinY;
+        if (by < reqMinY) { needLift = Math.max(needLift, reqMinY - by); }
+        if (by > maxCurveY) { needDrop = Math.max(needDrop, by - maxCurveY); }
       }
-      if (loY < minCurveFrac) {
-        var lift = (minCurveFrac - loY) * 1.15;
-        s.curve.c1y = clamp(s.curve.c1y + lift, c1Lo, Math.max(c1Lo, c1Hi));
-        s.curve.c2y = clamp(s.curve.c2y + lift, c2Lo, Math.max(c2Lo, c2Hi));
-      } else if (hiY > maxCurveFrac) {
-        var drop = (hiY - maxCurveFrac) * 1.15;
-        s.curve.c1y = clamp(s.curve.c1y - drop, c1Lo, Math.max(c1Lo, c1Hi));
-        s.curve.c2y = clamp(s.curve.c2y - drop, c2Lo, Math.max(c2Lo, c2Hi));
+      if (needLift > 0.05) {
+        var lf = (needLift / s.h) * 1.2;
+        s.curve.c1y = clamp(s.curve.c1y + lf, c1Lo, Math.max(c1Lo, c1Hi));
+        s.curve.c2y = clamp(s.curve.c2y + lf, c2Lo, Math.max(c2Lo, c2Hi));
+      } else if (needDrop > 0.05) {
+        var dr = (needDrop / s.h) * 1.2;
+        s.curve.c1y = clamp(s.curve.c1y - dr, c1Lo, Math.max(c1Lo, c1Hi));
+        s.curve.c2y = clamp(s.curve.c2y - dr, c2Lo, Math.max(c2Lo, c2Hi));
       } else {
         break;
       }
@@ -202,21 +208,24 @@
     return pts;
   }
 
-  // Card Holder Nr. 1 bottom thumb window (customizable width, height, shape, or disabled)
-  var WIN_FULL_MAP = { arch: 2.3, round: 1.7, square: 3.8 };
+  // Card Holder Nr. 1 bottom thumb window (customizable width, height, horizontal offset, shape, or disabled)
+  var WIN_FULL_MAP = { arch: 2.3, round: 1.7, pointed: 1.15, square: 3.8 };
   function windowMetrics(s) {
     var r = effCornerR(s);
     var enabled = s.winShape !== 'none';
-    var maxHW = Math.max(7, s.w / 2 - r - 1.0);
+    var flatHalf = Math.max(4, s.w / 2 - r);
+    var maxHW = Math.max(4, flatHalf);
     var rawW = isFinite(s.winW) ? s.winW : 40.2;
-    var hw = clamp(rawW / 2, 7, maxHW);
-    var maxH = Math.max(10, Math.min(s.h * 0.44, s.h - r - 22));
+    var hw = clamp(rawW / 2, 4, maxHW);
+    var maxOffset = Math.max(0, flatHalf - hw);
+    var cx = clamp(isFinite(s.winX) ? s.winX : 0, -maxOffset, maxOffset);
+    var maxH = Math.max(8, Math.min(s.h * 0.58, s.h - r - 14));
     var rawH = isFinite(s.winH) ? s.winH : 32.0;
-    var winH = clamp(rawH, 10, maxH);
-    var winTop = Math.min(winH * 0.8125, Math.max(6, winH - 2));
+    var winH = clamp(rawH, 6, maxH);
+    var winTop = Math.min(winH * 0.85, Math.max(4, winH - 1.5));
     var full = WIN_FULL_MAP[s.winShape] || 2.3;
     var y0 = -s.h / 2;
-    return { enabled: enabled, cx: 0, hw: hw, maxHW: maxHW, h: winH, maxH: maxH, top: winTop, y0: y0, full: full };
+    return { enabled: enabled, cx: cx, maxOffset: maxOffset, hw: hw, maxHW: maxHW, h: winH, maxH: maxH, top: winTop, y0: y0, full: full };
   }
 
   // Superellipse arch points from left foot (cx - hw, y0) up, over, down to right foot (cx + hw, y0)
@@ -430,22 +439,22 @@
   // bottom stitch holes on both left and right sides so stitches step cleanly over the cutout
   function snapWinWidthToStitches(s, desiredW) {
     var wm = windowMetrics(s);
-    var desiredHW = clamp(desiredW / 2, 7, wm.maxHW);
+    var desiredHW = clamp(desiredW / 2, 4, wm.maxHW);
     var seam = computeStitchHoles(s);
     var hh = s.h / 2, r = effCornerR(s);
     var bot = seam.autoHoles.filter(function (h) { return !h.removed && h.y < -hh + r + 2; });
     if (bot.length < 2) { return +(desiredHW * 2).toFixed(1); }
 
     var span = Math.max(2.0, s.pitch * 0.55);
-    var lo = Math.max(7, desiredHW - span);
+    var lo = Math.max(4, desiredHW - span);
     var hi = Math.min(wm.maxHW, desiredHW + span);
     var bestHW = desiredHW, bestScore = -1e9;
 
     for (var hw = lo; hw <= hi + 1e-4; hw += 0.05) {
       var cL = 1e9, cR = 1e9;
       for (var i = 0; i < bot.length; i++) {
-        var dL = Math.abs(-hw - bot[i].x);
-        var dR = Math.abs( hw - bot[i].x);
+        var dL = Math.abs((wm.cx - hw) - bot[i].x);
+        var dR = Math.abs((wm.cx + hw) - bot[i].x);
         if (dL < cL) { cL = dL; }
         if (dR < cR) { cR = dR; }
       }

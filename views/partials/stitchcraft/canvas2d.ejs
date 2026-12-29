@@ -411,7 +411,9 @@
     if (activeHandle === 'winH' || activeHandle === 'winW') {
       var wmNow = windowMetrics(state);
       if (activeHandle === 'winH') {
-        state.winH = Math.round(clamp(p.y - wmNow.y0, 10, wmNow.maxH));
+        state.winH = Math.round(clamp(p.y - wmNow.y0, 6, wmNow.maxH));
+        var rawX = clamp(p.x, -wmNow.maxOffset, wmNow.maxOffset);
+        state.winX = Math.abs(rawX) < 2.5 ? 0 : +rawX.toFixed(1);
       } else {
         state.winW = snapWinWidthToStitches(state, Math.abs(p.x - wmNow.cx) * 2);
       }

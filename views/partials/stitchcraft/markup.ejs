@@ -224,14 +224,14 @@
                 <label for="scWidth"><%= sc.width %></label>
                 <span class="sc__val" id="scWidthVal">70</span>
               </div>
-              <input type="range" id="scWidth" class="sc__range" min="62" max="92" step="1" value="70">
+              <input type="range" id="scWidth" class="sc__range" min="58" max="110" step="1" value="70">
             </div>
             <div class="sc__field">
               <div class="sc__field-head">
                 <label for="scHeight"><%= sc.height %></label>
                 <span class="sc__val" id="scHeightVal">100</span>
               </div>
-              <input type="range" id="scHeight" class="sc__range" min="86" max="120" step="1" value="100">
+              <input type="range" id="scHeight" class="sc__range" min="75" max="135" step="1" value="100">
             </div>
           </div>
 
@@ -240,7 +240,7 @@
               <label for="scCornerR"><%= sc.cornerR %></label>
               <span class="sc__val" id="scCornerRVal">14 mm</span>
             </div>
-            <input type="range" id="scCornerR" class="sc__range" min="2" max="24" step="1" value="14">
+            <input type="range" id="scCornerR" class="sc__range" min="1" max="30" step="1" value="14">
           </div>
 
           <div class="sc__field">
@@ -248,6 +248,7 @@
             <div class="sc__chips" id="scWinChips">
               <button type="button" class="sc__chip" data-win="arch" aria-pressed="true"><%= sc.winShapes.arch %></button>
               <button type="button" class="sc__chip" data-win="round" aria-pressed="false"><%= sc.winShapes.round %></button>
+              <button type="button" class="sc__chip" data-win="pointed" aria-pressed="false"><%= sc.winShapes.pointed %></button>
               <button type="button" class="sc__chip" data-win="square" aria-pressed="false"><%= sc.winShapes.square %></button>
               <button type="button" class="sc__chip" data-win="none" aria-pressed="false"><%= sc.winShapes.none %></button>
             </div>
@@ -257,16 +258,16 @@
             <div class="sc__field">
               <div class="sc__field-head">
                 <label for="scWinW"><%= sc.width %></label>
-                <span class="sc__val" id="scWinWVal">40</span>
+                <span class="sc__val" id="scWinWVal">40.2 mm</span>
               </div>
-              <input type="range" id="scWinW" class="sc__range" min="14" max="54" step="0.1" value="40.2">
+              <input type="range" id="scWinW" class="sc__range" min="8" max="64" step="0.1" value="40.2">
             </div>
             <div class="sc__field">
               <div class="sc__field-head">
                 <label for="scWinH"><%= sc.height %></label>
-                <span class="sc__val" id="scWinHVal">32</span>
+                <span class="sc__val" id="scWinHVal">32 mm</span>
               </div>
-              <input type="range" id="scWinH" class="sc__range" min="10" max="44" step="1" value="32">
+              <input type="range" id="scWinH" class="sc__range" min="6" max="64" step="1" value="32">
             </div>
           </div>
 
