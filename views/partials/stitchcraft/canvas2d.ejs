@@ -200,7 +200,7 @@
     else if (activeHandle === 'c2') { state.curve.c2x = u; state.curve.c2y = v; }
     state.preset = 'custom';
     syncPresetChips();
-    notify('drag');
+    notify('drag', activeHandle);
   });
 
   function endDrag(ev) {
